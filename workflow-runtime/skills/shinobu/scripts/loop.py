@@ -56,7 +56,14 @@ def _load_scenarios_list(path: Path) -> tuple[list[dict[str, Any]], dict[str, An
         doc = json.loads(path.read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError) as exc:
         return [], None, f"scenarios file unreadable ({path}): {exc}"
-    return list(doc.get("scenarios") or []), doc, None
+    if not isinstance(doc, dict):
+        return [], None, f"scenarios file malformed ({path}): must be a JSON object"
+    raw = doc.get("scenarios")
+    if raw is None:
+        raw = []
+    if not isinstance(raw, list) or not all(isinstance(entry, dict) for entry in raw):
+        return [], None, f"scenarios file malformed ({path}): 'scenarios' must be a list of objects"
+    return raw, doc, None
 
 
 def _first_pending(scenarios: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -98,9 +105,12 @@ def cmd_next(worktree_arg: str) -> dict[str, Any]:
 
     scenarios_list: list[dict[str, Any]] = []
     if scenarios_rel:
-        scenarios_list, _doc, err = _load_scenarios_list(worktree / scenarios_rel)
-        if err:
-            errors.append(err)
+        if not isinstance(scenarios_rel, str):
+            errors.append("artifacts.scenarios must be a string")
+        else:
+            scenarios_list, _doc, err = _load_scenarios_list(worktree / scenarios_rel)
+            if err:
+                errors.append(err)
 
     registry_path = workspace_root() / "shinobu-workspace.yaml"
     test_cfg: dict[str, Any] = {}
@@ -113,14 +123,25 @@ def cmd_next(worktree_arg: str) -> dict[str, Any]:
             errors.extend(exc.errors)
             registry = {}
         if project:
-            proj_cfg = (registry.get("projects") or {}).get(project) or {}
-            test_cfg = proj_cfg.get("test") or {}
-            if not isinstance(test_cfg, dict) or not test_cfg:
-                errors.append(f"project {project!r} has no test block in shinobu-workspace.yaml")
+            projects_cfg = registry.get("projects")
+            if not isinstance(projects_cfg, dict):
+                errors.append("shinobu-workspace.yaml 'projects' must be a mapping")
             else:
-                for key in ("run_one", "run_all", "features_dir"):
-                    if key not in test_cfg:
-                        errors.append(f"test.{key} missing for project {project!r}")
+                proj_cfg = projects_cfg.get(project)
+                if not isinstance(proj_cfg, dict):
+                    errors.append(f"project {project!r} not found in shinobu-workspace.yaml")
+                else:
+                    test_cfg = proj_cfg.get("test")
+                    if not isinstance(test_cfg, dict) or not test_cfg:
+                        errors.append(f"project {project!r} has no test block in shinobu-workspace.yaml")
+                        test_cfg = {}
+                    else:
+                        for key in ("run_one", "run_all", "features_dir"):
+                            value = test_cfg.get(key)
+                            if key not in test_cfg:
+                                errors.append(f"test.{key} missing for project {project!r}")
+                            elif not isinstance(value, str) or not value:
+                                errors.append(f"test.{key} must be a non-empty string for project {project!r}")
 
     if errors:
         raise InputError(errors)
@@ -160,6 +181,8 @@ def cmd_mark_done(worktree_arg: str, target_id: str) -> dict[str, Any]:
     scenarios_rel = artifacts.get("scenarios")
     if not scenarios_rel:
         raise InputError(["artifacts.scenarios missing"])
+    if not isinstance(scenarios_rel, str):
+        raise InputError(["artifacts.scenarios must be a string"])
 
     scenarios_path = worktree / scenarios_rel
     scenarios_list, doc, err = _load_scenarios_list(scenarios_path)
@@ -174,7 +197,9 @@ def cmd_mark_done(worktree_arg: str, target_id: str) -> dict[str, Any]:
         )
 
     first_pending["done"] = True
-    scenarios_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    scenarios_path.write_text(
+        json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
     remaining = sum(1 for entry in scenarios_list if not entry.get("done"))
     return {"written": True, "id": target_id, "remaining": remaining}
