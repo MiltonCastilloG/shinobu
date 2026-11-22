@@ -67,7 +67,7 @@ shinobu start my-task
 shinobu continue
 ```
 
-The parent agent Task-spawns the `shinobu` subagent (see `.cursor/rules/shinobu-default.mdc`, generated from `workflow-runtime/rules/shinobu-default.md`). Shinobu asks before sync and sends sheep (`sheep-start`, `sheep-spec`, `sheep-scenarios`, `sheep-review`, …); the consent before the first red arrives with the loop. After every sheep except start and close, Shinobu sends `sheep-status` to update `current-task/status.json`.
+The parent agent Task-spawns the `shinobu` subagent (see `.cursor/rules/shinobu-default.mdc`, generated from `workflow-runtime/rules/shinobu-default.md`). Shinobu asks before sync and sends sheep (`sheep-start`, `sheep-spec`, `sheep-scenarios`, `sheep-red`, `sheep-green`, `sheep-green-refactor`, `sheep-red-refactor`, `sheep-review`, …); the consent before the first red arrives with the loop. After every sheep except start and close, Shinobu sends `sheep-status` to update `current-task/status.json`.
 
 Git steps (`sync`, `integrate`) need explicit confirmation. Archive and close need separate confirms. Close asks to confirm worktree delete only.
 
@@ -110,7 +110,8 @@ and the smokes on every push.
 ## Pipeline
 
 ```
-start → spec → scenarios → review → acceptance → sync → archive → sync → integrate → close
+start → spec → scenarios → red → green ─┬─ (a done:false scenario remains) → red
+                                        └─ (none remain) → green-refactor → red-refactor → review → acceptance → sync → archive → sync → integrate → close
 ```
 
 Post-review routing comes from the review sheep's return `summary`, not from a file on disk:
@@ -130,6 +131,10 @@ Shinobu-only step: `acceptance`.
 | Setup | `sheep-start` | — (creates worktree + registry) | worktree + `global-status.json` entry |
 | Spec | `sheep-spec` | status, free text / `task.original` | `current-task/specs/<slug>.json` |
 | Scenarios | `sheep-scenarios` | spec path | `current-task/scenarios.json` (ordered Gherkin scenarios) |
+| Red | `sheep-red` | packed scenario, worktree, `run_one`, feature path | failing test (uncommitted diff); no handoff file |
+| Green | `sheep-green` | worktree, `run_one`, `base_branch` | implementation (uncommitted diff); loops back to `red` while a scenario remains, else continues |
+| Green refactor | `sheep-green-refactor` | worktree, `run_all`, `base_branch` | simplified implementation (uncommitted diff); no handoff file |
+| Red refactor | `sheep-red-refactor` | worktree, `run_all`, `base_branch` | simplified test side (uncommitted diff); no handoff file |
 | Review | `sheep-review` | worktree diff + available current-task files | no file — verdict in the return `summary` |
 | Sync / archive / integrate | `sheep-sync`, `sheep-archive`, `sheep-integrate` | status, worktree | git side effects; `docs/archive/<slug>/` from archive only |
 | Close | `sheep-close` | status | worktree deleted; unregister `global-status.json` |
