@@ -1,0 +1,19 @@
+{
+  "meta": { "schema": "task-status.v2" },
+  "task": {
+    "slug": "loop-fixture",
+    "project": "loop-fixture-project",
+    "original": "loop-fixture",
+    "type": "chore",
+    "current_step": "green",
+    "next_step": "green"
+  },
+  "scope": {
+    "worktree_path": "worktrees/loop-fixture",
+    "base_branch": "main"
+  },
+  "artifacts": {
+    "scenarios": "current-task/scenarios.json"
+  },
+  "open_questions": []
+}

@@ -22,6 +22,12 @@ projects:
       - .env.*
       - node_modules
     post_create: []
+    # test.run_one / test.run_all placeholders ({feature}, {title}) must not be
+    # quoted — loop.py substitutes them with shlex.quote already applied.
+    # test:
+    #   run_one: "python3 test.py --feature {feature} --name {title}"
+    #   run_all: "python3 test.py"
+    #   features_dir: "features"
 
   castlemill-landing:
     url: git@github.com:your-org/castlemill-landing.git
@@ -38,6 +44,10 @@ projects:
     gitignore:
       - worktrees/
       - docs/archive/
+    # test:
+    #   run_one: "npx playwright test {feature} -g {title}"
+    #   run_all: "npx playwright test {feature}"
+    #   features_dir: "features"
 
   tetris-clone-frp:
     url: git@github.com:your-org/tetris-clone-frp.git
@@ -54,6 +64,10 @@ projects:
     gitignore:
       - worktrees/
       - docs/archive/
+    # test:
+    #   run_one: "pnpm vitest run {feature} -t {title}"
+    #   run_all: "pnpm vitest run {feature}"
+    #   features_dir: "features"
 
   project-jung:
     url: git@github.com:your-org/project-jung.git
@@ -72,6 +86,10 @@ projects:
     gitignore:
       - worktrees/
       - docs/archive/
+    # test:
+    #   run_one: "pnpm test {feature} -t {title}"
+    #   run_all: "pnpm test {feature}"
+    #   features_dir: "features"
 
   # some-other-project:
   #   url: git@github.com:your-org/some-other-project.git

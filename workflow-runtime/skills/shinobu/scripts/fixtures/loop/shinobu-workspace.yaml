@@ -1,0 +1,14 @@
+version: 1
+
+projects:
+  loop-fixture-project:
+    path: .
+    git:
+      default_branch: main
+      remote: origin
+    copy: []
+    post_create: []
+    test:
+      run_one: "python3 run_tests.py --feature {feature} --name {title}"
+      run_all: "python3 run_tests.py --feature {feature}"
+      features_dir: "features"

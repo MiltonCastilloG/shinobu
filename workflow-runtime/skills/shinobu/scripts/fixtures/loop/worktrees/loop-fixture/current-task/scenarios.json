@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "schema": "scenarios.v1"
+  },
+  "feature": {
+    "title": "Loop fixture feature",
+    "as_a": "developer",
+    "i_want": "a fixture loop",
+    "so_that": "loop.py can be hand-tested"
+  },
+  "scenarios": [
+    {
+      "id": "first-scenario",
+      "title": "User's login (happens correctly)",
+      "gherkin": "Scenario: User's login (happens correctly)\n  Given a user\n  When they log in\n  Then it works",
+      "done": false
+    },
+    {
+      "id": "second-scenario",
+      "title": "Second scenario runs",
+      "gherkin": "Scenario: Second scenario runs\n  Given setup\n  When it runs\n  Then it passes",
+      "done": false
+    }
+  ]
+}

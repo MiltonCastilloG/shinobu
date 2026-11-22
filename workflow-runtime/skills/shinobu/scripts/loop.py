@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Shinobu scenario loop cursor — the single source of run_one/run_all/feature_path/base_branch.
+
+Usage:
+  loop.py next      --worktree W
+  loop.py mark-done --worktree W --id X
+
+Stdout JSON on success:
+  next:      {"scenario", "feature_path", "run_one", "run_all", "base_branch", "remaining"}
+  mark-done: {"written": true, "id": X, "remaining": N}
+
+Input errors print {"errors": [...]} to stdout and exit 1. Never a traceback on
+a validation failure.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shlex
+import sys
+from pathlib import Path
+from typing import Any
+
+from bootstrap_utils import load_status, resolve_worktree, workspace_root
+
+
+class InputError(Exception):
+    """One or more input validation failures."""
+
+    def __init__(self, errors: list[str]) -> None:
+        super().__init__("; ".join(errors))
+        self.errors = errors
+
+
+def _load_registry_yaml(path: Path) -> dict[str, Any]:
+    try:
+        import yaml  # type: ignore
+    except ImportError as exc:
+        raise InputError(["PyYAML is required: pip install pyyaml"]) from exc
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else {}
+
+
+def _resolve_and_load_status(worktree_arg: str) -> tuple[Path, dict[str, Any] | None, list[str]]:
+    worktree = resolve_worktree(worktree_arg)
+    try:
+        status = load_status(worktree)
+    except (FileNotFoundError, json.JSONDecodeError) as exc:
+        return worktree, None, [f"status.json unreadable: {exc}"]
+    return worktree, status, []
+
+
+def _load_scenarios_list(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any] | None, str | None]:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError) as exc:
+        return [], None, f"scenarios file unreadable ({path}): {exc}"
+    return list(doc.get("scenarios") or []), doc, None
+
+
+def _first_pending(scenarios: list[dict[str, Any]]) -> dict[str, Any] | None:
+    for entry in scenarios:
+        if not entry.get("done"):
+            return entry
+    return None
+
+
+def _resolve_template(template: str, feature_path: str, title: str | None) -> str:
+    return template.format(
+        feature=shlex.quote(feature_path),
+        title=shlex.quote(title) if title is not None else "",
+    )
+
+
+def cmd_next(worktree_arg: str) -> dict[str, Any]:
+    worktree, status, errors = _resolve_and_load_status(worktree_arg)
+    if status is None:
+        raise InputError(errors)
+
+    task = status.get("task") or {}
+    scope = status.get("scope") or {}
+    artifacts = status.get("artifacts") or {}
+
+    project = task.get("project")
+    slug = task.get("slug")
+    base_branch = scope.get("base_branch")
+    scenarios_rel = artifacts.get("scenarios")
+
+    if not project:
+        errors.append("task.project missing")
+    if not slug:
+        errors.append("task.slug missing")
+    if not base_branch:
+        errors.append("scope.base_branch missing")
+    if not scenarios_rel:
+        errors.append("artifacts.scenarios missing")
+
+    scenarios_list: list[dict[str, Any]] = []
+    if scenarios_rel:
+        scenarios_list, _doc, err = _load_scenarios_list(worktree / scenarios_rel)
+        if err:
+            errors.append(err)
+
+    registry_path = workspace_root() / "shinobu-workspace.yaml"
+    test_cfg: dict[str, Any] = {}
+    if not registry_path.is_file():
+        errors.append(f"shinobu-workspace.yaml missing: {registry_path}")
+    else:
+        try:
+            registry = _load_registry_yaml(registry_path)
+        except InputError as exc:
+            errors.extend(exc.errors)
+            registry = {}
+        if project:
+            proj_cfg = (registry.get("projects") or {}).get(project) or {}
+            test_cfg = proj_cfg.get("test") or {}
+            if not isinstance(test_cfg, dict) or not test_cfg:
+                errors.append(f"project {project!r} has no test block in shinobu-workspace.yaml")
+            else:
+                for key in ("run_one", "run_all", "features_dir"):
+                    if key not in test_cfg:
+                        errors.append(f"test.{key} missing for project {project!r}")
+
+    if errors:
+        raise InputError(errors)
+
+    feature_path = f"{test_cfg['features_dir'].rstrip('/')}/{slug}.feature"
+    scenario = _first_pending(scenarios_list)
+    remaining = sum(1 for entry in scenarios_list if not entry.get("done"))
+
+    scenario_out: dict[str, Any] | None = None
+    run_one: str | None = None
+    if scenario is not None:
+        scenario_out = {
+            "id": scenario.get("id"),
+            "title": scenario.get("title"),
+            "gherkin": scenario.get("gherkin"),
+        }
+        run_one = _resolve_template(test_cfg["run_one"], feature_path, scenario.get("title"))
+
+    run_all = _resolve_template(test_cfg["run_all"], feature_path, None)
+
+    return {
+        "scenario": scenario_out,
+        "feature_path": feature_path,
+        "run_one": run_one,
+        "run_all": run_all,
+        "base_branch": base_branch,
+        "remaining": remaining,
+    }
+
+
+def cmd_mark_done(worktree_arg: str, target_id: str) -> dict[str, Any]:
+    worktree, status, errors = _resolve_and_load_status(worktree_arg)
+    if status is None:
+        raise InputError(errors)
+
+    artifacts = status.get("artifacts") or {}
+    scenarios_rel = artifacts.get("scenarios")
+    if not scenarios_rel:
+        raise InputError(["artifacts.scenarios missing"])
+
+    scenarios_path = worktree / scenarios_rel
+    scenarios_list, doc, err = _load_scenarios_list(scenarios_path)
+    if err:
+        raise InputError([err])
+
+    first_pending = _first_pending(scenarios_list)
+    if first_pending is None or first_pending.get("id") != target_id:
+        current = first_pending.get("id") if first_pending else None
+        raise InputError(
+            [f"id {target_id!r} is not the first pending scenario (first pending is {current!r})"]
+        )
+
+    first_pending["done"] = True
+    scenarios_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+
+    remaining = sum(1 for entry in scenarios_list if not entry.get("done"))
+    return {"written": True, "id": target_id, "remaining": remaining}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Shinobu scenario loop cursor.")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    next_p = sub.add_parser("next")
+    next_p.add_argument("--worktree", required=True)
+
+    mark_p = sub.add_parser("mark-done")
+    mark_p.add_argument("--worktree", required=True)
+    mark_p.add_argument("--id", required=True)
+
+    args = parser.parse_args()
+
+    try:
+        if args.command == "next":
+            result = cmd_next(args.worktree)
+        else:
+            result = cmd_mark_done(args.worktree, args.id)
+    except InputError as exc:
+        print(json.dumps({"errors": exc.errors}))
+        return 1
+
+    print(json.dumps(result))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
