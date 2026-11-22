@@ -32,7 +32,11 @@ def run(root: Path) -> None:
 
     _check(resolve, "start", {}, "spec", "start → spec")
     _check(resolve, "spec", empty, "scenarios", "spec → scenarios")
-    _check(resolve, "scenarios", empty, "review", "scenarios → review")
+    _check(resolve, "scenarios", empty, "red", "scenarios → red")
+    _check(resolve, "red", empty, "green", "red → green")
+    _check(resolve, "green", empty, "green-refactor", "green → green-refactor")
+    _check(resolve, "green-refactor", empty, "red-refactor", "green-refactor → red-refactor")
+    _check(resolve, "red-refactor", empty, "review", "red-refactor → review")
     _check(resolve, "review", empty, "acceptance", "review → acceptance")
     _check(resolve, "acceptance", empty, "sync", "acceptance → sync")
     _check(resolve, "archive", empty, "sync", "archive → sync (second pass)")

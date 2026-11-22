@@ -15,14 +15,39 @@
     "scenarios": {
       "sheep": "sheep-scenarios",
       "artifact_key": "scenarios",
-      "default_next_step": "review",
+      "default_next_step": "red",
       "prompt": "spec path (Shinobu-owned; usually worktree current-task/specs/<slug>.json), scenarios output path (Shinobu-owned; usually worktree current-task/scenarios.json); not chat / interview"
+    },
+    "red": {
+      "sheep": "sheep-red",
+      "artifact_key": null,
+      "default_next_step": "green",
+      "prompt": "scenario {id, title, gherkin} (packed by Shinobu from loop next), worktree path, run_one, feature path (Shinobu-owned)"
+    },
+    "green": {
+      "sheep": "sheep-green",
+      "artifact_key": null,
+      "default_next_step": "green-refactor",
+      "next_step_when_scenarios_remain": "red",
+      "prompt": "worktree path, run_one, base_branch"
+    },
+    "green-refactor": {
+      "sheep": "sheep-green-refactor",
+      "artifact_key": null,
+      "default_next_step": "red-refactor",
+      "prompt": "worktree path, run_all, base_branch"
+    },
+    "red-refactor": {
+      "sheep": "sheep-red-refactor",
+      "artifact_key": null,
+      "default_next_step": "review",
+      "prompt": "worktree path, run_all, base_branch"
     },
     "review": {
       "sheep": "sheep-review",
       "artifact_key": null,
       "default_next_step": "acceptance",
-      "prompt": "worktree path, task id, chat"
+      "prompt": "worktree path, task id, spec path, scenarios path, run_all, base_branch, chat"
     },
     "acceptance": {
       "sheep": null,
@@ -73,7 +98,8 @@
       "artifact",
       "open_questions",
       "summary",
-      "next_step"
+      "next_step",
+      "task"
     ],
     "open_question_entry": {
       "description": "A sheep cannot reach a human. When it needs an answer it stops and returns one entry per question; the caller renders them with its host's tool and re-spawns with the answers. No schema, no validator.\n",

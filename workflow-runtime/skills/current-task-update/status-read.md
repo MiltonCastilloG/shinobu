@@ -21,7 +21,7 @@ Per-task `current-task/status.json`. Writer schema: [status-format.md](status-fo
     "slug": "hero-section",
     "original": "hero-section",
     "current_step": "scenarios",
-    "next_step": "review"
+    "next_step": "red"
   },
   "scope": {
     "worktree_path": "worktrees/castlemill-landing-hero-section"

@@ -6,7 +6,7 @@ Path: `current-task/status.json` relative to task worktree root.
 
 **Write boundary:** only `current-task-update`. Readers use [status-read.md](status-read.md).
 
-Document bodies live as separate files; status holds **position**, document **pointers**, and **open_questions**. Operational steps (review / sync / integrate / close) do not use handoff files or status blobs — `task.next_step` is enough.
+Document bodies live as separate files; status holds **position**, document **pointers**, and **open_questions**. Operational steps (red / green / green-refactor / red-refactor / review / sync / integrate / close) do not use handoff files or status blobs — `task.next_step` is enough.
 
 ## Top-level fields
 
@@ -38,7 +38,7 @@ Document bodies live as separate files; status holds **position**, document **po
 | `next_step` | Yes | Next step Shinobu should propose — **workflow source of truth** |
 | `side_effects` | No | Append-only log of jump runs |
 
-Step values: `start`, `spec`, `scenarios`, `review`, `acceptance`, `sync`, `archive`, `integrate`, `close`, `done`.
+Step values: `start`, `spec`, `scenarios`, `red`, `green`, `green-refactor`, `red-refactor`, `review`, `acceptance`, `sync`, `archive`, `integrate`, `close`, `done`.
 
 Do **not** persist `completed_step` / `completed_steps` — consumers use `next_step`.
 
@@ -57,6 +57,7 @@ Jump sets `next_step` to the target, leaves `current_step`, logs `artifact: null
 | Field | Required | Description |
 |-------|----------|-------------|
 | `worktree_path` | Yes | Repo-relative or absolute worktree path |
+| `base_branch` | No | Written at task start; the branch the worktree came from |
 
 ## `artifacts`
 
@@ -105,10 +106,11 @@ Shinobu sets `next_step` from chat and the sheep summary (e.g. after review → 
     "original": "hero-section",
     "type": "feature",
     "current_step": "scenarios",
-    "next_step": "review"
+    "next_step": "red"
   },
   "scope": {
-    "worktree_path": "worktrees/castlemill-landing-hero-section"
+    "worktree_path": "worktrees/castlemill-landing-hero-section",
+    "base_branch": "main"
   },
   "artifacts": {
     "scenarios": "current-task/scenarios.json",
