@@ -110,62 +110,10 @@ def _load_yaml(path: Path) -> dict[str, Any]:
     text = path.read_text(encoding="utf-8")
     try:
         import yaml  # type: ignore
-
-        data = yaml.safe_load(text)
-        return data if isinstance(data, dict) else {}
-    except ImportError:
-        return _parse_simple_yaml(text)
-
-
-def _parse_simple_yaml(text: str) -> dict[str, Any]:
-    """Minimal YAML subset for shinobu-workspace registry (stdlib fallback)."""
-    root: dict[str, Any] = {"projects": {}}
-    projects: dict[str, Any] = root["projects"]
-    current_project: str | None = None
-    current_list: str | None = None
-    list_items: list[str] = []
-
-    def flush_list() -> None:
-        nonlocal list_items, current_list, current_project
-        if current_project and current_list and list_items:
-            proj = projects.setdefault(current_project, {})
-            proj[current_list] = list_items[:]
-        list_items = []
-
-    for raw in text.splitlines():
-        line = raw.split("#", 1)[0].rstrip()
-        if not line.strip():
-            continue
-        if line.startswith("projects:"):
-            continue
-        m_proj = re.match(r"^  ([a-z0-9-]+):\s*$", line)
-        if m_proj:
-            flush_list()
-            current_project = m_proj.group(1)
-            projects[current_project] = {}
-            current_list = None
-            continue
-        m_path = re.match(r"^    path:\s*(.+)\s*$", line)
-        if m_path and current_project:
-            projects[current_project]["path"] = m_path.group(1).strip()
-            continue
-        m_list = re.match(r"^    (copy|post_create):\s*$", line)
-        if m_list and current_project:
-            flush_list()
-            current_list = m_list.group(1)
-            list_items = []
-            continue
-        m_item = re.match(r"^      - (.+)\s*$", line)
-        if m_item and current_project and current_list:
-            list_items.append(m_item.group(1).strip())
-            continue
-        m_cmd = re.match(r"^    post_create:\s*$", line)
-        if m_cmd:
-            flush_list()
-            current_list = "post_create"
-            list_items = []
-    flush_list()
-    return root
+    except ImportError as exc:
+        raise WorktreeError("PyYAML is required: pip install pyyaml") from exc
+    data = yaml.safe_load(text)
+    return data if isinstance(data, dict) else {}
 
 
 def find_workspace_root() -> Path:
@@ -437,6 +385,7 @@ def scaffold_current_task(
     slug: str,
     task_type: str,
     original: str,
+    base_branch: str,
     dry_run: bool,
 ) -> str:
     status_rel = f"{wt_rel}/current-task/status.json"
@@ -456,7 +405,7 @@ def scaffold_current_task(
             "current_step": "start",
             "next_step": "spec",
         },
-        "scope": {"worktree_path": wt_rel},
+        "scope": {"worktree_path": wt_rel, "base_branch": base_branch},
         "artifacts": {},
         "open_questions": [],
     }
@@ -577,7 +526,7 @@ def create_worktree(
     run_post_create(workspace / wt_rel, cfg.post_create, dry_run)
 
     scaffold_current_task(
-        workspace, wt_rel, project_id, slug, task_type, original, dry_run
+        workspace, wt_rel, project_id, slug, task_type, original, cfg.default_branch, dry_run
     )
 
     if not skip_register:

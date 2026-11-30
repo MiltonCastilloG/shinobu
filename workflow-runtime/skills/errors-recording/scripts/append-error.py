@@ -35,22 +35,13 @@ def _load_errors(path: Path) -> dict:
     if not path.is_file():
         return {}
     text = path.read_text(encoding="utf-8")
-    # Prefer JSON; accept legacy YAML during transition of in-flight tasks.
     try:
         loaded = json.loads(text)
-        if isinstance(loaded, dict):
-            return loaded
-    except json.JSONDecodeError:
-        pass
-    try:
-        import yaml  # type: ignore
-
-        loaded = yaml.safe_load(text)
-        if isinstance(loaded, dict):
-            return loaded
-    except Exception:  # noqa: BLE001
-        pass
-    return {}
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{path} exists but is not valid JSON: {exc}") from exc
+    if not isinstance(loaded, dict):
+        raise ValueError(f"{path} must contain a JSON object")
+    return loaded
 
 
 def append_failure(
@@ -66,9 +57,7 @@ def append_failure(
 ) -> Path:
     path = worktree / "current-task/specs/errors.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Migrate in-place if only legacy errors.yaml exists on this worktree.
-    legacy = worktree / "current-task/specs/errors.json"
-    data = _load_errors(path if path.is_file() else legacy)
+    data = _load_errors(path)
     meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
     meta.setdefault("schema", "errors.v1")
     meta["worktree"] = _slug(worktree)

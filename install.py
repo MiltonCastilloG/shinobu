@@ -53,6 +53,14 @@ def check_git_prereq() -> None:
     print(result.stdout.strip())
 
 
+def check_pyyaml_prereq() -> None:
+    try:
+        import yaml  # noqa: F401
+    except ImportError:
+        print("error: PyYAML is required: pip install pyyaml", file=sys.stderr)
+        sys.exit(1)
+
+
 def ensure_worktrees() -> None:
     if WORKTREES_DIR.exists():
         return
@@ -141,6 +149,7 @@ def print_success(
 def main() -> None:
     reset_copy_fallback()
     check_git_prereq()
+    check_pyyaml_prereq()
     ensure_worktrees()
     write_registry()
     _, cursor_agent_mode, cursor_skill_mode = verify_cursor_runtime()
