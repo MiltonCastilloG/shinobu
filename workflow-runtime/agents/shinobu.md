@@ -45,10 +45,10 @@ Position = bootstrap `next_step`. Sheep name = bootstrap / `routing.json`. No sp
    | `review` | worktree path, spec path, scenarios path, `run_all`, `base_branch` |
 
    - Always pass the absolute worktree path (workspace root + `scope.worktree_path`), both to `loop.py` and in the `sheep-status` prompt: the scripts resolve relative paths differently.
-   - After `green` with no `open_questions`: run `loop.py mark-done --worktree <abs> --id <id>`, then `sheep-status --step green`. Routing decides between `red` and `green-refactor`; don't decide it yourself. If `green` returns `open_questions`, don't flip.
+   - After `green` with no `open_questions`: run `loop.py mark-done --worktree <abs> --id <scenario.id from the next run before green>`, then `sheep-status --step green`. Routing decides between `red` and `green-refactor`; don't decide it yourself. If `green` returns `open_questions`, don't flip.
    - Nothing in the loop or the refactors asks. Spawn after the card.
    - If `next` prints `errors`, put them to the human as questions. If it returns `"scenario": null` at `red`, tell the human and stop.
-   - If you resume at `green` and its scenario is already done, `green` will find nothing failing and ask — expected after a crash between the flip and the status write.
+   - Crash between `mark-done` and the status write: at `green`, if `next` returns `"scenario": null`, tell the human and jump to `green-refactor`; if `feature_path` has no `Scenario:` line for its title, tell the human and jump to `red`.
 
 3. After review: default routing is `acceptance`. When the verdict needs changes, **relay it in chat and wait for user approval** — review writes nothing. After approval, jump to `scenarios` to append a new scenario, or to `spec` when the spec itself is wrong; set summary `next_step` accordingly (or `review` for a re-review). Then `sheep-status`. If `green-refactor` returned a non-empty `summary.dependencies_removed`, tell the human the lockfile needs updating when you ask the yes before `sync`.
 4. **Ask yes before `sync`** (acceptance) → `sync` → `archive` → `sync` → `integrate` → `close`

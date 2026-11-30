@@ -35,7 +35,7 @@ Pack the prompt with the user's instructions plus:
 
 - **Document sheep** (`sheep-scenarios`, `sheep-spec`) — an output path. Use the user's path when they name one, otherwise a sensible file under `docs/adhoc/`. For `sheep-scenarios`, also pack the spec path. For `sheep-spec`, also pack a pause path (e.g. under `docs/adhoc/`) so the sheep can stop mid-run without losing exploration.
 - **Archive sheep** (`sheep-archive`) — always `<prefix>/docs/archive/<slug>/`. Pass `prefix` (workspace or nested-project root) and `slug`; never `docs/adhoc/`. Also pass status/artifact paths or a `source_document`, and an errors path when one exists.
-- **Operational sheep** (`sheep-review`) — the working directory, `run_all`, the scenarios path and `base_branch`. If unclear, ask the user with `AskQuestion`; do not guess.
+- **Operational sheep** (`sheep-review`) — the working directory, `run_all`, the scenarios path and `base_branch`. Take each value from the user. If one is missing, ask with `AskQuestion`. Don't guess or read the registry.
 - **Test sheep** (`sheep-red`, `sheep-green`, `sheep-green-refactor`, `sheep-red-refactor`) — the working directory plus the test command: `run_one` for red and green, `run_all` for the refactors. Red also needs the scenario (id, title, gherkin) and a feature-file path; green and both refactors also need `base_branch`. Take each value from the user. If one is missing, ask with `AskQuestion`. Don't guess or read the registry.
 - **Git sheep** (`sheep-sync`, `sheep-integrate`) — get an explicit yes naming the side effect before spawning.
 
