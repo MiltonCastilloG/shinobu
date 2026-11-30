@@ -23,6 +23,8 @@
     "git rev-parse main",
     "git show-ref",
     "git show-ref --verify",
+    "git merge-base",
+    "git ls-files",
     "git worktree list",
     "git worktree list --porcelain",
     "git worktree add",
@@ -53,6 +55,7 @@
     "python3 workflow-runtime/skills/start-task/scripts/create-worktree.py",
     "python3 workflow-runtime/skills/start-task/scripts/register-global-status.py",
     "python3 workflow-runtime/skills/shinobu/scripts/bootstrap-context.py",
+    "python3 workflow-runtime/skills/shinobu/scripts/loop.py",
     "python3 -m py_compile",
 
     "jq",
@@ -79,7 +82,10 @@
       "Allow python3 -m py_compile on workflow scripts during review.",
       "Allow npm and pnpm install, lint, and test in worktrees.",
       "Allow jq, mkdir -p, cp, and cat for workflow scripts, archive copy, and HEREDOC commits.",
-      "Allow smoke tests via python3 test.py."
+      "Allow smoke tests via python3 test.py.",
+      "Allow Shinobu loop script: loop.py next / mark-done (--worktree).",
+      "Allow the managed project's registry test commands (test.run_one / test.run_all) inside task worktrees.",
+      "Allow git merge-base and git ls-files --others --exclude-standard for sheep diffs."
     ],
     "block_instructions": [
       "Block chmod; invoke Shinobu scripts with bash instead.",

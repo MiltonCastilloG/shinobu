@@ -14,7 +14,7 @@ Given the uncommitted diff left by implementing and testing a change, simplify t
 | Worktree path | Yes | Absolute or repo-relative. All work stays inside it |
 | Full-suite run command | Yes | Already resolved, runs the whole test suite, not one scenario. Never discover, guess, or build it |
 
-The material is **the diff**: `git diff HEAD` plus the untracked files listed by `git status --porcelain` (read them). Plain `git diff` misses new files.
+The material is **the diff**: `git diff $(git merge-base <base_branch> HEAD)` plus the untracked files from `git ls-files --others --exclude-standard` (read them); `<base_branch>` comes from your prompt. Plain `git diff` misses new files.
 
 When the run command is missing, return the question and stop without editing.
 

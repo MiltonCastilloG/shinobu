@@ -95,6 +95,16 @@ The authority for "can these two run at once". A worker may create/modify/delete
 
 ✎ = may edit · ✗ = deletes · — = must not touch.
 
+### S4 amendment (2026-11-22)
+
+- **S4a** (loop, test config, PyYAML, base_branch): new `skills/shinobu/scripts/loop.py` + `scripts/fixtures/**`, `shinobu-workspace.example.yaml`, `install.py` (PyYAML check), `create-worktree.py`, `append-error.py`.
+- **S4b** (routing, status writer): `routing.json` except `harness_failure.scripts`, `current-task-update/**`, existing smoke assertions.
+- **S4c** (orchestrator, rule, permissions, carry-overs): `routing.json` `harness_failure.scripts.loop.py`, `shinobu.md`, rule + `.mdc`, both permissions files, diff line in four skills and their sheep, `worktrees/.gitkeep`, this amendment, `tasks.md` rows.
+- S4 updated existing smoke assertions in place (D6).
+- S4b also updated `README.md`'s pipeline section; S7 keeps it.
+- D7, settled: diff against the merge-base with the task's recorded `base_branch`.
+- S4c replaced the contract's accepted crash gap (§6): at `green`, a null scenario jumps to `green-refactor`; a scenario missing from the feature file jumps to `red`.
+
 **S2a is serial and has no column.** It touches `skills/scenario-maker/**`, `agents/sheep-scenarios.md`, the `scenarios` entry in `routing.json`, the story path in `shinobu.md`, `task-archive/**`, the current-task-update docs, `start-task` / `close-*` SKILL prose, fixtures, the smokes that name `story.md`, and README's two story lines. It runs alone between S2 and Group C, so nothing it touches is contested.
 
 **S2 and S3c share `review-execution/` and `sheep-review.md`, and that is safe** because they are sequential, not parallel: S2 finishes before Group C starts. S2 removes the dead subtask/execute references (they are part of the tail it exists to remove); S3c then adds the regression and scenario-compliance duties. Leaving dangling references for a job two steps away would be worse than sharing a file across two serial jobs.

@@ -14,7 +14,7 @@ Given uncommitted changes that include one failing test, make the **smallest imp
 | Worktree path | Yes | Absolute or repo-relative. All work stays inside it |
 | Run command | Yes | Already resolved, targets exactly the failing test. Never discover, guess, or build it |
 
-The material is **the diff**: `git diff HEAD` plus the untracked files listed by `git status --porcelain` (read them). Plain `git diff` misses new files. Read the failing test from the diff; you receive nothing else about it.
+The material is **the diff**: `git diff $(git merge-base <base_branch> HEAD)` plus the untracked files from `git ls-files --others --exclude-standard` (read them); `<base_branch>` comes from your prompt. Plain `git diff` misses new files. Read the failing test from the diff; you receive nothing else about it.
 
 When the run command is missing, or the diff holds no test for you to satisfy, return the question and stop.
 
