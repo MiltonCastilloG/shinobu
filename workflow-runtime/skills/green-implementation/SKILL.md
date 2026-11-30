@@ -13,10 +13,11 @@ Given uncommitted changes that include one failing test, make the **smallest imp
 |-------|----------|-------|
 | Worktree path | Yes | Absolute or repo-relative. All work stays inside it |
 | Run command | Yes | Already resolved, targets exactly the failing test. Never discover, guess, or build it |
+| Base branch | Yes | The branch the task started from. Used only to take the diff. Never discover or guess it |
 
 The material is **the diff**: `git diff $(git merge-base <base_branch> HEAD)` plus the untracked files from `git ls-files --others --exclude-standard` (read them); `<base_branch>` comes from your prompt. Plain `git diff` misses new files. Read the failing test from the diff; you receive nothing else about it.
 
-When the run command is missing, or the diff holds no test for you to satisfy, return the question and stop.
+When the run command or the base branch is missing, or the diff holds no test for you to satisfy, return the question and stop.
 
 ## File classes
 

@@ -13,10 +13,11 @@ Given the uncommitted diff left by an implementation-focused refactor, simplify 
 |-------|----------|-------|
 | Worktree path | Yes | Absolute or repo-relative. All work stays inside it |
 | Full-suite run command | Yes | Already resolved, runs the whole test suite, not one scenario. Never discover, guess, or build it |
+| Base branch | Yes | The branch the task started from. Used only to take the diff. Never discover or guess it |
 
 The material is **the diff**: `git diff $(git merge-base <base_branch> HEAD)` plus the untracked files from `git ls-files --others --exclude-standard` (read them); `<base_branch>` comes from your prompt. Plain `git diff` misses new files.
 
-When the run command is missing, return the question and stop without editing.
+When the run command or the base branch is missing, return the question and stop without editing.
 
 ## File classes
 

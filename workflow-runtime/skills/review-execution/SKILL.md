@@ -15,8 +15,9 @@ Review implementation in a worktree against the git diff and whatever exists und
 | Spec path | No | When present, check requirements against it |
 | Scenario list path | Yes | Format: [scenario-format.md](../scenario-maker/scenario-format.md) |
 | `run_all` command | Yes | Packed by the caller, already resolved; runs the whole suite, not only this task's scenarios |
+| Base branch | Yes | The branch the task started from. Used only to take the diff. Never discover or guess it |
 
-Missing the worktree, `run_all`, or the scenario list path, or a diff that cannot be discovered reliably → return the question in `open_questions` and stop, no verdict.
+Missing the worktree, `run_all`, the scenario list path or the base branch, or a diff that cannot be discovered reliably → return the question in `open_questions` and stop, no verdict.
 
 ## Procedure
 
