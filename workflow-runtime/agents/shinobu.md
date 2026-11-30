@@ -35,14 +35,7 @@ Position = bootstrap `next_step`. Sheep name = bootstrap / `routing.json`. No sp
 1. `start` → `spec` → `scenarios`. After start, pack **spec** (free text / `task.original` + output + pause path). After spec, send `sheep-scenarios` with the spec path and the scenarios output path (`current-task/scenarios.json`). Scenarios are a transform of the spec, not an interview. If the return has `summary.spec_incomplete`, send `sheep-spec` again with the gaps — do not interview, and do not send `sheep-status` for that incomplete transform.
 2. **Scenarios gate.** After `scenarios`, render every scenario's id, title and gherkin in chat (never raw JSON) and ask "build these?". This yes is the only consent before the loop. It applies every time `scenarios` completes, including after review sends work back to `scenarios`.
 
-   **Loop.** Before `red`, `green`, `green-refactor`, `red-refactor` and `review`, run `python3 workflow-runtime/skills/shinobu/scripts/loop.py next --worktree <absolute worktree path>` and pack:
-
-   | Sheep | Packed |
-   |-------|--------|
-   | `red` | `scenario` `{id, title, gherkin}`, worktree path, `run_one`, `feature_path` |
-   | `green` | worktree path, `run_one`, `base_branch` |
-   | `green-refactor`, `red-refactor` | worktree path, `run_all`, `base_branch` |
-   | `review` | worktree path, spec path, scenarios path, `run_all`, `base_branch` |
+   **Loop.** Before `red`, `green`, `green-refactor`, `red-refactor` and `review`, run `python3 workflow-runtime/skills/shinobu/scripts/loop.py next --worktree <absolute worktree path>` and pack what `routing.json` `steps.<step>.prompt` lists, taking `scenario`, `feature_path`, `run_one`, `run_all` and `base_branch` from that output.
 
    - Always pass the absolute worktree path (workspace root + `scope.worktree_path`), both to `loop.py` and in the `sheep-status` prompt: the scripts resolve relative paths differently.
    - After `green` with no `open_questions`: run `loop.py mark-done --worktree <abs> --id <scenario.id from the next run before green>`, then `sheep-status --step green`. Routing decides between `red` and `green-refactor`; don't decide it yourself. If `green` returns `open_questions`, don't flip.
