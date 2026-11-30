@@ -68,16 +68,14 @@ def _load_scenarios_list(path: Path) -> tuple[list[dict[str, Any]], dict[str, An
 
 def _first_pending(scenarios: list[dict[str, Any]]) -> dict[str, Any] | None:
     for entry in scenarios:
-        if not entry.get("done"):
+        if entry.get("done") is not True:
             return entry
     return None
 
 
 def _resolve_template(template: str, feature_path: str, title: str | None) -> str:
-    return template.format(
-        feature=shlex.quote(feature_path),
-        title=shlex.quote(title) if title is not None else "",
-    )
+    out = template.replace("{feature}", shlex.quote(feature_path))
+    return out.replace("{title}", shlex.quote(title) if title is not None else "")
 
 
 def cmd_next(worktree_arg: str) -> dict[str, Any]:
@@ -148,7 +146,7 @@ def cmd_next(worktree_arg: str) -> dict[str, Any]:
 
     feature_path = f"{test_cfg['features_dir'].rstrip('/')}/{slug}.feature"
     scenario = _first_pending(scenarios_list)
-    remaining = sum(1 for entry in scenarios_list if not entry.get("done"))
+    remaining = sum(1 for entry in scenarios_list if entry.get("done") is not True)
 
     scenario_out: dict[str, Any] | None = None
     run_one: str | None = None
@@ -201,7 +199,7 @@ def cmd_mark_done(worktree_arg: str, target_id: str) -> dict[str, Any]:
         json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
-    remaining = sum(1 for entry in scenarios_list if not entry.get("done"))
+    remaining = sum(1 for entry in scenarios_list if entry.get("done") is not True)
     return {"written": True, "id": target_id, "remaining": remaining}
 
 

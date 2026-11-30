@@ -95,7 +95,7 @@ def run(root: Path) -> None:
         s = _summary(
             wt,
             "blocked.json",
-            {"completed_step": "red", "open_questions": ["Is the flaky test in scope?"]},
+            {"completed_step": "scenarios", "open_questions": ["Is the flaky test in scope?"]},
         )
         proc, out = _write(update, root, wt, s)
         if proc.returncode != 0 or out.get("next_step") != "red":
