@@ -87,4 +87,4 @@ Nothing below blocks Stage 2. **22–25 are mutually independent — any or all 
 | [`tasks-done.md`](tasks-done.md) | Shipped tasks and archives |
 | [`flexibility.md`](flexibility.md) | Flexibility model (shipped) |
 | [`RUNTIME.md`](../RUNTIME.md) | How Shinobu runs |
-| [`WORKFLOW-DIAGRAMS.md`](../WORKFLOW-DIAGRAMS.md) | Inherited baseline diagrams — rewritten by S7 |
+| [`WORKFLOW-DIAGRAMS.md`](../WORKFLOW-DIAGRAMS.md) | Pipeline and loop diagrams |

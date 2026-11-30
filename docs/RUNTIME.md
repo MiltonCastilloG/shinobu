@@ -49,6 +49,7 @@ Every other step spawns after a state card without waiting. Merge conflicts are 
 
 - Before `red`, `green`, `green-refactor`, `red-refactor` and `review`: `loop.py next --worktree <absolute path>`, then pack what `routing.json` lists for that step.
 - After `green` with no `open_questions`: `loop.py mark-done --id <id>`, then `sheep-status --step green`. Routing picks `red` (a scenario remains) or `green-refactor`.
+- `next` returns `"scenario": null` at `red`: Shinobu tells the human and stops.
 - Crash between `mark-done` and the status write: recovered at `green` as `shinobu.md` describes (jump to `green-refactor`, or back to `red`).
 
 ## State
@@ -82,7 +83,7 @@ Outside the pipeline, the parent agent spawns one sheep directly, with no task a
 
 ## Per-project test config
 
-Each project in `shinobu-workspace.yaml` may carry `test: {run_one, run_all, features_dir}`. The feature file is `<features_dir>/<slug>.feature`. Example and quoting notes: [`shinobu-workspace.example.yaml`](../shinobu-workspace.example.yaml).
+Each project in `shinobu-workspace.yaml` needs `test: {run_one, run_all, features_dir}`; without it `loop.py next` returns input errors. The feature file is `<features_dir>/<slug>.feature`. Example and quoting notes: [`shinobu-workspace.example.yaml`](../shinobu-workspace.example.yaml).
 
 ## Dependencies
 

@@ -1,6 +1,6 @@
 ---
 name: close-task
-description: "Unregister global-status, delete worktree. After integrate + Shinobu close confirm."
+description: "Unregister global-status, delete worktree. After integrate."
 disable-model-invocation: true
 ---
 
@@ -12,7 +12,6 @@ disable-model-invocation: true
 
 - `integrate-task` done
 - status-update recorded integrate
-- User confirms worktree delete
 
 ## Inputs
 
@@ -37,5 +36,4 @@ to `close`.
 
 ## Safety
 
-- No close without Shinobu confirm.
 - No `task: true`.
