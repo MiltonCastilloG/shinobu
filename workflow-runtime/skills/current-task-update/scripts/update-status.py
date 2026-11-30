@@ -57,15 +57,9 @@ def _read_text(path: str | None) -> str:
     return sys.stdin.read()
 
 
-def _parse_summary(text: str, *, source_path: str | None) -> dict[str, Any]:
-    suffix = Path(source_path).suffix.lower() if source_path else ".json"
+def _parse_summary(text: str) -> dict[str, Any]:
     try:
-        if suffix in {".yaml", ".yml"}:
-            import yaml  # type: ignore
-
-            obj = yaml.safe_load(text)
-        else:
-            obj = json.loads(text)
+        obj = json.loads(text)
     except Exception as e:  # noqa: BLE001 — surface as input error
         _fail([f"summary parse error: {e}"])
     if not isinstance(obj, dict):
@@ -186,6 +180,7 @@ def _derive_next_step(
     completed_step: str,
     open_questions: list[Any],
     summary: dict[str, Any],
+    worktree: Path,
 ) -> str | None:
     """Explicit next_step wins (Shinobu's review verdict); open questions hold
     position; otherwise routing advances."""
@@ -200,7 +195,10 @@ def _derive_next_step(
     if open_questions:
         return held
 
-    derived = next_step_for(completed_step, status)
+    try:
+        derived = next_step_for(completed_step, status, worktree)
+    except ValueError as e:
+        _fail([str(e)])
     return derived if derived is not None else held
 
 
@@ -209,11 +207,7 @@ def main() -> int:
     parser.add_argument("--worktree", required=True, help="Repo-relative or absolute worktree path")
     parser.add_argument(
         "--json-path",
-        help="Path to Shinobu summary JSON; if omitted with no --yaml-path, read stdin as JSON",
-    )
-    parser.add_argument(
-        "--yaml-path",
-        help="Deprecated: path to Shinobu summary YAML (in-flight only)",
+        help="Path to Shinobu summary JSON; if omitted, read stdin as JSON",
     )
     parser.add_argument(
         "--step",
@@ -239,8 +233,7 @@ def main() -> int:
     status_path = worktree / "current-task" / "status.json"
     status_path.parent.mkdir(parents=True, exist_ok=True)
 
-    source = args.json_path or args.yaml_path
-    summary = _parse_summary(_read_text(source), source_path=source)
+    summary = _parse_summary(_read_text(args.json_path))
 
     completed_step = (args.step or "").strip() or _optional_completed_step(summary)
     _validate_required(summary, mode=args.mode, completed_step=completed_step)
@@ -298,7 +291,7 @@ def main() -> int:
     elif completed_step is not None:
         task["current_step"] = completed_step
         _set_artifact_pointer(status, completed_step, art)
-        next_step = _derive_next_step(status, completed_step, open_questions, summary)
+        next_step = _derive_next_step(status, completed_step, open_questions, summary, worktree)
         task["next_step"] = next_step
     else:
         # Position-only: summary next_step is the authority.

@@ -17,7 +17,7 @@ Schemas:
 
 ## When to use
 
-- Shinobu completed `start`, `spec`, `scenarios`, `review`, `acceptance`, `sync`, or `integrate`.
+- Shinobu completed `start`, `spec`, `scenarios`, `red`, `green`, `green-refactor`, `red-refactor`, `review`, `acceptance`, `sync`, or `integrate`.
 - Shinobu needs next step, artifact pointers, or open questions persisted.
 - Worktree exists; need init missing `current-task/status.json`.
 
@@ -121,6 +121,7 @@ Emit simplified shape on every write. **Legacy migration:** when loading v1 stat
 - Merge `artifacts`; review writes no file and sets no pointer
 - **Describe:** replace `task.original` with slug or one-line title; set `artifacts.scenarios`
 - Acceptance: when `--step acceptance`, set `current_step` and derive `next_step` to `sync`; reject may populate `open_questions`
+- `green` can route back to `red` while scenarios remain (any entry in `artifacts.scenarios` not `done: true`); otherwise it advances to `green-refactor`
 - **Jump (`--mode jump`):** set `next_step` to the target, leave `current_step` untouched, append one `task.side_effects` entry. Needs an existing `status.json` — jump never initialises a task.
 - `open_questions` from summary; blocked when non-empty
 

@@ -90,16 +90,16 @@ def run(root: Path) -> None:
         wt.mkdir()
         seed = _summary(wt, "seed.json", {"completed_step": "scenarios"})
         proc, out = _write(update, root, wt, seed)
-        if proc.returncode != 0 or out.get("next_step") != "review":
+        if proc.returncode != 0 or out.get("next_step") != "red":
             raise AssertionError(f"fail: seed write: {out}{proc.stderr}")
         s = _summary(
             wt,
             "blocked.json",
-            {"completed_step": "review", "open_questions": ["Is the flaky test in scope?"]},
+            {"completed_step": "red", "open_questions": ["Is the flaky test in scope?"]},
         )
         proc, out = _write(update, root, wt, s)
-        if proc.returncode != 0 or out.get("next_step") != "review":
-            raise AssertionError(f"fail: hold should keep next_step at review: {out}")
+        if proc.returncode != 0 or out.get("next_step") != "red":
+            raise AssertionError(f"fail: hold should keep next_step at red: {out}")
 
         wt = tmpdir / "modes"
         wt.mkdir()
