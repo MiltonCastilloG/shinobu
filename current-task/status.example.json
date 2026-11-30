@@ -10,7 +10,8 @@
     "next_step": "acceptance"
   },
   "scope": {
-    "worktree_path": "."
+    "worktree_path": ".",
+    "base_branch": "main"
   },
   "artifacts": {
     "spec": "00-spec.json"

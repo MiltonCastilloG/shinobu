@@ -10,5 +10,5 @@ projects:
     post_create: []
     test:
       run_one: "python3 run_tests.py --feature {feature} --name {title}"
-      run_all: "python3 run_tests.py --feature {feature}"
+      run_all: "python3 run_tests.py"
       features_dir: "features"
