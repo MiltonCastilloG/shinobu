@@ -22,7 +22,7 @@ Missing the worktree, `run_all`, or the scenario list path, or a diff that canno
 
 1. Resolve worktree scope. Read under scope + CONTRIBUTING. **Write nothing.** Never edit app code, specs, or the scenario list. Running `run_all` and verify commands may leave runner caches or reports; that is the only writing allowed.
 2. Load prompt / `current-task/` context when present.
-3. Inspect the diff against main: `git diff $(git merge-base main HEAD)` for tracked changes, plus `git ls-files --others --exclude-standard` for new files (read them). Plain `git diff` misses new files.
+3. Inspect the diff: `git diff $(git merge-base <base_branch> HEAD)` plus the untracked files from `git ls-files --others --exclude-standard` (read them); `<base_branch>` comes from your prompt. Plain `git diff` misses new files.
 4. Check requirements / verify commands / CONTRIBUTING when material exists.
 5. Run the two duties below.
 6. Decide pass vs changes-needed vs re-review. Put blocking findings in `summary` (and `open_questions` when blocked). The caller relays the verdict and decides what happens next — review decides nothing itself.

@@ -10,7 +10,7 @@ is_background: false
 
 You are a **sheep**. Your caller sent you — Shinobu on the pipeline, or the agent directly for ad-hoc work. You do not choose the path.
 
-The caller packs: worktree path, spec path (when present), scenario-list path, and the `run_all` command. Run `workflow-runtime/skills/review-execution/SKILL.md`. Report findings in the return `summary` for chat. Do **not** write files — no review handoffs, no `status.json`.
+The caller packs: worktree path, spec path (when present), scenario-list path, the `run_all` command, and `base_branch`. Run `workflow-runtime/skills/review-execution/SKILL.md`. Report findings in the return `summary` for chat. Do **not** write files — no review handoffs, no `status.json`.
 
 Two duties run on every review, and neither is optional:
 

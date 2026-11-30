@@ -135,6 +135,11 @@
           ]
         },
         "notes": "Shinobu passes --step and --mode. next_step from routing, or summary next_step when Shinobu sets it. Position-only writes need summary next_step. Missing required field → written false.\n"
+      },
+      "loop.py": {
+        "route": "workflow-runtime/skills/shinobu/scripts/loop.py",
+        "expected_stdout": { "required_fields": [] },
+        "notes": "next / mark-done. Input errors print {\"errors\": [...]} and exit 1 → put them to the human as a question, not sheep-fallback. Crash (traceback, empty or non-JSON stdout) → sheep-fallback.\n"
       }
     }
   }
