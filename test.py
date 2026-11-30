@@ -20,6 +20,8 @@ from tests.smoke import (  # noqa: E402
     git_tail,
     harness_failure,
     jump_mode,
+    loop_cursor,
+    loop_routing,
     path_resolution,
     readiness_mapping,
     routing_next_step,
@@ -44,6 +46,8 @@ MODULES = [
     ("git_tail", git_tail),
     ("archive_side_effects", archive_side_effects),
     ("jump_mode", jump_mode),
+    ("loop_cursor", loop_cursor),
+    ("loop_routing", loop_routing),
     ("rule_drift", rule_drift),
     ("path_resolution", path_resolution),
 ]
