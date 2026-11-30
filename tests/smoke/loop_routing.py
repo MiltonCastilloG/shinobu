@@ -81,25 +81,30 @@ def run(root: Path) -> None:
         # 1. Scenarios gate passed.
         d.expect("scenarios", "red", "scenarios → red")
 
+        scenarios = json.loads((wt / "current-task/scenarios.json").read_text(encoding="utf-8"))
+        first, second = (e["id"] for e in scenarios["scenarios"])
+
         # 2. Red hold, then red advances.
-        first = d.next_id()
+        _ok(d.next_id() == first, "next before red packs the first scenario")
         d.expect("red", "red", "red with open_questions holds at red",
                  open_questions=["Test fails for the wrong reason — fixture or code?"])
         d.next_id()
         d.expect("red", "green", "red → green")
 
-        # 3. Green on the first scenario: one remains, loop back to red.
-        d.next_id()
-        out = d.loop_run("mark-done", "--id", first)
+        # 3. Green on the first scenario: mark-done takes the id from the next
+        # run before green, then routing loops back to red.
+        cur = d.next_id()
+        _ok(cur == first, "next before green packs the first scenario", cur)
+        out = d.loop_run("mark-done", "--id", cur)
         _ok(out.get("remaining") == 1, "mark-done first leaves 1", out)
         d.expect("green", "red", "green → red (one scenario remains)")
 
         # 4. Second scenario: red → green → green-refactor.
-        second = d.next_id()
-        _ok(second != first, "next packs the second scenario after the flip", second)
+        _ok(d.next_id() == second, "next packs the second scenario after the flip")
         d.expect("red", "green", "red → green (second scenario)")
-        d.next_id()
-        out = d.loop_run("mark-done", "--id", second)
+        cur = d.next_id()
+        _ok(cur == second, "next before green packs the second scenario", cur)
+        out = d.loop_run("mark-done", "--id", cur)
         _ok(out.get("remaining") == 0, "mark-done second leaves 0", out)
         d.expect("green", "green-refactor", "green → green-refactor (none remain)")
 
@@ -113,7 +118,9 @@ def run(root: Path) -> None:
         ws, wt = _copy_fixture(root, tmpdir, "unreadable")
         d = _Drive(root, ws, wt)
         d.expect("scenarios", "red", "unreadable: seed scenarios → red")
-        out = d.loop_run("mark-done", "--id", d.next_id())
+        cur = d.next_id()
+        _ok(isinstance(cur, str), "unreadable: next packs a scenario", cur)
+        out = d.loop_run("mark-done", "--id", cur)
         _ok(out.get("remaining") == 1, "unreadable: one scenario still pending", out)
         status_path = wt / "current-task/status.json"
         before = status_path.read_bytes()

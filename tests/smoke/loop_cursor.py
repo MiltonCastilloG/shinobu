@@ -50,14 +50,16 @@ def run(root: Path) -> None:
         tmpdir = Path(tmp)
         ws, wt = _copy_fixture(root, tmpdir, "walk")
         first_id, second_id = (e["id"] for e in _entries(wt))
-        first_title = _entries(wt)[0]["title"]
+        first_entry = _entries(wt)[0]
+        first_title = first_entry["title"]
 
         # 1. next packs the first scenario.
         before = _scenarios_path(wt).read_bytes()
         proc, out = _loop(loop, ws, "next", "--worktree", str(wt))
         _ok(proc.returncode == 0, "next exits 0", proc.stdout + proc.stderr)
         _ok(set(out) == NEXT_KEYS, "next output keys are exact", sorted(out))
-        _ok((out["scenario"] or {}).get("id") == first_id, "next packs the first scenario", out)
+        want = {k: first_entry[k] for k in ("id", "title", "gherkin")}
+        _ok(out["scenario"] == want, "next packs the first scenario's id, title and gherkin", out)
         _ok(out["remaining"] == 2, "next remaining is 2", out)
         _ok(shlex.quote(first_title) in out["run_one"], "run_one has the shell-quoted title", out)
         _ok(first_title not in out["run_all"] and shlex.quote(first_title) not in out["run_all"],
@@ -84,6 +86,7 @@ def run(root: Path) -> None:
 
         # 5. Crash recovery: after the flip, next points at the second scenario.
         proc, out = _loop(loop, ws, "next", "--worktree", str(wt))
+        _ok(proc.returncode == 0, "next after flip exits 0", proc.stdout + proc.stderr)
         _ok((out.get("scenario") or {}).get("id") == second_id, "next packs the second scenario after flip", out)
         _ok(out.get("remaining") == 1, "next remaining is 1 after flip", out)
 
