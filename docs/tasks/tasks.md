@@ -34,7 +34,7 @@ One worker session per job. The architect session owns this file; a worker flips
 | **S3c** | Review hardening — `sheep-review` + `review-execution` gain two named duties: full-suite **regression** check, and **scenario compliance** against every `done: true` scenario in `scenarios.json` | S2a | **∥ S3a, S3b** | done |
 | **S4** | Loop + routing + status — `shinobu.md` orchestration, loop-back while `scenarios.json` has a `done: false` scenario, then `green-refactor` → `red-refactor` → `review` as four ordinary steps, the four new permission keys · **Carry-overs from S3:** add `task` to `sheep_return_contract.optional_fields`; workspace-yaml test keys `run_one` / `run_all` and how `run_one` targets one scenario; loop packs red's feature-file path; review step packs the scenario-list path + `run_all`; refactor steps pack worktree + `run_all`; permission keys for the four new sheep (shell + write; no task / ask) | S3a, S3b, S3c | alone | done |
 | **S5** | Shinobu smokes — loop cursor while `scenarios.json` has `done: false`, loop exit, red-failure `open_questions` hold, refactor step order + update-status `written: false` when the scenarios file is unreadable after green + crash recovery (after a flip, `next` packs the following scenario) | S4 | **∥ S7** | done |
-| **S7** | Docs — README pipeline + layout, `NICKI.md` → Shinobu semantics, `WORKFLOW-DIAGRAMS.md`, `OWNERSHIP.md` fork-action column | S4 | **∥ S5** | todo |
+| **S7** | Docs — README pipeline + layout, `NICKI.md` → Shinobu semantics, `WORKFLOW-DIAGRAMS.md`, `OWNERSHIP.md` fork-action column | S4 | **∥ S5** | done |
 | **S6** | Dogfood on a managed clone that already has a runner. **Human-gated** — architect writes the checklist, human runs it | S5 | — | todo |
 
 ### Manual step after S1 — **done**
@@ -66,7 +66,7 @@ Nothing below blocks Stage 2. **22–25 are mutually independent — any or all 
 | **24** | Release artifact on tag | CI on `v*` builds a runtime tarball with **materialized** (copied, Windows-safe) host adapters, attached to a GitHub Release. Gives `shinobu_version.yaml` meaning. Rejected alternative: committing generated adapters back to `main`. |
 | **25** | Real-git worktree exercise in CI | `git init` fixture → start → status → close. Git is present in Actions, no remote needed. Largest unclaimed automation win. |
 | **17** | AWS deployment exploration | How TBD. Candidate: [Bedrock AgentCore MCP](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/mcp-getting-started.html). Document options; no playbook yet. |
-| | PLAN CLI + multi-project dogfood | [`PLAN.md`](../PLAN.md) — schema, `workspace init` / clone / install / doctor |
+| | PLAN CLI + multi-project dogfood | [`PLAN.md`](../archive/plan-cli/PLAN.md) — schema, `workspace init` / clone / install / doctor |
 | | Caller-owned output shape | [`caller-owned-output-shape.md`](caller-owned-output-shape.md) — revisit once the Stage 2 sheep exist; archive-only bugs if they bite |
 | | Stage 3 — black sheep | Audit which sheep are ad-hoc-only, then `black-sheep-testing-scaffold` (runner + step-definition layout). [`SHINOBU_NEXT_STEPS.md`](../SHINOBU_NEXT_STEPS.md) |
 | | Quoting polish | Optional only — [`scenario-format.md`](../../workflow-runtime/skills/scenario-maker/scenario-format.md). Not a rewrite. |
@@ -86,5 +86,5 @@ Nothing below blocks Stage 2. **22–25 are mutually independent — any or all 
 | [`2026-09-19-runtime-extract-and-delivery-options.md`](2026-09-19-runtime-extract-and-delivery-options.md) | Extract, distribution, validation, and git-tail options |
 | [`tasks-done.md`](tasks-done.md) | Shipped tasks and archives |
 | [`flexibility.md`](flexibility.md) | Flexibility model (shipped) |
-| [`NICKI.md`](../NICKI.md) | Inherited baseline semantics — rewritten by S7 |
-| [`WORKFLOW-DIAGRAMS.md`](../WORKFLOW-DIAGRAMS.md) | Inherited baseline diagrams — rewritten by S7 |
+| [`RUNTIME.md`](../RUNTIME.md) | How Shinobu runs |
+| [`WORKFLOW-DIAGRAMS.md`](../WORKFLOW-DIAGRAMS.md) | Pipeline and loop diagrams |
