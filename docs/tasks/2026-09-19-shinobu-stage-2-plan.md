@@ -103,6 +103,7 @@ The authority for "can these two run at once". A worker may create/modify/delete
 - S4 updated existing smoke assertions in place (D6).
 - S4b also updated `README.md`'s pipeline section; S7 keeps it.
 - D7, settled: diff against the merge-base with the task's recorded `base_branch`.
+- S4c replaced the contract's accepted crash gap (§6): at `green`, a null scenario jumps to `green-refactor`; a scenario missing from the feature file jumps to `red`.
 
 **S2a is serial and has no column.** It touches `skills/scenario-maker/**`, `agents/sheep-scenarios.md`, the `scenarios` entry in `routing.json`, the story path in `shinobu.md`, `task-archive/**`, the current-task-update docs, `start-task` / `close-*` SKILL prose, fixtures, the smokes that name `story.md`, and README's two story lines. It runs alone between S2 and Group C, so nothing it touches is contested.
 
