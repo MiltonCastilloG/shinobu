@@ -2,7 +2,7 @@
 
 **Shinobu is a good dog.**
 
-Workflow for Cursor and Claude Code. Shinobu orchestrates the current-task pipeline (start → close) in project-local worktrees with YAML/Markdown handoffs on disk.
+Workflow for Cursor and Claude Code. Shinobu orchestrates the current-task pipeline (start → close) in project-local worktrees with JSON handoffs on disk. How it runs: [`docs/RUNTIME.md`](docs/RUNTIME.md).
 
 ---
 
@@ -24,21 +24,12 @@ Shinobu (workflow-runtime/agents/shinobu.md + routing.json)
   └─ sends sheep (child loads workflow-runtime/agents/sheep-*.md)
        └─ loads current-task/* from disk
        └─ follows skill (workflow-runtime/skills/<name>/SKILL.md)
-       └─ returns compact YAML → Shinobu → sheep-status
+       └─ returns compact JSON → Shinobu → sheep-status
 ```
 
 Leaf skills are **portable** — no `status.json`, no pipeline step names, no “spawn X next”. Sheep own auto-load paths and Shinobu handoff expectations.
 
-### Harness scripts (read / write)
-
-Orchestration edges are invoke-and-exit Python — not a per-step schema validator:
-
-| Type | Script | Role |
-| ---- | ------ | ---- |
-| Read | `workflow-runtime/skills/shinobu/scripts/bootstrap-context.py` | Position, next step, intended sheep |
-| Write | `workflow-runtime/skills/current-task-update/scripts/update-status.py` | Sole writer for `current-task/status.json` |
-
-Missing required write fields → `written: false` + `errors[]` (retry JSON); not a harness crash. Spawn gate retired: [`docs/archive/retire-check-gate/report.md`](docs/archive/retire-check-gate/report.md).
+Scripts Shinobu runs (`bootstrap-context.py`, `loop.py`, `update-status.py` via `sheep-status`) and their failure handling: [`docs/RUNTIME.md`](docs/RUNTIME.md).
 
 ---
 
@@ -52,7 +43,7 @@ cd shinobu
 python3 install.py
 ```
 
-This writes a minimal `shinobu-workspace.yaml` (shinobu-only registry), ensures `worktrees/` exists, verifies committed `.cursor/agents` and `.cursor/skills` symlinks into `workflow-runtime/`, and installs the Claude Code adapter (`.claude/` links + `CLAUDE.md`). Open the repo in Cursor or Claude Code. Claude Code does not replicate Cursor hooks; pipeline work uses the installed agents and skills only. For multi-project workspaces, managed clones live under `projects/<name>/` (see [`docs/PLAN.md`](docs/PLAN.md)). How to edit the runtime: [Editing the runtime](#editing-the-runtime).
+This writes a minimal `shinobu-workspace.yaml` (shinobu-only registry), ensures `worktrees/` exists, verifies committed `.cursor/agents` and `.cursor/skills` symlinks into `workflow-runtime/`, and installs the Claude Code adapter (`.claude/` links + `CLAUDE.md`). Open the repo in Cursor or Claude Code. Claude Code does not replicate Cursor hooks; pipeline work uses the installed agents and skills only. For multi-project workspaces, managed clones live under `projects/<name>/` (see [`shinobu-workspace.example.yaml`](shinobu-workspace.example.yaml)). How to edit the runtime: [Editing the runtime](#editing-the-runtime).
 
 ### 2. Open the repo
 
@@ -67,9 +58,9 @@ shinobu start my-task
 shinobu continue
 ```
 
-The parent agent Task-spawns the `shinobu` subagent (see `.cursor/rules/shinobu-default.mdc`, generated from `workflow-runtime/rules/shinobu-default.md`). Shinobu asks before sync and sends sheep (`sheep-start`, `sheep-spec`, `sheep-scenarios`, `sheep-red`, `sheep-green`, `sheep-green-refactor`, `sheep-red-refactor`, `sheep-review`, …); the consent before the first red arrives with the loop. After every sheep except start and close, Shinobu sends `sheep-status` to update `current-task/status.json`.
+The parent agent Task-spawns the `shinobu` subagent (see `.cursor/rules/shinobu-default.mdc`, generated from `workflow-runtime/rules/shinobu-default.md`). Shinobu sends sheep (`sheep-start`, `sheep-spec`, `sheep-scenarios`, `sheep-red`, `sheep-green`, `sheep-green-refactor`, `sheep-red-refactor`, `sheep-review`, …) and, after every sheep except start and close, `sheep-status` to update `current-task/status.json`.
 
-Git steps (`sync`, `integrate`) need explicit confirmation. Archive and close need separate confirms. Close asks to confirm worktree delete only.
+She asks for exactly two yeses: at the scenarios gate ("build these?") and before `sync`. Every other step runs after a state card. Merge conflicts come back as questions.
 
 ---
 
@@ -135,7 +126,7 @@ Shinobu-only step: `acceptance`.
 | Green | `sheep-green` | worktree, `run_one`, `base_branch` | implementation (uncommitted diff); loops back to `red` while a scenario remains, else continues |
 | Green refactor | `sheep-green-refactor` | worktree, `run_all`, `base_branch` | simplified implementation (uncommitted diff); no handoff file |
 | Red refactor | `sheep-red-refactor` | worktree, `run_all`, `base_branch` | simplified test side (uncommitted diff); no handoff file |
-| Review | `sheep-review` | worktree diff + available current-task files | no file — verdict in the return `summary` |
+| Review | `sheep-review` | worktree, spec, scenarios, `run_all`, `base_branch` | no file — verdict in the return `summary` |
 | Sync / archive / integrate | `sheep-sync`, `sheep-archive`, `sheep-integrate` | status, worktree | git side effects; `docs/archive/<slug>/` from archive only |
 | Close | `sheep-close` | status | worktree deleted; unregister `global-status.json` |
 
@@ -170,12 +161,15 @@ shinobu/
 │   ├── skills/                # pure functionality + README.md
 │   └── rules/                 # shinobu-default.md (no host frontmatter)
 ├── docs/
-│   ├── SHINOBU.md
+│   ├── SHINOBU.md             # design rationale
+│   ├── RUNTIME.md             # how it runs
 │   ├── WORKFLOW-DIAGRAMS.md
-│   ├── PLAN.md
 │   ├── OWNERSHIP.md
+│   ├── SHINOBU_NEXT_STEPS.md
 │   ├── tasks/                 # backlog + designs
-│   └── archive/<slug>/        # history; inherited baseline docs rewritten in S7
+│   └── archive/<slug>/        # history
+├── worktrees/                 # task worktrees (gitignored)
+├── shinobu-workspace.yaml     # registry (gitignored; see .example.yaml)
 ├── .cursor/                   # Cursor host adapter
 │   ├── agents -> ../workflow-runtime/agents
 │   ├── skills -> ../workflow-runtime/skills
@@ -187,4 +181,4 @@ shinobu/
     └── skills -> ../workflow-runtime/skills
 ```
 
-Design rationale: [`docs/SHINOBU.md`](docs/SHINOBU.md). Diagrams: [`docs/WORKFLOW-DIAGRAMS.md`](docs/WORKFLOW-DIAGRAMS.md). Multi-project workspace: [`docs/PLAN.md`](docs/PLAN.md). Backlog: [`docs/tasks/tasks.md`](docs/tasks/tasks.md). Ownership / fork map: [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md).
+Design rationale: [`docs/SHINOBU.md`](docs/SHINOBU.md). How it runs: [`docs/RUNTIME.md`](docs/RUNTIME.md). Diagrams: [`docs/WORKFLOW-DIAGRAMS.md`](docs/WORKFLOW-DIAGRAMS.md). Workspace registry: [`shinobu-workspace.example.yaml`](shinobu-workspace.example.yaml). Backlog: [`docs/tasks/tasks.md`](docs/tasks/tasks.md). Ownership / fork map: [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md).

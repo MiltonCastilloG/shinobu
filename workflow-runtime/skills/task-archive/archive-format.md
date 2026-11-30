@@ -26,6 +26,10 @@ Caller packs the paths. Task archive: read `current-task/status.json` — [statu
 |------|------------------|----------------|
 | `scenarios` | `artifacts.scenarios` | scenarios exist → brief line from `feature.title` or slug |
 | `spec` | `artifacts.spec` | `meta.summary` or spec `title` |
+| `red` | (none — uncommitted diff) | failing test written for one scenario |
+| `green` | (none — uncommitted diff) | scenario implemented; `done` flipped |
+| `green-refactor` | (none — uncommitted diff) | implementation simplified |
+| `red-refactor` | (none — uncommitted diff) | test side simplified |
 | `review` | (none — review writes no file) | verdict as relayed in chat |
 | `sync` | (none) | branch pushed |
 | `integrate` | (none) | target branch merged |

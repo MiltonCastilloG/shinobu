@@ -66,7 +66,7 @@ Nothing below blocks Stage 2. **22–25 are mutually independent — any or all 
 | **24** | Release artifact on tag | CI on `v*` builds a runtime tarball with **materialized** (copied, Windows-safe) host adapters, attached to a GitHub Release. Gives `shinobu_version.yaml` meaning. Rejected alternative: committing generated adapters back to `main`. |
 | **25** | Real-git worktree exercise in CI | `git init` fixture → start → status → close. Git is present in Actions, no remote needed. Largest unclaimed automation win. |
 | **17** | AWS deployment exploration | How TBD. Candidate: [Bedrock AgentCore MCP](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/mcp-getting-started.html). Document options; no playbook yet. |
-| | PLAN CLI + multi-project dogfood | [`PLAN.md`](../PLAN.md) — schema, `workspace init` / clone / install / doctor |
+| | PLAN CLI + multi-project dogfood | [`PLAN.md`](../archive/plan-cli/PLAN.md) — schema, `workspace init` / clone / install / doctor |
 | | Caller-owned output shape | [`caller-owned-output-shape.md`](caller-owned-output-shape.md) — revisit once the Stage 2 sheep exist; archive-only bugs if they bite |
 | | Stage 3 — black sheep | Audit which sheep are ad-hoc-only, then `black-sheep-testing-scaffold` (runner + step-definition layout). [`SHINOBU_NEXT_STEPS.md`](../SHINOBU_NEXT_STEPS.md) |
 | | Quoting polish | Optional only — [`scenario-format.md`](../../workflow-runtime/skills/scenario-maker/scenario-format.md). Not a rewrite. |
@@ -86,5 +86,5 @@ Nothing below blocks Stage 2. **22–25 are mutually independent — any or all 
 | [`2026-09-19-runtime-extract-and-delivery-options.md`](2026-09-19-runtime-extract-and-delivery-options.md) | Extract, distribution, validation, and git-tail options |
 | [`tasks-done.md`](tasks-done.md) | Shipped tasks and archives |
 | [`flexibility.md`](flexibility.md) | Flexibility model (shipped) |
-| [`NICKI.md`](../NICKI.md) | Inherited baseline semantics — rewritten by S7 |
+| [`RUNTIME.md`](../RUNTIME.md) | How Shinobu runs |
 | [`WORKFLOW-DIAGRAMS.md`](../WORKFLOW-DIAGRAMS.md) | Inherited baseline diagrams — rewritten by S7 |

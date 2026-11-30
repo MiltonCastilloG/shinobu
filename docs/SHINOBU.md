@@ -1,8 +1,10 @@
 # Shinobu
 
-TDD pipeline. A **different product and repository**, created as a history-preserving fork of Nicki after Nicki Stage 1 and the host-neutral runtime extract. Invoked by name: `shinobu …`.
+TDD pipeline, invoked by name: `shinobu …`. This repository was forked, with history, from an earlier pipeline at a tagged baseline.
 
-It inherits Nicki's mechanics at the fork point: one sheep at a time, disk handoffs, caller-owned paths, `sheep-status` after every sheep except `sheep-start` and `sheep-close`, `normal` / `jump`, stop-and-ask. No exceptions: the two final refactor sheep are ordinary sequential steps like every other.
+How it runs today: [`RUNTIME.md`](RUNTIME.md). This page is the design rationale.
+
+It inherited that baseline's mechanics: one sheep at a time, disk handoffs, caller-owned paths, `sheep-status` after every sheep except `sheep-start` and `sheep-close`, `normal` / `jump`, stop-and-ask. No exceptions: the two final refactor sheep are ordinary sequential steps like every other.
 
 Stages: [`SHINOBU_NEXT_STEPS.md`](SHINOBU_NEXT_STEPS.md).
 
@@ -10,11 +12,11 @@ Stages: [`SHINOBU_NEXT_STEPS.md`](SHINOBU_NEXT_STEPS.md).
 
 ## Fork boundary
 
-Saying **Shinobu** is the selector in the Shinobu repository. There is no `--pipeline` flag and no pipeline field. Nicki and Shinobu do not coexist in one runtime and do not share live files after the fork.
+Saying **Shinobu** is the selector. There is no `--pipeline` flag and no pipeline field. The two repositories do not share a runtime or live files.
 
 | Shinobu owns after the fork | Inherited baseline (independent copy) |
 | --------------------------- | ----------------------------------- |
-| `workflow-runtime/agents/shinobu.md` | Leaf sheep: spec, Gherkin, review, sync, archive, integrate, fallback |
+| `workflow-runtime/agents/shinobu.md` | Leaf sheep: spec, scenarios, review, sync, archive, integrate, fallback |
 | Shinobu routing and bootstrap | Leaf skills: `spec-maker`, `scenario-maker`, review and git skills |
 | `sheep-red`, `sheep-green`, `sheep-green-refactor`, `sheep-red-refactor` and their skills | Start/status/close sheep and scripts |
 | Shinobu installer text, workspace/config/version names | `status.json`, `scenarios.json`, `specs/`, worktree/archive layout |
@@ -22,8 +24,6 @@ Saying **Shinobu** is the selector in the Shinobu repository. There is no `--pip
 Repository identity is the namespace. Agents stay flat and retain ordinary names (`sheep-start`, `sheep-status`, `sheep-close`). Artifacts remain generic (`status.json`, `scenarios.json`, `specs/`). Product prefixes used only to avoid same-repo collisions are cancelled.
 
 A worktree belongs to whichever repository created it.
-
-**Stage 1 happens in Nicki** (spec-first, Gherkin-as-transform). The neutral runtime is extracted next; only then is the repository forked. Shinobu inherits that exact tagged baseline.
 
 ---
 
@@ -38,7 +38,7 @@ A worktree belongs to whichever repository created it.
 | `sheep-green-refactor` | **The post-loop git diff.** Runs **first**. | Revises implementation only: simplify, remove duplication, and improve implementation abstractions without changing behavior. Write domain: implementation, plus deleting unused dependencies from the manifest. |
 | `sheep-red-refactor` | **The git diff after `sheep-green-refactor`.** Runs **second**. | Revises tests only: simplify, remove duplication, and improve test abstractions without changing scenario meaning. Write domain: step definitions, test support, and feature-file comments. |
 
-Existing step-definition files are just code in the worktree. Red sees them the way execute sees existing source — it does not need a pointer. Shinobu's job is to pack the **next scenario** into red, not to teach red where steps live.
+Existing step-definition files are just code in the worktree. Red finds them the way it finds any other source — it does not need a pointer. Shinobu's job is to pack the **next scenario** into red, not to teach red where steps live.
 
 ### Modified
 
@@ -55,11 +55,11 @@ Existing step-definition files are just code in the worktree. Red sees them the 
 
 ### Lifecycle inherited at fork
 
-Start, status, and close retain the generic names `sheep-start`, `sheep-status`, and `sheep-close`. They are copied with the repository, then maintained independently. Shinobu rewrites product-facing routing/bootstrap/configuration and has no Nicki runtime dependency.
+Start, status, and close retain the generic names `sheep-start`, `sheep-status`, and `sheep-close`. They are copied with the repository, then maintained independently. Shinobu rewrote product-facing routing, bootstrap and configuration and depends on no outside runtime.
 
 ### Removed at the fork
 
-`sheep-subtask`, `sheep-execute`, `subtask-maker`, `execute-plan`, `validation` — Nicki's tail. Deleted in Stage 2 job S2; `current-task/subtasks/` is no longer scaffolded.
+`sheep-subtask`, `sheep-execute`, `subtask-maker`, `execute-plan`, `validation` — the baseline's tail. Deleted in S2.
 
 ---
 
@@ -76,7 +76,7 @@ Start, status, and close retain the generic names `sheep-start`, `sheep-status`,
 JSON, not Markdown, because the loop is a script: "first scenario with `done: false`" is a one-line lookup, marking done is a boolean flip rather than a line edit, and red receives one object instead of a parsed Markdown block. The spec is already JSON; `scenarios.json` now matches it. Shinobu renders the scenarios in chat at the human gate, so the human never reads the JSON raw.
 
 - The **loop** (Shinobu, programmatically — not a sheep) picks the first `done: false` scenario and packs that object into red.
-- After green returns success, the **same loop** sets that scenario's `done` to `true`. Green never edits `scenarios.json`. Exact flip mechanism is for when the loop is built.
+- After green returns success, the **same loop** sets that scenario's `done` to `true`. Green never edits `scenarios.json`. The flip is `loop.py mark-done`.
 - **Exit:** no `done: false` left → `sheep-green-refactor`, then `sheep-red-refactor`.
 - Amend appends a new object with `done: false`. The loop will pick it up; earlier `done: true` entries stay done and are never rewritten.
 - **Runs where:** a plain in-repo script invoked synchronously in the live session — not a background daemon, not a graph framework (e.g. LangGraph).
@@ -135,9 +135,3 @@ One success: the test **fails right**. Pass on arrival, broken setup, or wrong f
 `black-sheep-*` = ad-hoc only, never a pipeline step. Inverse of the product lifecycle sheep (orchestrator-only). Membership is the black-sheep audit's output, not decided here.
 
 First build after the audit: `black-sheep-testing-scaffold` (Gherkin runner + step-definition layout). Until then, Shinobu only runs where a runner already exists.
-
----
-
-## What stays the same (reused, not copied)
-
-Spec schema and pause, output/archive paths, modes, git tail, stop-and-ask, fallback, worktree layout, and registry are inherited at the fork point. They are independent copies afterward.
