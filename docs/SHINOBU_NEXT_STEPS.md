@@ -26,9 +26,9 @@ The evaluation needs independent implementations. A history-preserving fork copi
 | Scenario naming | One word at every level: step `scenarios`, `sheep-scenarios`, skill `scenario-maker`, file `current-task/scenarios.json`, key `artifacts.scenarios`. Gherkin is the *format* the file holds, not a name for the step or the artifact. |
 | Gherkin | Spec → `scenarios.json`: an **ordered array** of scenario objects `{ id, title, gherkin, done }`. No product questions. |
 | Split | More than four **`Then`** clauses, or two-sentence / goal-shaped. |
-| Consent | Once before first red; once after review. Red / green and the two final refactors run uninterrupted — no clock. |
+| Consent | At the scenarios gate before red (asked again whenever `scenarios` re-runs); once before `sync`. Red / green and the two final refactors run uninterrupted — no clock. |
 | Red | Input = **one Gherkin scenario** packed by Shinobu. Success = fails right. Else error / hold. |
-| Green | Input = **git diff only**. Does not edit the test or `scenarios.json`. |
+| Green | Input = worktree, `run_one`, `base_branch`; its material is the diff against the merge-base. Does not edit the test or `scenarios.json`. |
 | Final refactors | **Serial, in this order:** `sheep-green-refactor` (implementation) on the post-loop diff, then `sheep-red-refactor` (tests) on the diff that leaves. Sequential so neither can mask the other's regression, and tests are tidied last against settled implementation. Each owns a file domain, settled at the S3b audit: implementation (plus unused-dependency removal) for green-refactor; step definitions, test support, and feature-file comments for red-refactor; generated and other shared files for neither. |
 | Amend | Append as a **new** scenario object with `done: false`. Final refactors or the human catch duplication. |
 | Cursor | `scenarios.json`. The **loop** packs the first `done: false` scenario into red; after green succeeds, the **same loop** sets `done: true` programmatically. Not green. The flip is `loop.py mark-done`. Exit: none left. JSON so the loop script reads and flips without parsing Markdown. |
@@ -58,7 +58,7 @@ Done before the fork: spec first, scenarios as a transform of the spec, generic 
 | Remove the baseline tail; `scenarios.json` | Done in S2, S2a; see tasks-done. |
 | Red / green / refactor sheep; review hardening | Done in S3a–S3c; see tasks-done. |
 | Loop, routing, status, orchestrator | Done in S4a–S4c; see tasks-done. Live chain: `start → spec → scenarios → red ⇄ green → green-refactor → red-refactor → review → acceptance → sync → archive → sync → integrate → close`. |
-| Loop smokes (S5), docs (S7), dogfood (S6) | Tracked in [`tasks/tasks.md`](tasks/tasks.md). |
+| Loop smokes (S5), docs (S7) | Done; see [`tasks/tasks-done.md`](tasks/tasks-done.md). Dogfood (S6) is tracked in [`tasks/tasks.md`](tasks/tasks.md). |
 
 Dogfood on a project that already has a runner.
 

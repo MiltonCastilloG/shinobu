@@ -58,6 +58,8 @@ def run(root: Path) -> None:
         proc, out = _loop(loop, ws, "next", "--worktree", str(wt))
         _ok(proc.returncode == 0, "next exits 0", proc.stdout + proc.stderr)
         _ok(set(out) == NEXT_KEYS, "next output keys are exact", sorted(out))
+        _ok(out["base_branch"] == "main", "next packs scope.base_branch", out)
+        _ok(out["feature_path"] == "features/loop-fixture.feature", "next builds <features_dir>/<slug>.feature", out)
         want = {k: first_entry[k] for k in ("id", "title", "gherkin")}
         _ok(out["scenario"] == want, "next packs the first scenario's id, title and gherkin", out)
         _ok(out["remaining"] == 2, "next remaining is 2", out)

@@ -10,7 +10,7 @@ Workflow for Cursor and Claude Code. Shinobu orchestrates the current-task pipel
 
 | Component | Location | Role |
 | --------- | -------- | ---- |
-| Orchestrator | `workflow-runtime/agents/shinobu.md` + `workflow-runtime/skills/shinobu/routing.json` | Read-only conductor; routes from disk; sends sheep via Task in isolated context |
+| Orchestrator | `workflow-runtime/agents/shinobu.md` + `workflow-runtime/skills/shinobu/routing.json` | Conductor; never edits source — writes only via sheep and `loop.py mark-done`; routes from disk; sends sheep via Task in isolated context |
 | Sheep | `workflow-runtime/agents/sheep-*.md` | Workflow binding — load disk inputs, invoke skills (Shinobu on the pipeline; direct spawn for ad-hoc) |
 | Skills | `workflow-runtime/skills/<name>/` | Pure functionality — how to perform one job; artifact schemas |
 | Skill index | `workflow-runtime/skills/README.md` | Skills vs agents rules and exceptions |
@@ -117,18 +117,20 @@ Shinobu-only step: `acceptance`.
 
 `sheep-start` / `sheep-close` own `global-status.json`; `sheep-status` owns per-task `status.json`.
 
-| Step | Sheep | Loads (typical) | Primary output |
-| ---- | ----- | --------------- | -------------- |
-| Setup | `sheep-start` | — (creates worktree + registry) | worktree + `global-status.json` entry |
-| Spec | `sheep-spec` | status, free text / `task.original` | `current-task/specs/<slug>.json` |
-| Scenarios | `sheep-scenarios` | spec path | `current-task/scenarios.json` (ordered Gherkin scenarios) |
-| Red | `sheep-red` | packed scenario, worktree, `run_one`, feature path | failing test (uncommitted diff); no handoff file |
-| Green | `sheep-green` | worktree, `run_one`, `base_branch` | implementation (uncommitted diff); loops back to `red` while a scenario remains, else continues |
-| Green refactor | `sheep-green-refactor` | worktree, `run_all`, `base_branch` | simplified implementation (uncommitted diff); no handoff file |
-| Red refactor | `sheep-red-refactor` | worktree, `run_all`, `base_branch` | simplified test side (uncommitted diff); no handoff file |
-| Review | `sheep-review` | worktree, spec, scenarios, `run_all`, `base_branch` | no file — verdict in the return `summary` |
-| Sync / archive / integrate | `sheep-sync`, `sheep-archive`, `sheep-integrate` | status, worktree | git side effects; `docs/archive/<slug>/` from archive only |
-| Close | `sheep-close` | status | worktree deleted; unregister `global-status.json` |
+What each sheep is packed with: `routing.json` `steps.<step>.prompt`.
+
+| Step | Sheep | Primary output |
+| ---- | ----- | -------------- |
+| Setup | `sheep-start` | worktree + `global-status.json` entry |
+| Spec | `sheep-spec` | `current-task/specs/<slug>.json` |
+| Scenarios | `sheep-scenarios` | `current-task/scenarios.json` (ordered Gherkin scenarios) |
+| Red | `sheep-red` | failing test (uncommitted diff); no handoff file |
+| Green | `sheep-green` | implementation (uncommitted diff); loops back to `red` while a scenario remains, else continues |
+| Green refactor | `sheep-green-refactor` | simplified implementation (uncommitted diff); no handoff file |
+| Red refactor | `sheep-red-refactor` | simplified test side (uncommitted diff); no handoff file |
+| Review | `sheep-review` | no file — verdict in the return `summary` |
+| Sync / archive / integrate | `sheep-sync`, `sheep-archive`, `sheep-integrate` | git side effects; `docs/archive/<slug>/` from archive only |
+| Close | `sheep-close` | worktree deleted; unregister `global-status.json` |
 
 ---
 
@@ -146,7 +148,7 @@ worktrees/<path>/current-task/
 
 Operational steps write no handoff files. Position plus these document artifacts is the whole record.
 
-Writer schemas: `workflow-runtime/skills/current-task-update/status-format.md`, `global-status-format.md`. Shinobu and readers use slim `status-read.md` / `global-status-read.md`.
+Writer schemas: `workflow-runtime/skills/current-task-update/status-format.md`, `global-status-format.md`. Shinobu reads the writer schemas; other readers use slim `status-read.md` / `global-status-read.md`.
 
 ---
 
