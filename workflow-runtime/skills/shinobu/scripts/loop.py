@@ -73,9 +73,8 @@ def _first_pending(scenarios: list[dict[str, Any]]) -> dict[str, Any] | None:
     return None
 
 
-def _resolve_template(template: str, feature_path: str, title: str | None) -> str:
-    out = template.replace("{feature}", shlex.quote(feature_path))
-    return out.replace("{title}", shlex.quote(title) if title is not None else "")
+def _resolve_template(template: str, feature_path: str) -> str:
+    return template.replace("{feature}", shlex.quote(feature_path))
 
 
 def cmd_next(worktree_arg: str) -> dict[str, Any]:
@@ -140,6 +139,11 @@ def cmd_next(worktree_arg: str) -> dict[str, Any]:
                                 errors.append(f"test.{key} missing for project {project!r}")
                             elif not isinstance(value, str) or not value:
                                 errors.append(f"test.{key} must be a non-empty string for project {project!r}")
+                        if any("{title}" in str(test_cfg.get(key)) for key in ("run_one", "run_all")):
+                            errors.append(
+                                "test.run_one/run_all: {title} is no longer supported; "
+                                "run_one runs the whole feature file ({feature})"
+                            )
 
     if errors:
         raise InputError(errors)
@@ -156,9 +160,9 @@ def cmd_next(worktree_arg: str) -> dict[str, Any]:
             "title": scenario.get("title"),
             "gherkin": scenario.get("gherkin"),
         }
-        run_one = _resolve_template(test_cfg["run_one"], feature_path, scenario.get("title"))
+        run_one = _resolve_template(test_cfg["run_one"], feature_path)
 
-    run_all = _resolve_template(test_cfg["run_all"], feature_path, None)
+    run_all = _resolve_template(test_cfg["run_all"], feature_path)
 
     return {
         "scenario": scenario_out,

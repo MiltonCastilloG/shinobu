@@ -12,7 +12,7 @@ Given uncommitted changes that include one failing test, make the **smallest imp
 | Input | Required | Notes |
 |-------|----------|-------|
 | Worktree path | Yes | Absolute or repo-relative. All work stays inside it |
-| Run command | Yes | Already resolved, targets exactly the failing test. Never discover, guess, or build it |
+| Run command | Yes | Already resolved; runs the task's feature file, including the failing scenario and any built earlier. Never discover, guess, or build it |
 | Base branch | Yes | The branch the task started from. Used only to take the diff. Never discover or guess it |
 
 The material is **the diff**: `git diff $(git merge-base <base_branch> HEAD)` plus the untracked files from `git ls-files --others --exclude-standard` (read them); `<base_branch>` comes from your prompt. Plain `git diff` misses new files. Read the failing test from the diff; you receive nothing else about it.
@@ -57,13 +57,13 @@ State the reason. Decide before editing: if you must stop, stop before making th
 
 ### Step 3: Run once
 
-Run the command exactly once. Do not run the full suite. If it still fails, do not iterate: return the question with the output excerpt, and say what you changed.
+Run the command exactly once. Do not run the full suite. It passes only if the run succeeds, every scenario in the file passed, and the scenario you were satisfying appears in the output as passed — a scenario that is not in the output did not run, and that is a question, not a pass. If it still fails, do not iterate: return the question with the output excerpt, and say what you changed.
 
 ### Step 4: Report
 
 - Files changed
 - Command run
-- The pass line
+- The pass line, naming the scenario that now passes
 
 ## Safety rules
 
