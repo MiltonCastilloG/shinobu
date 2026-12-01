@@ -63,7 +63,9 @@ def run(root: Path) -> None:
         want = {k: first_entry[k] for k in ("id", "title", "gherkin")}
         _ok(out["scenario"] == want, "next packs the first scenario's id, title and gherkin", out)
         _ok(out["remaining"] == 2, "next remaining is 2", out)
-        _ok(shlex.quote(first_title) in out["run_one"], "run_one has the shell-quoted title", out)
+        _ok(shlex.quote(out["feature_path"]) in out["run_one"]
+            and first_title not in out["run_one"] and shlex.quote(first_title) not in out["run_one"],
+            "run_one has the shell-quoted feature path and no title", out)
         _ok(first_title not in out["run_all"] and shlex.quote(first_title) not in out["run_all"],
             "run_all has no title", out)
 
@@ -119,5 +121,14 @@ def run(root: Path) -> None:
         _ok(proc.returncode == 1, "next without base_branch exits 1", proc.returncode)
         _ok(any("base_branch" in e for e in out.get("errors", [])), "errors name base_branch", out)
         _ok("Traceback" not in proc.stderr, "no traceback on input error", proc.stderr)
+
+        # 9. Input error: the removed {title} placeholder is refused.
+        ws, wt = _copy_fixture(root, tmpdir, "old-title")
+        registry_path = ws / "shinobu-workspace.yaml"
+        registry = registry_path.read_text(encoding="utf-8")
+        registry_path.write_text(registry.replace("{feature}", "{feature} --name {title}"), encoding="utf-8")
+        proc, out = _loop(loop, ws, "next", "--worktree", str(wt))
+        _ok(proc.returncode == 1, "next with {title} in run_one exits 1", proc.stdout + proc.stderr)
+        _ok(any("{title}" in e for e in out.get("errors", [])), "errors name {title}", out)
 
     print("smoke-loop-cursor: ok")

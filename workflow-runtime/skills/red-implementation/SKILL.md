@@ -1,6 +1,6 @@
 ---
 name: red-implementation
-description: "Given a Gherkin scenario block, a feature-file path, and a one-scenario run command, write a test that fails right."
+description: "Given a Gherkin scenario block, a feature-file path, and a run command for the task's feature file, write a test that fails right."
 ---
 
 # Red Implementation
@@ -14,7 +14,7 @@ Given one Gherkin scenario, write the test for it and prove it **fails right**: 
 | Worktree path | Yes | Absolute or repo-relative. All work stays inside it |
 | Scenario | Yes | `id`, `title`, and `gherkin` — the full `Scenario:` block as one string |
 | Feature-file path | Yes | Where the scenario goes. The caller owns it — never invent it |
-| Run command | Yes | Already resolved, targets exactly this one scenario. Never discover, guess, or build it |
+| Run command | Yes | Already resolved; runs the task's feature file, which may also hold scenarios built earlier. Never discover, guess, or build it |
 
 When any input is missing, return the question in `open_questions` and stop.
 
@@ -42,7 +42,7 @@ Task Progress:
 
 ### Step 1: Check the setup
 
-Confirm the worktree exists and the project has a Gherkin runner. Confirm, by reading the command, that it targets one scenario and not a suite. Do not execute it, or any other test command, before Step 4. No runner, or a command that is not scoped to one scenario: return the question and stop. Do not install a runner or edit runner config; it is shared.
+Confirm the worktree exists and the project has a Gherkin runner. Confirm, by reading the command, that it runs this task's feature file and not the whole suite. Do not execute it, or any other test command, before Step 4. No runner, or a command that does not run this task's feature file: return the question and stop. Do not install a runner or edit runner config; it is shared.
 
 ### Step 2: Write the scenario
 
@@ -71,13 +71,15 @@ Run the command exactly once. Do not retry, re-run to confirm, or loosen the tes
 
 **Fails right** is exactly this: the run reaches the scenario's `Then` (or an `And`/`But` under `Then`) and fails **on an assertion** there.
 
+Judge **this** scenario only. It must appear in the run output, failing as above; if it does not appear, it did not run — that is a question. If an earlier scenario in the file fails, that is also a question: name it.
+
 Everything else is a question, and you stop:
 
 - an import, compile, syntax, collection, or load-time error;
 - an undefined or pending step;
 - a failure in a `Given` or `When`;
 - the scenario passes on arrival;
-- no Gherkin runner configured, or the command does not target this one scenario.
+- no Gherkin runner configured, or the command does not run this task's feature file.
 
 Name which case happened and include the relevant output excerpt. Leave your written files in place for inspection.
 
