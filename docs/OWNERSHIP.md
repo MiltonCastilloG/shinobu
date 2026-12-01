@@ -122,7 +122,7 @@ Permission keys in `.cursor/hooks/agent-permissions.json` use the same names, on
 
 ## Smokes
 
-`tests/smoke/` was copied at the fork and asserts Shinobu routing and status. Loop smokes are job S5.
+`tests/smoke/` was copied at the fork and asserts Shinobu routing and status. Loop smokes: `loop_cursor`, `loop_routing`.
 
 ## Deferred
 

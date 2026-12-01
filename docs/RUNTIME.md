@@ -61,7 +61,7 @@ Every other step spawns after a state card without waiting. Merge conflicts are 
 | `current-task/scenarios.json` | `sheep-scenarios`; `done` flipped by `loop.py` | [`scenario-format.md`](../workflow-runtime/skills/scenario-maker/scenario-format.md) |
 | `current-task/specs/<slug>.json` | `sheep-spec` | [`spec-format.md`](../workflow-runtime/skills/spec-maker/spec-format.md) |
 
-`status.json` holds position (`current_step`, `next_step`), document pointers, `open_questions`, and `scope.base_branch` (written at start). `scenarios.json` is both the scenario list and the loop cursor. `current-task/` is gitignored; only `docs/archive/<slug>/` reaches the target branch.
+`status.json` holds position (`current_step`, `next_step`), document pointers, `open_questions`, and `scope.base_branch` (written at start). `scenarios.json` is both the scenario list and the loop cursor. `current-task/` is gitignored in this repo; a managed project should ignore it too, or it shows up in the sheep's diffs. Only `docs/archive/<slug>/` reaches the target branch.
 
 ## Stop and ask
 

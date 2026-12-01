@@ -34,9 +34,9 @@ A worktree belongs to whichever repository created it.
 | Sheep | Input | Output |
 | ----- | ----- | ------ |
 | `sheep-red` | **One Gherkin scenario** (Shinobu packs it — one object from `scenarios.json`: id, title, gherkin text — the way it packs a spec path). Worktree as scope. | Step definitions + a run. Success: the test **fails right**. Anything else is an **error** (`open_questions`); the loop stops. |
-| `sheep-green` | **The git diff only** (uncommitted tree after red). | Smallest change that makes the failing test pass. Does not edit the test. Does not touch `scenarios.json`. |
-| `sheep-green-refactor` | **The post-loop git diff.** Runs **first**. | Revises implementation only: simplify, remove duplication, and improve implementation abstractions without changing behavior. Write domain: implementation, plus deleting unused dependencies from the manifest. |
-| `sheep-red-refactor` | **The git diff after `sheep-green-refactor`.** Runs **second**. | Revises tests only: simplify, remove duplication, and improve test abstractions without changing scenario meaning. Write domain: step definitions, test support, and feature-file comments. |
+| `sheep-green` | Worktree, `run_one`, `base_branch`. Material: the diff (uncommitted tree after red). | Smallest change that makes the failing test pass. Does not edit the test. Does not touch `scenarios.json`. |
+| `sheep-green-refactor` | Worktree, `run_all`, `base_branch`. Material: the post-loop diff. Runs **first**. | Revises implementation only: simplify, remove duplication, and improve implementation abstractions without changing behavior. Write domain: implementation, plus deleting unused dependencies from the manifest. |
+| `sheep-red-refactor` | Worktree, `run_all`, `base_branch`. Material: the diff after `sheep-green-refactor`. Runs **second**. | Revises tests only: simplify, remove duplication, and improve test abstractions without changing scenario meaning. Write domain: step definitions, test support, and feature-file comments. |
 
 Existing step-definition files are just code in the worktree. Red finds them the way it finds any other source — it does not need a pointer. Shinobu's job is to pack the **next scenario** into red, not to teach red where steps live.
 
@@ -102,23 +102,22 @@ The two refactor sheep run **one after the other**: `sheep-green-refactor` on th
 1. `sheep-start`
 2. `sheep-spec` → `specs/`
 3. `sheep-scenarios` → `scenarios.json` scenario list
-4. **Human gate** — approve the scenarios
-5. **Consent once**, then the loop until the checklist is clear:
+4. **Scenarios gate** — approve the scenarios (asked again whenever `scenarios` re-runs), then the loop until every scenario is done:
    1. `sheep-red` — packed first `done: false` scenario
    2. `sheep-green` — diff
    3. loop sets that scenario `done: true` (programmatic; not a sheep)
-6. `sheep-green-refactor` — post-loop diff; implementation domain only
-7. `sheep-red-refactor` — the diff after step 6; test domain only
-8. `sheep-review` — regressions (full suite) + every `done: true` scenario actually satisfied
-9. **Human gate** — user sees the uncommitted changes, then git tail
-10. Git tail:
+5. `sheep-green-refactor` — post-loop diff; implementation domain only
+6. `sheep-red-refactor` — the diff after step 5; test domain only
+7. `sheep-review` — regressions (full suite) + every `done: true` scenario actually satisfied
+8. **Human gate** — user sees the uncommitted changes, then git tail
+9. Git tail:
    1. `sheep-sync`
    2. `sheep-archive`
    3. `sheep-sync`
    4. `sheep-integrate`
    5. `sheep-close`
 
-Two consents only: before the first red, after review. Nothing in the loop or the refactor steps asks or commits.
+Two consents only: the scenarios gate (each time `scenarios` completes) and the yes before `sync`. Other stops are questions, not consents: a review verdict that needs changes, merge conflicts, and any sheep's `open_questions`. Nothing in the loop or the refactor steps asks or commits.
 
 When something is wrong, jump to `scenarios` and **append** a new scenario. If the spec is wrong, jump to spec.
 
