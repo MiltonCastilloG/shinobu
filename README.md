@@ -123,7 +123,7 @@ What each sheep is packed with: `routing.json` `steps.<step>.prompt`.
 | ---- | ----- | -------------- |
 | Setup | `sheep-start` | worktree + `global-status.json` entry |
 | Spec | `sheep-spec` | `current-task/specs/<slug>.json` |
-| Scenarios | `sheep-scenarios` | `current-task/scenarios.json` (ordered Gherkin scenarios) |
+| Scenarios | `sheep-scenarios` | `current-task/scenarios.json` (ordered given/when/then cases) |
 | Red | `sheep-red` | failing test (uncommitted diff); no handoff file |
 | Green | `sheep-green` | implementation (uncommitted diff); loops back to `red` while a scenario remains, else continues |
 | Green refactor | `sheep-green-refactor` | simplified implementation (uncommitted diff); no handoff file |

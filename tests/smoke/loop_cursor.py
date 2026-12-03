@@ -14,7 +14,7 @@ from tests.smoke._helpers import run_py, script
 FIXTURE_REL = "workflow-runtime/skills/shinobu/scripts/fixtures/loop"
 LOOP_REL = "workflow-runtime/skills/shinobu/scripts/loop.py"
 WT_REL = "worktrees/loop-fixture"
-NEXT_KEYS = {"scenario", "feature_path", "run_one", "run_all", "base_branch", "remaining"}
+NEXT_KEYS = {"scenario", "test_file", "run_one", "run_all", "base_branch", "remaining"}
 
 
 def _copy_fixture(root: Path, tmp: Path, name: str) -> tuple[Path, Path]:
@@ -59,15 +59,15 @@ def run(root: Path) -> None:
         _ok(proc.returncode == 0, "next exits 0", proc.stdout + proc.stderr)
         _ok(set(out) == NEXT_KEYS, "next output keys are exact", sorted(out))
         _ok(out["base_branch"] == "main", "next packs scope.base_branch", out)
-        _ok(out["feature_path"] == "features/loop-fixture.feature", "next builds <features_dir>/<slug>.feature", out)
-        want = {k: first_entry[k] for k in ("id", "title", "gherkin")}
-        _ok(out["scenario"] == want, "next packs the first scenario's id, title and gherkin", out)
+        _ok(out["test_file"] == "tests/loop-fixture.test.py", "next fills {slug} in test_file", out)
+        want = {k: first_entry[k] for k in ("id", "title", "given", "when", "then")}
+        _ok(out["scenario"] == want, "next packs the first scenario's id, title, given, when and then", out)
         _ok(out["remaining"] == 2, "next remaining is 2", out)
-        _ok(shlex.quote(out["feature_path"]) in out["run_one"]
-            and first_title not in out["run_one"] and shlex.quote(first_title) not in out["run_one"],
-            "run_one has the shell-quoted feature path and no title", out)
-        _ok(first_title not in out["run_all"] and shlex.quote(first_title) not in out["run_all"],
-            "run_all has no title", out)
+        _ok(out["run_one"] == f"python3 run_tests.py {shlex.quote(out['test_file'])} --case "
+            + shlex.quote(f"(^| ){first_id}: Given "),
+            "run_one has the shell-quoted test file and the (^| )<id>: Given case pattern", out)
+        _ok(first_title not in out["run_one"], "run_one has no title", out)
+        _ok(out["run_all"] == "python3 run_tests.py", "run_all is used as written", out)
 
         # 2. next is read-only.
         _ok(_scenarios_path(wt).read_bytes() == before, "next leaves scenarios.json unchanged")
@@ -122,13 +122,28 @@ def run(root: Path) -> None:
         _ok(any("base_branch" in e for e in out.get("errors", [])), "errors name base_branch", out)
         _ok("Traceback" not in proc.stderr, "no traceback on input error", proc.stderr)
 
-        # 9. Input error: the removed {title} placeholder is refused.
-        ws, wt = _copy_fixture(root, tmpdir, "old-title")
-        registry_path = ws / "shinobu-workspace.yaml"
-        registry = registry_path.read_text(encoding="utf-8")
-        registry_path.write_text(registry.replace("{feature}", "{feature} --name {title}"), encoding="utf-8")
+        # 9. Input error: the removed Gherkin-era registry keys are refused.
+        for label, old, new, needle in (
+            ("old-title", "{case}", "{case} --name {title}", "{title}"),
+            ("old-feature", "{test_file}", "{feature}", "{feature}"),
+            ("old-features-dir", 'test_file: "tests/{slug}.test.py"', 'test_file: "tests/{slug}.test.py"\n      features_dir: "features"', "features_dir"),
+            ("no-case", " --case {case}", "", "{case}"),
+        ):
+            ws, wt = _copy_fixture(root, tmpdir, label)
+            registry_path = ws / "shinobu-workspace.yaml"
+            registry = registry_path.read_text(encoding="utf-8")
+            registry_path.write_text(registry.replace(old, new), encoding="utf-8")
+            proc, out = _loop(loop, ws, "next", "--worktree", str(wt))
+            _ok(proc.returncode == 1, f"next with {label} registry exits 1", proc.stdout + proc.stderr)
+            _ok(any(needle in e for e in out.get("errors", [])), f"errors name {needle}", out)
+
+        # 10. Input error: a non-kebab id is refused (run_one selects by ^<id>:).
+        ws, wt = _copy_fixture(root, tmpdir, "bad-id")
+        doc = json.loads(_scenarios_path(wt).read_text(encoding="utf-8"))
+        doc["scenarios"][0]["id"] = "First Scenario"
+        _scenarios_path(wt).write_text(json.dumps(doc), encoding="utf-8")
         proc, out = _loop(loop, ws, "next", "--worktree", str(wt))
-        _ok(proc.returncode == 1, "next with {title} in run_one exits 1", proc.stdout + proc.stderr)
-        _ok(any("{title}" in e for e in out.get("errors", [])), "errors name {title}", out)
+        _ok(proc.returncode == 1, "next with non-kebab id exits 1", proc.stdout + proc.stderr)
+        _ok(any("kebab" in e for e in out.get("errors", [])), "errors name kebab-case", out)
 
     print("smoke-loop-cursor: ok")

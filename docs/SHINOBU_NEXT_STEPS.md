@@ -23,17 +23,17 @@ The evaluation needs independent implementations. A history-preserving fork copi
 | Runtime | Extract `workflow-runtime/` before the fork. `.cursor/` and `.claude/` are host adapters. |
 | Spec | Unchanged. Already accepts free text / `task.original`. |
 | Spec first | **Baseline Stage 1**, also what Shinobu's head is. One `scenario-maker`. |
-| Scenario naming | One word at every level: step `scenarios`, `sheep-scenarios`, skill `scenario-maker`, file `current-task/scenarios.json`, key `artifacts.scenarios`. Gherkin is the *format* the file holds, not a name for the step or the artifact. |
-| Gherkin | Spec → `scenarios.json`: an **ordered array** of scenario objects `{ id, title, gherkin, done }`. No product questions. |
+| Scenario naming | One word at every level: step `scenarios`, `sheep-scenarios`, skill `scenario-maker`, file `current-task/scenarios.json`, key `artifacts.scenarios`. Each scenario is a plain given / when / then case. |
+| Cases | Spec → `scenarios.json`: an **ordered array** of scenario objects `{ id, title, given, when, then, done }`. A pipeline file, not test input: red copies each case into the task's test file (`cases` array + one loop, plain runner tests). No Gherkin runner. No product questions. |
 | Split | More than four **`Then`** clauses, or two-sentence / goal-shaped. |
 | Consent | At the scenarios gate before red (asked again whenever `scenarios` re-runs); once before `sync`. Red / green and the two final refactors run uninterrupted — no clock. |
-| Red | Input = **one Gherkin scenario** packed by Shinobu. Success = fails right. Else error / hold. |
+| Red | Input = **one scenario case** packed by Shinobu. Success = fails right. Else error / hold. |
 | Green | Input = worktree, `run_one`, `base_branch`; its material is the diff against the merge-base. Does not edit the test or `scenarios.json`. |
-| Final refactors | **Serial, in this order:** `sheep-green-refactor` (implementation) on the post-loop diff, then `sheep-red-refactor` (tests) on the diff that leaves. Sequential so neither can mask the other's regression, and tests are tidied last against settled implementation. Each owns a file domain, settled at the S3b audit: implementation (plus unused-dependency removal) for green-refactor; step definitions, test support, and feature-file comments for red-refactor; generated and other shared files for neither. |
+| Final refactors | **Serial, in this order:** `sheep-green-refactor` (implementation) on the post-loop diff, then `sheep-red-refactor` (tests) on the diff that leaves. Sequential so neither can mask the other's regression, and tests are tidied last against settled implementation. Each owns a file domain, settled at the S3b audit: implementation (plus unused-dependency removal) for green-refactor; test files (case strings fixed) and test support for red-refactor; generated and other shared files for neither. |
 | Amend | Append as a **new** scenario object with `done: false`. Final refactors or the human catch duplication. |
 | Cursor | `scenarios.json`. The **loop** packs the first `done: false` scenario into red; after green succeeds, the **same loop** sets `done: true` programmatically. Not green. The flip is `loop.py mark-done`. Exit: none left. JSON so the loop script reads and flips without parsing Markdown. |
 | Loop implementation | Plain in-repo script, invoked synchronously in the live session — not a background daemon, not a graph framework. |
-| Step definitions | Code in the worktree. Red finds them like any other source. No extra pointer. |
+| Test file | `test.test_file` in the registry, `{slug}` filled by `loop.py`. Red appends cases to it. No extra pointer. |
 | Test runner | `black-sheep-testing-scaffold` in Stage 3. Until then, projects that already have a runner. |
 | Black sheep membership | Audit output. Not named in advance. |
 | Loop | red → green per unchecked scenario, then `sheep-green-refactor` → `sheep-red-refactor`, then review. |

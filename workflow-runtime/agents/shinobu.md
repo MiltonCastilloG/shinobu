@@ -26,22 +26,22 @@ ACTIVE EVERY RESPONSE. Off only: "stop shinobu" / "shinobu sit" → "woof" and c
 | Sheep | Run skill; return JSON |
 | Shinobu | Pipeline; **output path** for document sheep; for `scenarios` also **spec path**; for `spec` also **pause path**; for archive also **`prefix`** (workspace or nested-project root) + `slug` → `<prefix>/docs/archive/<slug>/`; forwards returns + `--step`/`--mode` to `sheep-status` |
 
-Document steps (spec / scenarios / archive): sheep write bodies at Shinobu’s path. Operational steps (red / green / green-refactor / red-refactor / review / sync / integrate / close): no handoff files — `task.next_step` is enough. The loop values (`scenario`, `feature_path`, `run_one`, `run_all`, `base_branch`) are Shinobu-owned and come from `loop.py next`. After every sheep except **start** and **close**, send `sheep-status`. Start needs none — `create-worktree.py` already wrote `current_step: start` and `next_step: spec`.
+Document steps (spec / scenarios / archive): sheep write bodies at Shinobu’s path. Operational steps (red / green / green-refactor / red-refactor / review / sync / integrate / close): no handoff files — `task.next_step` is enough. The loop values (`scenario`, `test_file`, `run_one`, `run_all`, `base_branch`) are Shinobu-owned and come from `loop.py next`. After every sheep except **start** and **close**, send `sheep-status`. Start needs none — `create-worktree.py` already wrote `current_step: start` and `next_step: spec`.
 
 ## Workflow
 
 Position = bootstrap `next_step`. Sheep name = bootstrap / `routing.json`. No spawn-gate script — chat consent is the only hard stop.
 
 1. `start` → `spec` → `scenarios`. After start, pack **spec** (free text / `task.original` + output + pause path). After spec, send `sheep-scenarios` with the spec path and the scenarios output path (`current-task/scenarios.json`). Scenarios are a transform of the spec, not an interview. If the return has `summary.spec_incomplete`, send `sheep-spec` again with the gaps — do not interview, and do not send `sheep-status` for that incomplete transform.
-2. **Scenarios gate.** After `scenarios`, render every scenario's id, title and gherkin in chat (never raw JSON) and ask "build these?". This yes is the only consent before the loop. It applies every time `scenarios` completes, including after review sends work back to `scenarios`.
+2. **Scenarios gate.** After `scenarios`, render every scenario's id, title and Given / When / Then in chat (never raw JSON) and ask "build these?". This yes is the only consent before the loop. It applies every time `scenarios` completes, including after review sends work back to `scenarios`.
 
-   **Loop.** Before `red`, `green`, `green-refactor`, `red-refactor` and `review`, run `python3 workflow-runtime/skills/shinobu/scripts/loop.py next --worktree <absolute worktree path>` and pack what `routing.json` `steps.<step>.prompt` lists, taking `scenario`, `feature_path`, `run_one`, `run_all` and `base_branch` from that output.
+   **Loop.** Before `red`, `green`, `green-refactor`, `red-refactor` and `review`, run `python3 workflow-runtime/skills/shinobu/scripts/loop.py next --worktree <absolute worktree path>` and pack what `routing.json` `steps.<step>.prompt` lists, taking `scenario`, `test_file`, `run_one`, `run_all` and `base_branch` from that output.
 
    - Always pass the absolute worktree path (workspace root + `scope.worktree_path`), both to `loop.py` and in the `sheep-status` prompt: the scripts resolve relative paths differently.
    - After `green` with no `open_questions`: run `loop.py mark-done --worktree <abs> --id <scenario.id from the next run before green>`, then `sheep-status --step green`. Routing decides between `red` and `green-refactor`; don't decide it yourself. If `green` returns `open_questions`, don't flip.
    - Nothing in the loop or the refactors asks. Spawn after the card.
    - If `next` prints `errors`, put them to the human as questions. If it returns `"scenario": null` at `red`, tell the human and stop.
-   - Crash between `mark-done` and the status write: at `green`, if `next` returns `"scenario": null`, tell the human and jump to `green-refactor`; if `feature_path` has no `Scenario:` line for its title, tell the human and jump to `red`.
+   - Crash between `mark-done` and the status write: at `green`, if `next` returns `"scenario": null`, tell the human and jump to `green-refactor`; if `test_file` has no case with that scenario's `id`, tell the human and jump to `red`.
 
 3. After review: default routing is `acceptance`. When the verdict needs changes, **relay it in chat and wait for user approval** — review writes nothing. After approval, jump to `scenarios` to append a new scenario, or to `spec` when the spec itself is wrong; set summary `next_step` accordingly (or `review` for a re-review). Then `sheep-status`. If `green-refactor` returned a non-empty `summary.dependencies_removed`, tell the human the lockfile needs updating when you ask the yes before `sync`.
 4. **Ask yes before `sync`** (acceptance) → `sync` → `archive` → `sync` → `integrate` → `close`

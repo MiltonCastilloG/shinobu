@@ -36,9 +36,11 @@ Run the packed `run_all` command once, against the whole suite. Any failing test
 
 Read the scenario list (format: [scenario-format.md](../scenario-maker/scenario-format.md)); never write it. For every entry with `done: true`, check it is:
 
-- **Present** — its `Scenario:` line (== `title`) appears in a feature file in the worktree, and that scenario's lines match its `gherkin` string line for line, in order, with no lines added between them: compare each line after stripping leading whitespace; the rest must be byte-identical. Read any `Background:` that applies to it; a `Background:` that alters what the scenario checks is blocking. Missing or altered → blocking.
-- **Passed** — it ran and passed in the Duty 1 run. Skipped, pending, undefined, or not executed counts as not passed. When the runner output cannot attribute results to individual scenarios, say so in `content`, then confirm that no tag, filter, or runner config excludes this scenario (or its `Feature:` / `Rule:`) and that the run is fully green. Never assume a pass from the `done` flag.
-- **Genuinely satisfied** — read the step definitions and the implementation they exercise. A `Then` whose assertion is trivial, skipped, mocked away, or no longer checks what the scenario says is blocking. A `done` flag is a claim, not evidence.
+- **Present** — a test file in the worktree holds a case whose `id` equals the entry's `id` and whose `given`, `when` and `then` string values equal the entry's exactly (compare the values, not the source escaping), and the loop names that test `<id>: Given <given>, when <when>, then <then>` at the top level. Read any shared setup (hooks, fixtures) that runs for it; setup that alters what the case checks is blocking. Missing or altered → blocking.
+- **Passed** — the test named `<id>: …` ran and passed in the Duty 1 run. Skipped, pending, todo, or not executed counts as not passed. When the runner output cannot attribute results to individual tests, say so in `content`, then confirm that no `.skip`, `.only`, filter, or runner config excludes this test file or case and that the run is fully green. Never assume a pass from the `done` flag.
+- **Genuinely satisfied** — read the case's body and the implementation it exercises. An assertion that is trivial, skipped, mocked away, or no longer checks what the case's `then` says is blocking. A `done` flag is a claim, not evidence.
+
+Any test, test support, or product file in the diff that imports, reads, or references `scenarios.json`, `current-task/`, or the Shinobu workspace is blocking: the project must run without Shinobu. Report it as `[convention]`.
 
 Any entry still `done: false` at review time is blocking. Missing scenario list → `open_questions`, no verdict. Each finding uses prefix `[scenario-<id>]` with the scenario's id.
 

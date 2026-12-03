@@ -38,14 +38,14 @@ After review, Shinobu relays the verdict. If changes are needed and the human ap
 
 ## Two consents
 
-1. **Scenarios gate.** After `scenarios`, Shinobu renders each scenario's id, title and gherkin and asks "build these?". This applies every time `scenarios` completes.
+1. **Scenarios gate.** After `scenarios`, Shinobu renders each scenario's id, title and Given / When / Then and asks "build these?". This applies every time `scenarios` completes.
 2. **Yes before `sync`** (the `acceptance` step).
 
 Every other step spawns after a state card without waiting. Merge conflicts are not a consent step: the git sheep returns them as `open_questions` ([`conflict-resolution`](../workflow-runtime/skills/conflict-resolution/SKILL.md)).
 
 ## The loop
 
-[`loop.py`](../workflow-runtime/skills/shinobu/scripts/loop.py) is the only source of `scenario`, `feature_path`, `run_one`, `run_all` and `base_branch` (stdout shape: its docstring).
+[`loop.py`](../workflow-runtime/skills/shinobu/scripts/loop.py) is the only source of `scenario`, `test_file`, `run_one`, `run_all` and `base_branch` (stdout shape: its docstring).
 
 - Before `red`, `green`, `green-refactor`, `red-refactor` and `review`: `loop.py next --worktree <absolute path>`, then pack what `routing.json` lists for that step.
 - After `green` with no `open_questions`: `loop.py mark-done --id <id>`, then `sheep-status --step green`. Routing picks `red` (a scenario remains) or `green-refactor`.
@@ -83,7 +83,7 @@ Outside the pipeline, the parent agent spawns one sheep directly, with no task a
 
 ## Per-project test config
 
-Each project in `shinobu-workspace.yaml` needs `test: {run_one, run_all, features_dir}`; without it `loop.py next` returns input errors. The feature file is `<features_dir>/<slug>.feature`. Example and quoting notes: [`shinobu-workspace.example.yaml`](../shinobu-workspace.example.yaml).
+Each project in `shinobu-workspace.yaml` needs `test: {run_one, run_all, test_file}`; without it `loop.py next` returns input errors. `test_file` is a path template with `{slug}` (e.g. `tests/{slug}.test.tsx`): the task's test file, a `cases` array looped into plain tests named `<id>: Given …, when …, then …`. `run_one` takes `{test_file}` and `{case}`; `{case}` becomes the name regex `(^| )<id>: Given `, which selects one case. No Gherkin runner and no `.feature` files. Example and quoting notes: [`shinobu-workspace.example.yaml`](../shinobu-workspace.example.yaml).
 
 ## Dependencies
 

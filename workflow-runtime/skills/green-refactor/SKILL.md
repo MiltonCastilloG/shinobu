@@ -12,7 +12,7 @@ Given the uncommitted diff left by implementing and testing a change, simplify t
 | Input | Required | Notes |
 |-------|----------|-------|
 | Worktree path | Yes | Absolute or repo-relative. All work stays inside it |
-| Full-suite run command | Yes | Already resolved, runs the whole test suite, not one scenario. Never discover, guess, or build it |
+| Full-suite run command | Yes | Already resolved, runs the whole test suite, not one case. Never discover, guess, or build it |
 | Base branch | Yes | The branch the task started from. Used only to take the diff. Never discover or guess it |
 
 The material is **the diff**: `git diff $(git merge-base <base_branch> HEAD)` plus the untracked files from `git ls-files --others --exclude-standard` (read them); `<base_branch>` comes from your prompt. Plain `git diff` misses new files.
@@ -21,8 +21,7 @@ When the run command or the base branch is missing, return the question and stop
 
 ## File classes
 
-- **Feature files** — Gherkin `.feature` files.
-- **Step definitions** — code bound to Gherkin steps.
+- **Test files** — the task's test file (a `cases` array and one loop over it) and the project's other test files.
 - **Test support** — fixtures, helpers, hooks, and test config used only by tests. Runner config is shared, not test support.
 - **Implementation** — everything the product runs that is not test-side, generated, or shared. Product code that tests merely import or call is implementation.
 - **Generated** — files produced by a build or tool.
@@ -32,8 +31,7 @@ When the run command or the base branch is missing, return the question and stop
 
 | File class | This skill |
 |------------|------------|
-| Feature files | never touches |
-| Step definitions | never touches |
+| Test files | never touches |
 | Test support | never touches |
 | Implementation | owns |
 | Generated | unowned, left alone |
@@ -58,7 +56,7 @@ Task Progress:
 
 ### Step 1: Confirm the starting point
 
-Run the full-suite command once, before making any edit. It must pass: exit status 0, with no failed, errored, undefined, or pending tests or scenarios. Do not retry. A failure — flaky, pre-existing, or otherwise — is a question, not a pass: return it with the output excerpt and stop without editing anything.
+Run the full-suite command once, before making any edit. It must pass: exit status 0, with no failed, errored, skipped, or pending tests. Do not retry. A failure — flaky, pre-existing, or otherwise — is a question, not a pass: return it with the output excerpt and stop without editing anything.
 
 ### Step 2: Read the diff
 
@@ -85,7 +83,7 @@ Run the full-suite command exactly once. Pass means the same as in Step 1.
 ## Safety rules
 
 - Write only implementation files, plus unused-dependency deletions in a package manifest
-- Never edit feature files, step definitions, or test support
+- Never edit test files or test support
 - Never edit generated files; in shared files, only delete unused dependency entries from a manifest
 - Never run the package manager
 - Never edit a file outside the diff, except the manifest for unused dependencies and new files you create for extracted code

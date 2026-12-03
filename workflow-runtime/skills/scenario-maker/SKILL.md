@@ -1,11 +1,11 @@
 ---
 name: scenario-maker
-description: "Write scenarios.json (an ordered array of Gherkin scenarios) from the spec the caller packed. Defines what to build — not how."
+description: "Write scenarios.json (an ordered array of given/when/then test cases) from the spec the caller packed. Defines what to build — not how."
 ---
 
 # Scenario Maker
 
-Turn a **spec** into **`scenarios.json`**: an ordered array of scenarios, each holding one Gherkin `Scenario:` block. Write only at the **output path the caller's prompt gives** (usually `current-task/scenarios.json` under the worktree). Read the spec **only** at the spec path the caller packed. **What** to build — not **how**.
+Turn a **spec** into **`scenarios.json`**: an ordered array of scenarios, each a plain `given` / `when` / `then` case. Write only at the **output path the caller's prompt gives** (usually `current-task/scenarios.json` under the worktree). Read the spec **only** at the spec path the caller packed. **What** to build — not **how**.
 
 Scenario schema: [scenario-format.md](scenario-format.md) (single source of truth).
 
@@ -23,7 +23,7 @@ This is a transform, not an interview. You cannot reach a human. Product questio
 ```
 Task Progress:
 - [ ] Read the spec at the packed path
-- [ ] Stop without write if the spec cannot yield testable Gherkin
+- [ ] Stop without write if the spec cannot yield testable scenarios
 - [ ] Draft scenarios (split, then order by dependency)
 - [ ] Write only at the caller's path (full write or append)
 - [ ] Report summary
@@ -35,7 +35,7 @@ Read the spec file at the path the caller packed. Do not search for another spec
 
 ### Step 2: Incomplete spec → write nothing
 
-The spec is incomplete when it lacks testable outcomes, bounded scope, or acceptance needed for checkable Gherkin — or when a requirement is too vague to turn into a scenario without inventing product specifics.
+The spec is incomplete when it lacks testable outcomes, bounded scope, or acceptance needed for checkable scenarios — or when a requirement is too vague to turn into a scenario without inventing product specifics.
 
 Then:
 
@@ -49,9 +49,9 @@ Do not invent unstated specifics. Do not draft around a hole.
 
 Follow [scenario-format.md](scenario-format.md).
 
-1. **Split** before ordering: more than four `Then` clauses, cannot be summarized in two sentences, or reads like a goal → split into checkable scenarios.
+1. **Split** before ordering: more than four outcomes in `then`, cannot be summarized in two sentences, or reads like a goal → split into checkable scenarios.
 2. **Order** by dependency (prerequisites first). Array order is the dependency order.
-3. Give each scenario a stable, unique, kebab-case `id`, a `title`, and a `gherkin` string holding the full `Scenario:` block. Set `done: false`.
+3. Give each scenario a stable, unique, kebab-case `id`, a `title`, and one-line `given`, `when` and `then` strings (no keywords). Set `done: false`.
 4. Fill `feature` with the title and one As a / I want / So that set. Every scenario must be checkable against the finished work.
 
 ### Step 4: Write

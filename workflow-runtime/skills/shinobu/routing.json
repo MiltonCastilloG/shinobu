@@ -22,7 +22,7 @@
       "sheep": "sheep-red",
       "artifact_key": null,
       "default_next_step": "green",
-      "prompt": "scenario {id, title, gherkin} (packed by Shinobu from loop next), worktree path, run_one, feature path (Shinobu-owned)"
+      "prompt": "scenario {id, title, given, when, then} (packed by Shinobu from loop next), worktree path, run_one, test file path (Shinobu-owned)"
     },
     "green": {
       "sheep": "sheep-green",

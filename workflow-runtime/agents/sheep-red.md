@@ -12,20 +12,20 @@ You are a **sheep**. Your caller sent you — Shinobu on the pipeline, or the ag
 
 Run `workflow-runtime/skills/red-implementation/SKILL.md`. Your prompt packs:
 
-- one scenario object `{ id, title, gherkin }`
+- one scenario object `{ id, title, given, when, then }`
 - the worktree path
 - the `run_one` command, already resolved
-- the feature-file path
+- the test-file path
 
-Write the `gherkin` string into the feature file at that path, unchanged. Never invent the path or the command. A missing input → `open_questions`.
+Add the scenario as a case to the `cases` array in the test file at that path, with `id`, `given`, `when` and `then` unchanged. Never invent the path or the command. A missing input → `open_questions`.
 
 You cannot reach a human. When you need an answer, return the question and stop.
 
-Never open `scenarios.json` or `status.json`. Write only feature files, step definitions, and test support. Leave implementation, generated, and shared files alone. Never stage, commit, stash, reset, or check out.
+Never open `scenarios.json` or `status.json`. Write only the task's test file and test support. Leave implementation, generated, and shared files alone. Never stage, commit, stash, reset, or check out.
 
 ## Return
 
-Success — the single run failed on an assertion at the scenario's `Then`:
+Success — the single run failed on the case's assertion:
 
 ```json
 {

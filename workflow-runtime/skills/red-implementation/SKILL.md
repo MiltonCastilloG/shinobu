@@ -1,40 +1,71 @@
 ---
 name: red-implementation
-description: "Given a Gherkin scenario block, a feature-file path, and a run command for the task's feature file, write a test that fails right."
+description: "Given one test case (id, given, when, then), a test-file path, and a run command for that case, add the case to the file's case array and prove it fails right."
 ---
 
 # Red Implementation
 
-Given one Gherkin scenario, write the test for it and prove it **fails right**: the run reaches the scenario's `Then` and fails on an assertion there. Write the test side only. Never write the behavior under test.
+Given one scenario, add it as a case to the task's test file and prove it **fails right**: the run reaches the case's assertion and fails there. Write the test side only. Never write the behavior under test.
 
 ## Inputs
 
 | Input | Required | Notes |
 |-------|----------|-------|
 | Worktree path | Yes | Absolute or repo-relative. All work stays inside it |
-| Scenario | Yes | `id`, `title`, and `gherkin` — the full `Scenario:` block as one string |
-| Feature-file path | Yes | Where the scenario goes. The caller owns it — never invent it |
-| Run command | Yes | Already resolved; runs the task's feature file, which may also hold scenarios built earlier. Never discover, guess, or build it |
+| Scenario | Yes | `id`, `title`, `given`, `when`, `then` — plain strings |
+| Test-file path | Yes | The task's test file. The caller owns it — never invent it |
+| Run command | Yes | Already resolved; runs this case alone, selected by its id. Never discover, guess, or build it |
 
 When any input is missing, return the question in `open_questions` and stop.
 
+## The test file
+
+One test file per task. It holds an array of cases and one loop over it — plain tests in the project's existing runner, with no step-expression syntax, no Gherkin runner and no `.feature` file. Each case carries the scenario's `id`, `given`, `when` and `then` **verbatim** as string values, plus the code that checks it. The loop names every test `<id>: Given <given>, when <when>, then <then>`, built as a plain string, at the top level (no enclosing `describe` or class), so the run command can select one case by `<id>: Given `.
+
+Vitest example:
+
+```ts
+import { expect, it } from "vitest";
+
+const cases = [
+  {
+    id: "hero-cta",
+    given: "the home page is open",
+    when: "the hero renders",
+    then: "a primary CTA button is visible and it uses the existing button patterns",
+    run: async () => {
+      const { renderHome } = await import("./support/render-home");
+      const page = await renderHome();
+      expect(page.getByRole("link", { name: /get started/i })).toBeVisible();
+    },
+  },
+];
+
+for (const c of cases) {
+  it(`${c.id}: Given ${c.given}, when ${c.when}, then ${c.then}`, c.run);
+}
+```
+
+**Standalone.** The test file must run with only the project's own dependencies and code: its existing runner, its product code, and its test support. Never import, read, or reference `scenarios.json`, `current-task/`, anything under the Shinobu workspace, or any package the project does not already depend on. The project must keep working, tests included, if Shinobu is removed.
+
+Follow the project's language and runner; the shape stays the same: a `cases` array, one loop, names that start with `<id>: Given `. Build the name from the strings yourself; do not use the runner's name interpolation (Vitest's `it.each` `$id` quotes and escapes strings, so the name no longer matches them).
+
 ## File classes
 
-- **Feature files** — Gherkin `.feature` files.
-- **Step definitions** — code bound to Gherkin steps.
+- **Test files** — the task's test file and the project's other test files.
 - **Test support** — fixtures, helpers, hooks, and test config used only by tests.
 - **Implementation** — everything the product runs.
 - **Generated** files, and **shared** files — package manifests, lockfiles, build and runner config, and anything else both the tests and the product configure — are unowned. Leave them alone. Product code that tests merely import or call is implementation, not shared.
 
-Write only feature files, step definitions, and test support. A file you cannot classify: do not edit it; return the question.
+Write only the task's test file and test support. A file you cannot classify: do not edit it; return the question.
 
 ## Procedure
 
 ```
 Task Progress:
-- [ ] Check the run command and the project's Gherkin runner
-- [ ] Write the scenario into the feature file, verbatim
-- [ ] Write step definitions that fail at Then
+- [ ] Check the run command and the project's test runner
+- [ ] Add the case to the test file, strings verbatim
+- [ ] Write the case's check so it fails at its assertion
 - [ ] Run the command once
 - [ ] Judge the failure
 - [ ] Report
@@ -42,26 +73,26 @@ Task Progress:
 
 ### Step 1: Check the setup
 
-Confirm the worktree exists and the project has a Gherkin runner. Confirm, by reading the command, that it runs this task's feature file and not the whole suite. Do not execute it, or any other test command, before Step 4. No runner, or a command that does not run this task's feature file: return the question and stop. Do not install a runner or edit runner config; it is shared.
+Confirm the worktree exists and the project has a test runner that can run the test-file path. Confirm, by reading the command, that it runs this test file and selects this case by its id, not the whole suite. Do not execute it, or any other test command, before Step 4. No runner, or a command that does not select this case: return the question and stop. Do not install a runner or edit runner config; it is shared.
 
-### Step 2: Write the scenario
+### Step 2: Add the case
 
-Write the `gherkin` string into the feature file **unchanged**: no parsing, translating, rewording, or reformatting. The `Scenario:` line equals the scenario's `title`.
+Copy `id`, `given`, `when` and `then` into a new case object **unchanged**: no rewording, trimming, or reformatting. Escape them only as the language's string literals require; the string values must equal the scenario's.
 
-- File exists and already holds a block whose `Scenario:` line equals the title: if that block is identical, leave the file as it is; if it differs, return the question.
-- File exists otherwise: append the block. Never rewrite or reorder existing scenarios.
-- File does not exist: create it with a `Feature:` line named after the file stem, then the block.
+- File exists and already holds a case with this `id`: if its four strings equal the scenario's, keep the case and go on to Step 3 for its check; if any differ, return the question.
+- File exists otherwise: append the case at the end of the `cases` array. Never edit, reorder, or remove an existing case.
+- File does not exist: create it with the `cases` array holding this case and the loop shown above, following the project's existing test conventions (imports, file naming, helpers).
 
-### Step 3: Write step definitions
+### Step 3: Write the check
 
-Find the project's existing step-definition layout (directory, naming, binding style) and extend it. Reuse steps that already match. Add only the missing ones. No clear layout: return the question and stop. Do not change the behavior of an existing step definition; if one must change, return the question.
+Write the case's `run` body: arrange the `given`, perform the `when`, assert the `then`. Reuse the project's existing test support; add helpers to test support only when needed.
 
-Make missing implementation fail **at `Then`, not at import**. Reach the behavior without importing code that does not exist yet:
+Make missing implementation fail **at the assertion, not at import**. Reach the behavior without importing code that does not exist yet:
 
-- **Lazy import** — resolve the module inside the step body and turn its absence into an assertion failure at `Then`: for example, catch the import error and fail an assertion naming the missing symbol. An import error that escapes the step is a wrong failure.
+- **Lazy import** — resolve the module inside the case body and turn its absence into an assertion failure: for example, catch the import error and fail an assertion naming the missing symbol. A top-level import of missing code breaks the whole file at load, which is a wrong failure.
 - **Public surface** — drive and observe the behavior through what the product exposes (HTTP request, DOM query, CLI output, file written), so the assertion fails on a missing result instead of a missing symbol.
 
-`Given` and `When` steps must be able to complete against the current code. A `When` that invokes behavior which may not exist yet records the outcome (return value, response, output, or raised error) in the scenario context instead of raising, and the `Then` asserts on it. Never move the action into the `Then`. The `Then` step holds the assertion. If the runner makes this impossible, return the question. Never stub, mock out, or pre-create implementation to dodge the failure.
+Arrange and act must complete against the current code. An action that may not exist yet records its outcome (return value, response, output, or raised error) instead of raising, and the assertion checks it. Never stub, mock out, or pre-create implementation to dodge the failure.
 
 ### Step 4: Run once
 
@@ -69,17 +100,16 @@ Run the command exactly once. Do not retry, re-run to confirm, or loosen the tes
 
 ### Step 5: Judge the failure
 
-**Fails right** is exactly this: the run reaches the scenario's `Then` (or an `And`/`But` under `Then`) and fails **on an assertion** there.
+**Fails right** is exactly this: the test named `<id>: …` ran and failed **on an assertion** that checks the `then`.
 
-Judge **this** scenario only. It must appear in the run output, failing as above; if it does not appear, it did not run — that is a question. If an earlier scenario in the file fails, that is also a question: name it.
+Judge **this** case only. It must appear in the run output, failing as above. A case that is not in the output did not run — runners can exit 0 when a name filter matches nothing — and that is a question.
 
 Everything else is a question, and you stop:
 
 - an import, compile, syntax, collection, or load-time error;
-- an undefined or pending step;
-- a failure in a `Given` or `When`;
-- the scenario passes on arrival;
-- no Gherkin runner configured, or the command does not run this task's feature file.
+- a failure while arranging or acting, before the assertion;
+- the case passes on arrival;
+- no test runner, or the command does not select this case.
 
 Name which case happened and include the relevant output excerpt. Leave your written files in place for inspection.
 
@@ -92,8 +122,9 @@ Name which case happened and include the relevant output excerpt. Leave your wri
 
 ## Safety rules
 
-- Write only test-side files named above
+- Write only the task's test file and test support
+- Never make a test depend on Shinobu: no import or read of `scenarios.json`, `current-task/`, or the Shinobu workspace, and no dependency the project lacks
 - Never edit implementation, generated, or shared files
-- Never touch the lines of an existing scenario
+- Never edit, reorder, or remove an existing case's strings
 - Never stage, commit, stash, reset, or check out
 - When in doubt, return the question and stop — do not guess

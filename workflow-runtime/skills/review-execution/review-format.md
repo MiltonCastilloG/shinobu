@@ -68,7 +68,7 @@ List **blocking issues** only. Each bullet should be actionable — reference ID
 ```json
 {
   "approved": false,
-  "content": "[regression] npm test failed: tests/checkout/discount.spec.js — 'applies 10% discount' now throws TypeError: cannot read property 'rate' of undefined.\n[scenario-hero-cta] done: true but Scenario: Primary CTA is present is missing from src/features/hero/hero.feature — only hero-headline is present.\n"
+  "content": "[regression] npm test failed: tests/checkout/discount.spec.js — 'applies 10% discount' now throws TypeError: cannot read property 'rate' of undefined.\n[scenario-hero-cta] done: true but tests/hero-section.test.ts has no case with id hero-cta — only hero-headline is present.\n"
 }
 ```
 

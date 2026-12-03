@@ -9,6 +9,6 @@ projects:
     copy: []
     post_create: []
     test:
-      run_one: "python3 run_tests.py --feature {feature}"
+      run_one: "python3 run_tests.py {test_file} --case {case}"
       run_all: "python3 run_tests.py"
-      features_dir: "features"
+      test_file: "tests/{slug}.test.py"

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "schema": "scenarios.v1"
+    "schema": "scenarios.v2"
   },
   "feature": {
     "title": "Loop fixture feature",
@@ -12,13 +12,17 @@
     {
       "id": "first-scenario",
       "title": "User's login (happens correctly)",
-      "gherkin": "Scenario: User's login (happens correctly)\n  Given a user\n  When they log in\n  Then it works",
+      "given": "a user",
+      "when": "they log in",
+      "then": "it works",
       "done": false
     },
     {
       "id": "second-scenario",
       "title": "Second scenario runs",
-      "gherkin": "Scenario: Second scenario runs\n  Given setup\n  When it runs\n  Then it passes",
+      "given": "setup",
+      "when": "it runs",
+      "then": "it passes",
       "done": false
     }
   ]

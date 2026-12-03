@@ -22,12 +22,15 @@ projects:
       - .env.*
       - node_modules
     post_create: []
-    # test.run_one runs the task's feature file ({feature}, unquoted — loop.py shell-quotes it);
-    # run_all runs the whole suite. There is no title filter.
+    # test.test_file is the task's test file ({slug} is filled in). It holds a `cases` array
+    # and one loop that names each test "<id>: Given …, when …, then …".
+    # test.run_one runs one case: loop.py fills {test_file} and {case} (the name regex
+    # "(^| )<id>: Given "), both shell-quoted, so leave them unquoted here.
+    # run_all runs the whole suite.
     # test:
-    #   run_one: "python3 test.py --feature {feature}"
+    #   run_one: "python3 test.py {test_file} --case {case}"
     #   run_all: "python3 test.py"
-    #   features_dir: "features"
+    #   test_file: "tests/test_{slug}.py"
 
   castlemill-landing:
     url: git@github.com:your-org/castlemill-landing.git
@@ -45,9 +48,9 @@ projects:
       - worktrees/
       - docs/archive/
     # test:
-    #   run_one: "npx playwright test {feature}"
-    #   run_all: "npx playwright test"
-    #   features_dir: "features"
+    #   run_one: "npx vitest run {test_file} -t {case} --reporter=verbose"
+    #   run_all: "npm test"
+    #   test_file: "tests/{slug}.test.tsx"
 
   tetris-clone-frp:
     url: git@github.com:your-org/tetris-clone-frp.git
@@ -65,9 +68,9 @@ projects:
       - worktrees/
       - docs/archive/
     # test:
-    #   run_one: "pnpm vitest run {feature}"
+    #   run_one: "pnpm vitest run {test_file} -t {case}"
     #   run_all: "pnpm vitest run"
-    #   features_dir: "features"
+    #   test_file: "tests/{slug}.test.ts"
 
   project-jung:
     url: git@github.com:your-org/project-jung.git
@@ -87,9 +90,9 @@ projects:
       - worktrees/
       - docs/archive/
     # test:
-    #   run_one: "pnpm test {feature}"
+    #   run_one: "pnpm test {test_file} -t {case}"
     #   run_all: "pnpm test"
-    #   features_dir: "features"
+    #   test_file: "tests/{slug}.test.ts"
 
   # some-other-project:
   #   url: git@github.com:your-org/some-other-project.git

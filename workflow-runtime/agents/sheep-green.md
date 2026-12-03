@@ -14,7 +14,7 @@ Run `workflow-runtime/skills/green-implementation/SKILL.md`. Your prompt packs t
 
 You cannot reach a human. When you need an answer, return the question and stop.
 
-Never open `scenarios.json` or `status.json`. Write only implementation. Leave feature files, step definitions, test support, generated, and shared files alone. Do not run the full suite. Never stage, commit, stash, reset, or check out.
+Never open `scenarios.json` or `status.json`. Write only implementation. Leave test files, test support, generated, and shared files alone. Do not run the full suite. Never stage, commit, stash, reset, or check out.
 
 ## Return
 

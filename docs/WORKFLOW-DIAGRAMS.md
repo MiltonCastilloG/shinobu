@@ -36,7 +36,7 @@ sequenceDiagram
     participant St as sheep-status
 
     S->>L: next --worktree W
-    L-->>S: scenario, feature_path, run_one, base_branch
+    L-->>S: scenario, test_file, run_one, base_branch
     S->>R: scenario, worktree, run_one, feature path
     R-->>S: return JSON
     S->>St: --step red

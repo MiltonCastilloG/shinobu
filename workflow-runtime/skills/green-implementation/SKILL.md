@@ -12,7 +12,7 @@ Given uncommitted changes that include one failing test, make the **smallest imp
 | Input | Required | Notes |
 |-------|----------|-------|
 | Worktree path | Yes | Absolute or repo-relative. All work stays inside it |
-| Run command | Yes | Already resolved; runs the task's feature file, including the failing scenario and any built earlier. Never discover, guess, or build it |
+| Run command | Yes | Already resolved; runs the failing case alone, selected by its id. Never discover, guess, or build it |
 | Base branch | Yes | The branch the task started from. Used only to take the diff. Never discover or guess it |
 
 The material is **the diff**: `git diff $(git merge-base <base_branch> HEAD)` plus the untracked files from `git ls-files --others --exclude-standard` (read them); `<base_branch>` comes from your prompt. Plain `git diff` misses new files. Read the failing test from the diff; you receive nothing else about it.
@@ -21,8 +21,7 @@ When the run command or the base branch is missing, or the diff holds no test fo
 
 ## File classes
 
-- **Feature files** — Gherkin `.feature` files.
-- **Step definitions** — code bound to Gherkin steps.
+- **Test files** — the task's test file (a `cases` array and one loop over it) and the project's other test files.
 - **Test support** — fixtures, helpers, hooks, and test config used only by tests.
 - **Implementation** — everything the product runs.
 - **Generated** files, and **shared** files — package manifests, lockfiles, build and runner config, and anything else both the tests and the product configure — are unowned. Leave them alone. Product code that tests merely import or call is implementation, not shared.
@@ -57,17 +56,17 @@ State the reason. Decide before editing: if you must stop, stop before making th
 
 ### Step 3: Run once
 
-Run the command exactly once. Do not run the full suite. It passes only if the run succeeds, every scenario in the file passed, and the scenario you were satisfying appears in the output as passed — a scenario that is not in the output did not run, and that is a question, not a pass. If it still fails, do not iterate: return the question with the output excerpt, and say what you changed.
+Run the command exactly once. Do not run the full suite. It passes only if the run succeeds and the case you were satisfying (the test named `<id>: …`) appears in the output as passed — a case that is not in the output did not run, and that is a question, not a pass. Runners can exit 0 when a name filter matches nothing. If it still fails, do not iterate: return the question with the output excerpt, and say what you changed.
 
 ### Step 4: Report
 
 - Files changed
 - Command run
-- The pass line, naming the scenario that now passes
+- The pass line, naming the case that now passes
 
 ## Safety rules
 
 - Write only implementation files
-- Never edit feature files, step definitions, test support, generated, or shared files
+- Never edit test files, test support, generated, or shared files
 - Never stage, commit, stash, reset, or check out
 - When in doubt, return the question and stop — do not guess

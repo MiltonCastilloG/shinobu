@@ -14,7 +14,7 @@ Run `workflow-runtime/skills/red-refactor/SKILL.md`. Your prompt packs the workt
 
 You cannot reach a human. When you need an answer, return the question and stop.
 
-Never open `scenarios.json` or `status.json`. Write only step definitions, test support, and comments in feature files. Never edit any other line of a feature file — no Gherkin keyword line, step line, table, doc string, or tag. Never remove, weaken, or skip an assertion, step, or test. Leave implementation, generated, and shared files alone; the skill's Write domain section defines each class. Never stage, commit, stash, reset, or check out: if the run fails after your edit, restore the tree as the skill's Step 4 says — rewrite changed files, recreate deleted ones, delete created ones — never by checking out, stashing, or resetting, since the tree holds the whole pipeline run's uncommitted work.
+Never open `scenarios.json` or `status.json`. Write only test files and test support. Never edit, reorder, or remove a case, or change its `id`, `given`, `when` or `then` strings or how the loop names the test. Never remove, weaken, or skip an assertion, case, or test. Leave implementation, generated, and shared files alone; the skill's Write domain section defines each class. Never stage, commit, stash, reset, or check out: if the run fails after your edit, restore the tree as the skill's Step 4 says — rewrite changed files, recreate deleted ones, delete created ones — never by checking out, stashing, or resetting, since the tree holds the whole pipeline run's uncommitted work.
 
 ## Return
 

@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""Shinobu scenario loop cursor — the single source of run_one/run_all/feature_path/base_branch.
+"""Shinobu scenario loop cursor — the single source of run_one/run_all/test_file/base_branch.
 
 Usage:
   loop.py next      --worktree W
   loop.py mark-done --worktree W --id X
 
 Stdout JSON on success:
-  next:      {"scenario", "feature_path", "run_one", "run_all", "base_branch", "remaining"}
+  next:      {"scenario", "test_file", "run_one", "run_all", "base_branch", "remaining"}
+
+Registry test block (shinobu-workspace.yaml, per project):
+  test_file: path template with {slug}, e.g. "tests/{slug}.test.ts"
+  run_one:   runs one case; {test_file} and {case} are filled in, shell-quoted.
+             {case} is the name regex "(^| )<id>: Given " — test names start with
+             "<id>: Given ", and runners such as Vitest match -t against the full
+             name, which is prefixed by the file and any suites.
+  run_all:   runs the whole suite, used as written
   mark-done: {"written": true, "id": X, "remaining": N}
 
 Input errors print {"errors": [...]} to stdout and exit 1. Never a traceback on
@@ -17,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shlex
 import sys
 from pathlib import Path
@@ -73,8 +82,14 @@ def _first_pending(scenarios: list[dict[str, Any]]) -> dict[str, Any] | None:
     return None
 
 
-def _resolve_template(template: str, feature_path: str) -> str:
-    return template.replace("{feature}", shlex.quote(feature_path))
+CASE_ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+REMOVED_PLACEHOLDERS = ("{feature}", "{title}")
+
+
+def _resolve_run_one(template: str, test_file: str, case_id: str) -> str:
+    return template.replace("{test_file}", shlex.quote(test_file)).replace(
+        "{case}", shlex.quote(f"(^| ){case_id}: Given ")
+    )
 
 
 def cmd_next(worktree_arg: str) -> dict[str, Any]:
@@ -133,40 +148,49 @@ def cmd_next(worktree_arg: str) -> dict[str, Any]:
                         errors.append(f"project {project!r} has no test block in shinobu-workspace.yaml")
                         test_cfg = {}
                     else:
-                        for key in ("run_one", "run_all", "features_dir"):
+                        for key in ("run_one", "run_all", "test_file"):
                             value = test_cfg.get(key)
                             if key not in test_cfg:
                                 errors.append(f"test.{key} missing for project {project!r}")
                             elif not isinstance(value, str) or not value:
                                 errors.append(f"test.{key} must be a non-empty string for project {project!r}")
-                        if any("{title}" in str(test_cfg.get(key)) for key in ("run_one", "run_all")):
+                        for placeholder in REMOVED_PLACEHOLDERS:
+                            if any(placeholder in str(test_cfg.get(key)) for key in ("run_one", "run_all")):
+                                errors.append(
+                                    f"test.run_one/run_all: {placeholder} is no longer supported; "
+                                    "run_one takes {test_file} and {case}"
+                                )
+                        if "features_dir" in test_cfg:
                             errors.append(
-                                "test.run_one/run_all: {title} is no longer supported; "
-                                "run_one runs the whole feature file ({feature})"
+                                "test.features_dir is no longer supported; "
+                                "set test.test_file, e.g. \"tests/{slug}.test.ts\""
                             )
+                        if isinstance(test_cfg.get("test_file"), str) and "{slug}" not in test_cfg["test_file"]:
+                            errors.append("test.test_file must contain {slug}")
+                        if isinstance(test_cfg.get("run_one"), str) and "{case}" not in test_cfg["run_one"]:
+                            errors.append("test.run_one must contain {case} to select one case")
 
     if errors:
         raise InputError(errors)
 
-    feature_path = f"{test_cfg['features_dir'].rstrip('/')}/{slug}.feature"
+    test_file = test_cfg["test_file"].replace("{slug}", slug)
     scenario = _first_pending(scenarios_list)
     remaining = sum(1 for entry in scenarios_list if entry.get("done") is not True)
 
     scenario_out: dict[str, Any] | None = None
     run_one: str | None = None
     if scenario is not None:
-        scenario_out = {
-            "id": scenario.get("id"),
-            "title": scenario.get("title"),
-            "gherkin": scenario.get("gherkin"),
-        }
-        run_one = _resolve_template(test_cfg["run_one"], feature_path)
+        case_id = scenario.get("id")
+        if not isinstance(case_id, str) or not CASE_ID.match(case_id):
+            raise InputError([f"scenario id {case_id!r} must be lowercase kebab-case"])
+        scenario_out = {key: scenario.get(key) for key in ("id", "title", "given", "when", "then")}
+        run_one = _resolve_run_one(test_cfg["run_one"], test_file, case_id)
 
-    run_all = _resolve_template(test_cfg["run_all"], feature_path)
+    run_all = test_cfg["run_all"]
 
     return {
         "scenario": scenario_out,
-        "feature_path": feature_path,
+        "test_file": test_file,
         "run_one": run_one,
         "run_all": run_all,
         "base_branch": base_branch,
