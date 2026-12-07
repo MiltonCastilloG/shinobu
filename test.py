@@ -30,6 +30,7 @@ from tests.smoke import (  # noqa: E402
     status_boundary,
     status_update,
     status_vocabulary,
+    teardown_project_repo,
 )
 
 MODULES = [
@@ -50,6 +51,7 @@ MODULES = [
     ("loop_routing", loop_routing),
     ("rule_drift", rule_drift),
     ("path_resolution", path_resolution),
+    ("teardown_project_repo", teardown_project_repo),
 ]
 
 
