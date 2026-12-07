@@ -22,14 +22,14 @@
       "sheep": "sheep-red",
       "artifact_key": null,
       "default_next_step": "green",
-      "prompt": "scenario {id, scenario} (packed by Shinobu from loop next), worktree path, run_one, test file path (Shinobu-owned)"
+      "prompt": "scenario {id, scenario}, worktree path, run_one, test file path (packed by loop.py run)"
     },
     "green": {
       "sheep": "sheep-green",
       "artifact_key": null,
       "default_next_step": "green-refactor",
       "next_step_when_scenarios_remain": "red",
-      "prompt": "worktree path, run_one, base_branch"
+      "prompt": "worktree path, run_one, base_branch (packed by loop.py run)"
     },
     "green-refactor": {
       "sheep": "sheep-green-refactor",
@@ -139,7 +139,7 @@
       "loop.py": {
         "route": "workflow-runtime/skills/shinobu/scripts/loop.py",
         "expected_stdout": { "required_fields": [] },
-        "notes": "next / mark-done. Input errors print {\"errors\": [...]} and exit 1 → put them to the human as a question, not sheep-fallback. Crash (traceback, empty or non-JSON stdout) → sheep-fallback.\n"
+        "notes": "next / mark-done / run. Input errors print {\"errors\": [...]} and exit 1 → put them to the human as a question, not sheep-fallback. Crash (traceback, empty or non-JSON stdout) → sheep-fallback.\n"
       }
     }
   }

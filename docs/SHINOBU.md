@@ -76,10 +76,10 @@ Start, status, and close retain the generic names `sheep-start`, `sheep-status`,
 JSON, not Markdown, because the loop is a script: "first scenario with `done: false`" is a one-line lookup, marking done is a boolean flip rather than a line edit, and red receives one object instead of a parsed Markdown block. The spec is already JSON; `scenarios.json` now matches it. Shinobu renders the scenarios in chat at the human gate, so the human never reads the JSON raw.
 
 - The **loop** (Shinobu, programmatically — not a sheep) picks the first `done: false` scenario and packs that object into red.
-- After green returns success, the **same loop** sets that scenario's `done` to `true`. Green never edits `scenarios.json`. The flip is `loop.py mark-done`.
+- After green returns success, the **same loop** sets that scenario's `done` to `true`. Green never edits `scenarios.json`. The flip is done by `loop.py` (`run`, or `mark-done` by hand).
 - **Exit:** no `done: false` left → `sheep-green-refactor`, then `sheep-red-refactor`.
 - Amend appends a new object with `done: false`. The loop will pick it up; earlier `done: true` entries stay done and are never rewritten.
-- **Runs where:** a plain in-repo script invoked synchronously in the live session — not a background daemon, not a graph framework (e.g. LangGraph).
+- **Runs where:** a plain in-repo script (`loop.py run`) that starts red and green through the host's CLI (`sheep_command`) — not a daemon, not a queue, not a graph framework (e.g. LangGraph). Shinobu makes one call and hears back when the loop ends or a sheep asks.
 
 `status.json` still holds `current_step` / `next_step` / artifact pointers / `open_questions`. It does not store which scenario is next — `scenarios.json` does.
 
@@ -97,7 +97,7 @@ The two refactor sheep run **one after the other**: `sheep-green-refactor` on th
 
 ## Order
 
-`sheep-status` runs after every sheep except `sheep-start` and `sheep-close`, and writes `status.json`. No step is exempt.
+`sheep-status` runs after every sheep except `sheep-start` and `sheep-close`, and writes `status.json`. Red and green get the same write from `loop.py run`, which calls the same `update-status.py`.
 
 1. `sheep-start`
 2. `sheep-spec` → `specs/`
