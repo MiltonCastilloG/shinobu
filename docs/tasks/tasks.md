@@ -68,7 +68,7 @@ Nothing below blocks Stage 2. **22–25 are mutually independent — any or all 
 | **17** | AWS deployment exploration | How TBD. Candidate: [Bedrock AgentCore MCP](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/mcp-getting-started.html). Document options; no playbook yet. |
 | | PLAN CLI + multi-project dogfood | [`PLAN.md`](../archive/plan-cli/PLAN.md) — schema, `workspace init` / clone / install / doctor |
 | | Caller-owned output shape | [`caller-owned-output-shape.md`](caller-owned-output-shape.md) — revisit once the Stage 2 sheep exist; archive-only bugs if they bite |
-| | Stage 3 — black sheep | Audit which sheep are ad-hoc-only, then `black-sheep-testing-scaffold` (runner + step-definition layout). [`SHINOBU_NEXT_STEPS.md`](../SHINOBU_NEXT_STEPS.md) |
+| | Stage 3 — black sheep | B1–B5 done ([`tasks-done.md`](tasks-done.md)). **B6** open: human dogfood of `black-sheep-test-setup` on `tetris-clone-frp` — checklist in [`2026-12-07-black-sheep-plan.md`](2026-12-07-black-sheep-plan.md) §4. |
 | | Quoting polish | Optional only — [`scenario-format.md`](../../workflow-runtime/skills/scenario-maker/scenario-format.md). Not a rewrite. |
 
 **Not doing:** shared runtime package, submodule, or subtree · any Nicki↔Shinobu sync or cherry-pick automation · product-suffixed sheep or artifact names · a `--pipeline` flag · Claude hook parity or a generated Claude permissions adapter · branch protection on `main` · `doctor` / version pin · evaluation harness or repository.

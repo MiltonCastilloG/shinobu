@@ -25,6 +25,21 @@ This repository forked from Nicki at `v0.3.0-nicki-baseline`. Jobs land here as 
 | | **Spec output path is caller-owned** | `routing.json` said `specs/<slug>.json`, `spec-maker` defaulted to `current-task/specs/<slug>.json`. Now routing names `current-task/specs/` and the skill carries no default — the caller packs the path, per the existing ownership rule. Found during S2, fixed alongside it. |
 | | **Single installer for both hosts** | `install.py` always sets up Cursor and Claude; `install-claude.py` deleted. Smoke, README, and `.gitignore` updated to the one-command path. |
 
+
+---
+
+## Shinobu — Stage 3: black sheep
+
+Design: [`2026-12-06-black-sheep-design.md`](../future-tasks/2026-12-06-black-sheep-design.md). Plan: [`2026-12-07-black-sheep-plan.md`](2026-12-07-black-sheep-plan.md).
+
+| # | Job | Notes |
+|---|-----|-------|
+| **B1** | Teardown in the owning repo | `teardown-worktree.sh` ran `worktree list` / `prune` / `branch -D` in the workspace repo, so closing a managed project's task left its branch and a stale registration in `projects/<project>`; it also crashed when the worktree folder was already gone. Now takes an optional `git_root` (close-scope passes the project path), else the worktree's own repo, else the workspace; paths resolve without existing; branch-in-use is an exact match. Smoke `teardown_project_repo` reproduced both bugs before the fix. |
+| **B2** | `black-sheep-install-project` | `add-project.py`: refuse on collision → clone → default branch from `origin/HEAD` → lockfile → `post_create`, install once → append entry as text, re-parse, restore on mismatch. Any failure removes the clone. Dropped the design's code-workspace regen: that file lists only worktrees, so install never changes it. |
+| **B3** | `black-sheep-cancel-worktree` | `cancel-task.py`: resolve → remote delete → teardown (B1) → unregister → regen; registry entry removed last so a re-run resumes. Guards beyond the design: worktree must be under `worktrees/`, branch must not be the default branch. Folder with no task → `question`, nothing deleted. |
+| **B4** | `black-sheep-test-setup` | Skill describes the JUNG-style harness in its own terms, with the Standalone rule and a two-case throwaway proof. `write-test-block.py fill` resolves `run_one` with `loop.py`'s own function (imported, not copied); `write` inserts the block as text with a re-parse check. |
+| **B5** | Wiring and docs | Three permission keys (cancel and install: read + shell only), five smokes in `test.py`, `black_sheep` structure smoke (skills exist, permissions, nothing in `routing.json` / `shinobu.md`), rule section + regenerated `.mdc`, docs. |
+
 ---
 
 # Nicki baseline — inherited at the fork

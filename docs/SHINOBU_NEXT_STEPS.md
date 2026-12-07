@@ -34,8 +34,8 @@ The evaluation needs independent implementations. A history-preserving fork copi
 | Cursor | `scenarios.json`. The **loop** packs the first `done: false` scenario into red; after green succeeds, the **same loop** sets `done: true` programmatically. Not green. The flip is `loop.py mark-done`. Exit: none left. JSON so the loop script reads and flips without parsing Markdown. |
 | Loop implementation | Plain in-repo script, invoked synchronously in the live session — not a background daemon, not a graph framework. |
 | Test file | `test.test_file` in the registry, `{slug}` filled by `loop.py`. Red appends cases to it. No extra pointer. |
-| Test runner | `black-sheep-testing-scaffold` in Stage 3. Until then, projects that already have a runner. |
-| Black sheep membership | Audit output. Not named in advance. |
+| Test runner | `black-sheep-test-setup` sets up a project's harness and writes its `test:` block. |
+| Black sheep | `black-sheep-install-project`, `black-sheep-test-setup`, `black-sheep-cancel-worktree`. Parent-only; never a routing step. See [`SHINOBU.md`](SHINOBU.md#black-sheep). |
 | Loop | red → green per unchecked scenario, then `sheep-green-refactor` → `sheep-red-refactor`, then review. |
 | Review | Final verification, explicitly two jobs: full-suite **regression** check, and **scenario compliance** — every `done: true` scenario in `scenarios.json` actually satisfied. |
 | Git tail | Inherited at fork, then independently maintained. |
@@ -66,14 +66,13 @@ Dogfood on a project that already has a runner.
 
 ## Stage 3 — black sheep
 
-1. **Audit** — which sheep are ad-hoc-only. Then name them `black-sheep-*`.
-2. **`black-sheep-testing-scaffold`** — runner + step-definition layout. Optional workspace-config fields when the schema work happens.
+Three black sheep, named by the owner (replacing the planned audit): install-project, test-setup, cancel-worktree. Design: [`2026-12-06-black-sheep-design.md`](future-tasks/2026-12-06-black-sheep-design.md). Jobs B1–B6: [`2026-12-07-black-sheep-plan.md`](tasks/2026-12-07-black-sheep-plan.md).
 
 ---
 
 ## Still open
 
-Nothing. Refactor scope was settled at the S3b audit (Final refactors row above). Black sheep membership is Stage 3's audit, not an open product question.
+Nothing. Refactor scope was settled at the S3b audit (Final refactors row above). Black sheep membership was settled by the owner in Stage 3.
 
 ---
 

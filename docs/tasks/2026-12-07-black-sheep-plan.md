@@ -16,6 +16,8 @@ These are already applied to the design doc.
 | A2 | Cancel is `cancel-task.py`, not `.sh`. | It has to read the registry YAML (the project path and remote). Python with PyYAML matches `add-project.py` and the other registry scripts. |
 | A3 | Cancel order: resolve → remote delete → teardown → unregister → regen. | The registry entry is the only way to find the task again. Removing it last means a re-run after any failed step can still resolve the task and finish. |
 | A4 | Test-setup writes the `test:` block through `test-setup/scripts/write-test-block.py`. | The design says registry writes go through scripts. The model still makes all the harness decisions; the script only inserts and validates the block. |
+| A5 | Install does not regenerate `shinobu.code-workspace`. *(Found during B2.)* | That file lists only `worktrees/`, so an install never changes it. |
+| A6 | `write-test-block.py fill` resolves `run_one` by importing `loop.py`'s function. *(Found during B4.)* | The proof then fills commands with the loop's own code, not a copy that could drift. |
 
 ---
 
@@ -93,8 +95,7 @@ python3 -c "from pathlib import Path; from tests.smoke import <module>; <module>
 - `git clone`, then the default branch from `symbolic-ref refs/remotes/origin/HEAD` (fallback: the clone's current branch).
 - Lockfile → `post_create`: `pnpm-lock.yaml` → `pnpm install`, `package-lock.json` → `npm install`, `yarn.lock` → `yarn install`, none → `[]`. Run the install in the clone. If the clone or the install fails, remove the clone, exit non-zero, and register nothing.
 - Append the entry as text at the end of the file, indented under `projects:`, with the fields in design §install step 4. Re-parse with PyYAML and check the entry. On a mismatch, restore the original bytes and exit non-zero.
-- Regen: run `<workspace_root>/scripts/generate-code-workspace.sh` if it exists. Otherwise report `skip`.
-- Print exactly one JSON line: `{status, name, path, default_branch, post_create, install, regen, errors}`.
+- Print exactly one JSON line: `{status, name, path, url, default_branch, post_create, install, errors}`.
 - `SKILL.md`:
   - inputs;
   - "run the script, never hand-edit the registry";
@@ -129,7 +130,7 @@ Depends on B1.
   1. Remote delete: `ls-remote --heads <remote> <branch>`; if found, `push <remote> --delete <branch>`.
   2. Teardown: `teardown-worktree.sh <ws> <wt> <project_git_root>`.
   3. Unregister: `unregister-global-status.sh <ws> <id>`.
-  4. Regen, as in B2.
+  4. Regen: run `<workspace_root>/scripts/generate-code-workspace.sh` if it exists, otherwise `skip`.
 
   Each step skips when its target is already gone. If a step fails, stop there and exit non-zero, so a re-run resumes.
 - Print one JSON line: `{status, task_id, worktree, branch, remote_branch, steps: {remote, teardown, unregister, regen}, errors}`. Each step is `done` / `skip` / `failed`.

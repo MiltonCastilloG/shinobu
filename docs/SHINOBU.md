@@ -129,8 +129,14 @@ One success: the test **fails right**. Pass on arrival, broken setup, or wrong f
 
 ---
 
-## Black sheep (later)
+## Black sheep
 
-`black-sheep-*` = ad-hoc only, never a pipeline step. Inverse of the product lifecycle sheep (orchestrator-only). Membership is the black-sheep audit's output, not decided here.
+Sheep work for the pipeline. **Black sheep** (`black-sheep-*`) work *for* it but are not *part* of it: they prepare or repair the ground the pipeline runs on. They are the inverse of the lifecycle sheep: those are Shinobu-only, black sheep are parent-only. Only the parent agent spawns one, when the user asks; Shinobu never does and no black sheep is a routing step. They keep the sheep contract (`open_questions`, `summary`, stop-and-ask) and never write `status.json`. Cancel and install need an explicit yes naming the side effect first.
 
-First build after the audit: `black-sheep-testing-scaffold` (a test runner and the `test` registry block). Until then, Shinobu only runs where a runner already exists.
+| Black sheep | Does | Canon |
+| ----------- | ---- | ----- |
+| `black-sheep-install-project` | Adds a project: clone into `projects/<name>`, install once, append its registry entry (no `test:` block). | [`install-project`](../workflow-runtime/skills/install-project/SKILL.md) |
+| `black-sheep-test-setup` | Gives a registered project a standalone test harness and writes its `test:` block. Project changes left uncommitted. | [`test-setup`](../workflow-runtime/skills/test-setup/SKILL.md) |
+| `black-sheep-cancel-worktree` | Destroys an ongoing task with no archive or record: remote and local branch, worktree, registry entry. | [`cancel-task`](../workflow-runtime/skills/cancel-task/SKILL.md) |
+
+A new project goes install → test-setup → `shinobu start`. Design: [`2026-12-06-black-sheep-design.md`](future-tasks/2026-12-06-black-sheep-design.md).

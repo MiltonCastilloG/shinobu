@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Remove task worktree, prune git registration, delete local feature branch.
-# Only sheep-close should call this (via close-scope §3).
+# Only sheep-close (via close-scope §3) and black-sheep-cancel-worktree (via
+# cancel-task) should call this.
 # Usage: teardown-worktree.sh <workspace_root> <worktree_path> [git_root]
 #
 # git_root is the repo that owns the worktree (projects/<project> for a managed

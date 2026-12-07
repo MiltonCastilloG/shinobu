@@ -20,7 +20,7 @@ Each black sheep has a thin agent and one skill, like every other sheep (approac
 
 | Agent | Skill | Script |
 |---|---|---|
-| `workflow-runtime/agents/black-sheep-test-setup.md` | `skills/test-setup/` | `test-setup/scripts/write-test-block.py` (registry write only; the harness work is judgment, and the proof step is its check) |
+| `workflow-runtime/agents/black-sheep-test-setup.md` | `skills/test-setup/` | `test-setup/scripts/write-test-block.py` (`fill` resolves `run_one` with `loop.py`'s own code for the proof; `write` inserts the registry block. The harness work is judgment, and the proof step is its check) |
 | `workflow-runtime/agents/black-sheep-cancel-worktree.md` | `skills/cancel-task/` | `cancel-task/scripts/cancel-task.py` |
 | `workflow-runtime/agents/black-sheep-install-project.md` | `skills/install-project/` | `install-project/scripts/add-project.py` |
 
@@ -95,7 +95,6 @@ Adds a project to Shinobu.
    - `post_create`;
    - the default `gitignore` list (`worktrees/`, `docs/archive/`);
    - **no** `test:` block.
-5. Regenerate `shinobu.code-workspace`.
 
 If the clone or the install fails, report it and leave nothing registered.
 
