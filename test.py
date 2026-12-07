@@ -22,6 +22,7 @@ from tests.smoke import (  # noqa: E402
     jump_mode,
     loop_cursor,
     loop_routing,
+    loop_runner,
     path_resolution,
     readiness_mapping,
     routing_next_step,
@@ -48,6 +49,7 @@ MODULES = [
     ("jump_mode", jump_mode),
     ("loop_cursor", loop_cursor),
     ("loop_routing", loop_routing),
+    ("loop_runner", loop_runner),
     ("rule_drift", rule_drift),
     ("path_resolution", path_resolution),
 ]

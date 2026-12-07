@@ -4,6 +4,7 @@
 Usage:
   loop.py next      --worktree W
   loop.py mark-done --worktree W --id X
+  loop.py run       --worktree W [--answers TEXT]
 
 Stdout JSON on success:
   next:      {"scenario", "test_file", "run_one", "run_all", "base_branch", "remaining"}
@@ -17,6 +18,18 @@ Registry test block (shinobu-workspace.yaml, per project):
   run_all:   runs the whole suite, used as written
   mark-done: {"written": true, "id": X, "remaining": N}
 
+run drives red → green → status for every pending case with no caller in
+between. It starts each sheep through the host CLI named by the top-level
+`sheep_command` in shinobu-workspace.yaml (any host: the prompt is the sheep's
+agent file plus its pack, sent on stdin, or in place of a `{prompt}` token).
+After each sheep it writes status in-process (update-status.py), flipping the
+case done first after a green with no open_questions. It must start at red or
+green. Progress lines go to stderr. Stdout, once:
+  {"done": true, "next_step": "green-refactor", "cases": [ids]}
+  {"open_questions": [...], "step": "red|green", "scenario": {...}, "cases": [ids]}
+  {"errors": [...], "step"?, "scenario"?}   (exit 1; the position is held)
+--answers is packed into the first sheep only: the step the last run stopped on.
+
 Input errors print {"errors": [...]} to stdout and exit 1. Never a traceback on
 a validation failure.
 """
@@ -27,11 +40,16 @@ import argparse
 import json
 import re
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
-from bootstrap_utils import load_status, resolve_worktree, workspace_root
+from bootstrap_utils import SCRIPT_DIR, load_status, resolve_worktree, workspace_root
+
+RUNTIME = SCRIPT_DIR.parent.parent.parent
+AGENTS_DIR = RUNTIME / "agents"
+UPDATE_STATUS = RUNTIME / "skills/current-task-update/scripts/update-status.py"
 
 
 class InputError(Exception):
@@ -231,6 +249,128 @@ def cmd_mark_done(worktree_arg: str, target_id: str) -> dict[str, Any]:
     return {"written": True, "id": target_id, "remaining": remaining}
 
 
+def _sheep_command() -> list[str]:
+    path = workspace_root() / "shinobu-workspace.yaml"
+    if not path.is_file():
+        raise InputError([f"shinobu-workspace.yaml missing: {path}"])
+    command = _load_registry_yaml(path).get("sheep_command")
+    if not isinstance(command, str) or not command.strip():
+        raise InputError([
+            "sheep_command missing in shinobu-workspace.yaml: the host CLI that runs one "
+            "sheep headless, e.g. \"claude -p --permission-mode bypassPermissions\" "
+            "or \"cursor-agent -p --force --trust\""
+        ])
+    return shlex.split(command)
+
+
+def _sheep_prompt(sheep: str, pack: dict[str, Any], answers: str | None) -> str:
+    body = (AGENTS_DIR / f"{sheep}.md").read_text(encoding="utf-8")
+    if body.startswith("---"):
+        body = body.split("---", 2)[2]
+    parts = [body.strip(), "## Your inputs\n\n```json\n" + json.dumps(pack, indent=2) + "\n```"]
+    if answers:
+        parts.append("## Answers from the human to your open questions\n\n" + answers)
+    parts.append("End your reply with your return JSON.")
+    return "\n\n".join(parts) + "\n"
+
+
+def _find_return(text: str) -> dict[str, Any] | None:
+    """Last top-level JSON object with open_questions; unwraps a host's {"result": "..."}."""
+    decoder = json.JSONDecoder()
+    found: dict[str, Any] | None = None
+    i = text.find("{")
+    while i != -1:
+        try:
+            obj, end = decoder.raw_decode(text, i)
+        except ValueError:
+            i = text.find("{", i + 1)
+            continue
+        if isinstance(obj, dict):
+            if isinstance(obj.get("open_questions"), list):
+                found = obj
+            elif isinstance(obj.get("result"), str):
+                found = _find_return(obj["result"]) or found
+        i = text.find("{", end)
+    return found
+
+
+def _run_sheep(command: list[str], sheep: str, pack: dict[str, Any], answers: str | None) -> dict[str, Any]:
+    prompt = _sheep_prompt(sheep, pack, answers)
+    argv = [prompt if arg == "{prompt}" else arg for arg in command]
+    try:
+        proc = subprocess.run(
+            argv,
+            input=None if "{prompt}" in command else prompt,
+            capture_output=True,
+            text=True,
+            cwd=workspace_root(),
+        )
+    except OSError as exc:
+        raise InputError([f"{sheep}: sheep_command failed to start: {exc}"]) from exc
+    found = _find_return(proc.stdout)
+    if proc.returncode != 0 or found is None:
+        tail = (proc.stdout + proc.stderr).strip()[-800:]
+        raise InputError([f"{sheep}: no return JSON (exit {proc.returncode}): {tail}"])
+    return found
+
+
+def _write_status(worktree: Path, step: str, open_questions: list[Any]) -> str:
+    summary = json.dumps({"completed_step": step, "open_questions": open_questions})
+    proc = subprocess.run(
+        [sys.executable, str(UPDATE_STATUS), "--worktree", str(worktree), "--step", step],
+        input=summary,
+        capture_output=True,
+        text=True,
+        cwd=workspace_root(),
+    )
+    try:
+        out = json.loads(proc.stdout.strip().splitlines()[-1])
+    except (IndexError, json.JSONDecodeError):
+        out = {}
+    if proc.returncode != 0 or out.get("written") is not True:
+        raise InputError(out.get("errors") or [f"status write failed: {proc.stdout}{proc.stderr}"])
+    return out["next_step"]
+
+
+def cmd_run(worktree_arg: str, answers: str | None) -> dict[str, Any]:
+    worktree, status, errors = _resolve_and_load_status(worktree_arg)
+    if status is None:
+        raise InputError(errors)
+    command = _sheep_command()
+    done: list[str] = []
+    step = (status.get("task") or {}).get("next_step")
+    if step not in ("red", "green"):
+        raise InputError([f"loop runs from red or green; position is {step!r}"])
+    while step in ("red", "green"):
+        cursor = cmd_next(str(worktree))
+        scenario = cursor["scenario"]
+        if scenario is None:
+            raise InputError([f"position is {step} but no case is pending"])
+        if step == "red":
+            pack = {"scenario": scenario, "worktree": str(worktree),
+                    "run_one": cursor["run_one"], "test_file": cursor["test_file"]}
+        else:
+            pack = {"worktree": str(worktree), "run_one": cursor["run_one"],
+                    "base_branch": cursor["base_branch"]}
+        print(f"loop: {step} {scenario['id']}", file=sys.stderr, flush=True)
+        try:
+            ret = _run_sheep(command, f"sheep-{step}", pack, answers)
+        except InputError as exc:
+            exc.context = {"step": step, "scenario": scenario}  # type: ignore[attr-defined]
+            raise
+        answers = None
+        open_questions = ret.get("open_questions") or []
+        if step == "green" and not open_questions:
+            cmd_mark_done(str(worktree), scenario["id"])
+            done.append(scenario["id"])
+        next_step = _write_status(worktree, step, open_questions)
+        if open_questions:
+            print(f"loop: {step} {scenario['id']} stopped with open_questions", file=sys.stderr)
+            return {"open_questions": open_questions, "step": step, "scenario": scenario, "cases": done}
+        step = next_step
+    return {"done": True, "next_step": step, "cases": done}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Shinobu scenario loop cursor.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -242,15 +382,21 @@ def main() -> int:
     mark_p.add_argument("--worktree", required=True)
     mark_p.add_argument("--id", required=True)
 
+    run_p = sub.add_parser("run")
+    run_p.add_argument("--worktree", required=True)
+    run_p.add_argument("--answers", help="the human's answers for the sheep the last run stopped on")
+
     args = parser.parse_args()
 
     try:
         if args.command == "next":
             result = cmd_next(args.worktree)
+        elif args.command == "run":
+            result = cmd_run(args.worktree, args.answers)
         else:
             result = cmd_mark_done(args.worktree, args.id)
     except InputError as exc:
-        print(json.dumps({"errors": exc.errors}))
+        print(json.dumps({"errors": exc.errors, **getattr(exc, "context", {})}))
         return 1
 
     print(json.dumps(result))

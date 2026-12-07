@@ -8,7 +8,7 @@ When this page and a source file disagree, the source file wins.
 
 ## What Shinobu does
 
-Shinobu orchestrates; she never edits. She runs two scripts (`bootstrap-context.py`, `loop.py`), sends one sheep at a time via Task, and forwards each return to `sheep-status`. The only file she changes is `scenarios.json`, through `loop.py mark-done`.
+Shinobu orchestrates; she never edits. She runs two scripts (`bootstrap-context.py`, `loop.py`), sends one sheep at a time via Task, and forwards each return to `sheep-status`. Red and green are the exception: `loop.py run` starts them and writes their status, so she makes one call for the whole loop. The only file she changes is `scenarios.json`, through `loop.py`.
 
 Source: [`agents/shinobu.md`](../workflow-runtime/agents/shinobu.md). Tool limits: [`agent-permissions.json`](../.cursor/hooks/agent-permissions.json), enforced in Cursor by `.cursor/hooks/enforce-agent-tools.sh`.
 
@@ -32,7 +32,7 @@ start → spec → scenarios → red → green ─┬─ (a scenario not done) �
       → acceptance → sync → archive → sync → integrate → close → done
 ```
 
-`sheep-status` runs after every sheep except `sheep-start` (its script already wrote the position) and `sheep-close` (it deletes the task folder).
+`sheep-status` runs after every sheep except `sheep-start` (its script already wrote the position), `sheep-close` (it deletes the task folder), and red and green (`loop.py run` writes their status with the same `update-status.py`).
 
 After review, Shinobu relays the verdict. If changes are needed and the human approves, she jumps to `scenarios` to append a scenario, or to `spec` when the spec is wrong.
 
@@ -47,17 +47,22 @@ Every other step spawns after a state card without waiting. Merge conflicts are 
 
 [`loop.py`](../workflow-runtime/skills/shinobu/scripts/loop.py) is the only source of `scenario`, `test_file`, `run_one`, `run_all` and `base_branch` (stdout shape: its docstring).
 
-- Before `red`, `green`, `green-refactor`, `red-refactor` and `review`: `loop.py next --worktree <absolute path>`, then pack what `routing.json` lists for that step.
-- After `green` with no `open_questions`: `loop.py mark-done --id <id>`, then `sheep-status --step green`. Routing picks `red` (a scenario remains) or `green-refactor`.
-- `next` returns `"scenario": null` at `red`: Shinobu tells the human and stops.
-- Crash between `mark-done` and the status write: recovered at `green` as `shinobu.md` describes (jump to `green-refactor`, or back to `red`).
+- At `red` or `green`: one call, `loop.py run --worktree <absolute path>`. For every pending case it starts `sheep-red`, then `sheep-green`, through the host CLI in `sheep_command`. After each one it writes status in-process; after a green with no `open_questions` it flips `done` first. Routing picks `red` (a case remains) or `green-refactor`, and the run ends there. Shinobu is not called in between.
+- A sheep with `open_questions` ends the run: the tree stays as the sheep left it and the position is held at that step. Shinobu asks the human, then runs `loop.py run --answers "…"`, which packs the answers into that sheep only.
+- A host CLI that fails or prints no return JSON ends the run with `{"errors": [...]}` and writes nothing for that sheep.
+- Before `green-refactor`, `red-refactor` and `review`: `loop.py next --worktree <absolute path>`, then pack what `routing.json` lists for that step.
+- Crash between the flip and the status write: `run` at `green` reports that no case is pending; Shinobu jumps to `green-refactor`.
+
+### `sheep_command`
+
+`loop.py run` needs no particular host. The top-level `sheep_command` in `shinobu-workspace.yaml` is any CLI that runs one prompt headless and prints the reply. The prompt is the sheep's agent file (`workflow-runtime/agents/sheep-*.md`, frontmatter stripped) plus its pack and any answers. It goes on stdin, or in place of a `{prompt}` argument. The return is the last JSON object with `open_questions` in stdout, unwrapped from a `{"result": "…"}` envelope when the host uses one (`--output-format json`). The sheep runs from the workspace root, so its skill paths resolve. It writes files and runs the test command with no one to approve, so the command must allow both: for example `claude -p --permission-mode bypassPermissions`, or `cursor-agent -p --force --trust`. Example: [`shinobu-workspace.example.yaml`](../shinobu-workspace.example.yaml).
 
 ## State
 
 | File | Writer | Schema |
 | ---- | ------ | ------ |
 | `global-status.json` (workspace root) | `sheep-start`, `sheep-close` | [`global-status-format.md`](../workflow-runtime/skills/current-task-update/global-status-format.md) |
-| `current-task/status.json` | `sheep-status` only | [`status-format.md`](../workflow-runtime/skills/current-task-update/status-format.md) |
+| `current-task/status.json` | `sheep-status`; `loop.py run` for red and green | [`status-format.md`](../workflow-runtime/skills/current-task-update/status-format.md) |
 | `current-task/scenarios.json` | `sheep-scenarios`; `done` flipped by `loop.py` | [`scenario-format.md`](../workflow-runtime/skills/scenario-maker/scenario-format.md) |
 | `current-task/specs/<slug>.json` | `sheep-spec` | [`spec-format.md`](../workflow-runtime/skills/spec-maker/spec-format.md) |
 

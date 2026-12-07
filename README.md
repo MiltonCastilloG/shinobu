@@ -10,7 +10,7 @@ Workflow for Cursor and Claude Code. Shinobu orchestrates the current-task pipel
 
 | Component | Location | Role |
 | --------- | -------- | ---- |
-| Orchestrator | `workflow-runtime/agents/shinobu.md` + `workflow-runtime/skills/shinobu/routing.json` | Conductor; never edits source — writes only via sheep and `loop.py mark-done`; routes from disk; sends sheep via Task in isolated context |
+| Orchestrator | `workflow-runtime/agents/shinobu.md` + `workflow-runtime/skills/shinobu/routing.json` | Conductor; never edits source — writes only via sheep and `loop.py`; routes from disk; sends sheep via Task in isolated context |
 | Sheep | `workflow-runtime/agents/sheep-*.md` | Workflow binding — load disk inputs, invoke skills (Shinobu on the pipeline; direct spawn for ad-hoc) |
 | Skills | `workflow-runtime/skills/<name>/` | Pure functionality — how to perform one job; artifact schemas |
 | Skill index | `workflow-runtime/skills/README.md` | Skills vs agents rules and exceptions |
@@ -58,7 +58,7 @@ shinobu start my-task
 shinobu continue
 ```
 
-The parent agent Task-spawns the `shinobu` subagent (see `.cursor/rules/shinobu-default.mdc`, generated from `workflow-runtime/rules/shinobu-default.md`). Shinobu sends sheep (`sheep-start`, `sheep-spec`, `sheep-scenarios`, `sheep-red`, `sheep-green`, `sheep-green-refactor`, `sheep-red-refactor`, `sheep-review`, …) and, after every sheep except start and close, `sheep-status` to update `current-task/status.json`.
+The parent agent Task-spawns the `shinobu` subagent (see `.cursor/rules/shinobu-default.mdc`, generated from `workflow-runtime/rules/shinobu-default.md`). Shinobu sends sheep (`sheep-start`, `sheep-spec`, `sheep-scenarios`, `sheep-red`, `sheep-green`, `sheep-green-refactor`, `sheep-red-refactor`, `sheep-review`, …) and, after every sheep except start and close, `sheep-status` to update `current-task/status.json`. Red and green are started by `loop.py run` through the host CLI in `sheep_command`, which writes their status itself.
 
 She asks for exactly two yeses: at the scenarios gate ("build these?") and before `sync`. Every other step runs after a state card. Merge conflicts come back as questions.
 

@@ -25,27 +25,25 @@ flowchart TD
 
 `sync` runs twice: routing sends `sync` to `archive`, and to `integrate` once the archive exists (`next_step_when_archived`).
 
-## 2. One loop iteration
+## 2. The loop
 
 ```mermaid
 sequenceDiagram
     participant S as Shinobu
-    participant L as loop.py
+    participant L as loop.py run
     participant R as sheep-red
     participant G as sheep-green
-    participant St as sheep-status
 
-    S->>L: next --worktree W
-    L-->>S: scenario, test_file, run_one, base_branch
-    S->>R: scenario, worktree, run_one, feature path
-    R-->>S: return JSON
-    S->>St: --step red
-    S->>L: next --worktree W
-    S->>G: worktree, run_one, base_branch
-    G-->>S: return JSON (no open_questions)
-    S->>L: mark-done --id <scenario.id>
-    S->>St: --step green
-    St-->>S: next_step = red or green-refactor
+    S->>L: run --worktree W
+    loop every pending case
+        L->>R: scenario, worktree, run_one, test file (sheep_command)
+        R-->>L: return JSON
+        L->>L: status --step red
+        L->>G: worktree, run_one, base_branch (sheep_command)
+        G-->>L: return JSON (no open_questions)
+        L->>L: flip done, status --step green
+    end
+    L-->>S: done, next_step = green-refactor
 ```
 
-If any sheep returns `open_questions`, Shinobu stops the iteration, asks the human, and re-spawns the same sheep. `mark-done` is skipped.
+If a sheep returns `open_questions`, the run ends there with the position held and hands them to Shinobu. She asks the human and runs `loop.py run --answers …`, which re-packs that same sheep. No flip happens for a green that asked.

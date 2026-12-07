@@ -3,6 +3,13 @@
 
 version: 1
 
+# The host CLI that loop.py run uses to start the red and green sheep headless,
+# one at a time. Any host works: the prompt (sheep agent file + its pack) goes on
+# stdin, or in place of a {prompt} argument. The sheep writes files and runs the
+# test command with no one to approve, so the command must allow both.
+# sheep_command: "claude -p --permission-mode bypassPermissions"
+# sheep_command: "cursor-agent -p --force --trust"
+
 # Path to this workspace (optional; defaults to directory containing this file)
 # workspace_path: ~/ShinobuWorkspace
 
