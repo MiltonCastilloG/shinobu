@@ -29,7 +29,12 @@ case done first after a green with no open_questions. It must start at red or
 green. Progress lines go to stderr. Stdout, once:
   {"done": true, "next_step": "green-refactor", "cases": [ids]}
   {"open_questions": [...], "step": "red|green", "scenario": {...}, "cases": [ids]}
-  {"errors": [...], "step"?, "scenario"?}   (exit 1; the position is held)
+  {"errors": [...], "step"?, "scenario"?, "flipped"?}   (exit 1; the position is held)
+"flipped" names a case marked done whose status write did not land; the next
+run at green sees the pending case has no red yet and finishes that write.
+Each sheep runs in its own process group: SIGTERM / SIGINT / SIGHUP stops it and
+ends the run with {"errors": ["interrupted by …"]}. A signal during the flip and
+its status write waits until both have landed.
 --answers is packed into the first sheep only: the step the last run stopped on.
 
 Input errors print {"errors": [...]} to stdout and exit 1. Never a traceback on
@@ -41,7 +46,9 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import os
 import shlex
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -75,6 +82,10 @@ class InputError(Exception):
     def __init__(self, errors: list[str]) -> None:
         super().__init__("; ".join(errors))
         self.errors = errors
+
+
+class Interrupted(InputError):
+    """The run got SIGTERM / SIGINT / SIGHUP; the running sheep has been stopped."""
 
 
 def _load_registry_yaml(path: Path) -> dict[str, Any]:
@@ -363,25 +374,93 @@ def _find_return(text: str) -> dict[str, Any] | None:
     return found
 
 
+_STOP_SIGNALS = tuple(getattr(signal, name) for name in ("SIGTERM", "SIGINT", "SIGHUP") if hasattr(signal, name))
+_critical = False
+_pending_signal: int | None = None
+
+
+def _interrupted(signum: int) -> Interrupted:
+    return Interrupted([f"interrupted by {signal.Signals(signum).name}; the running sheep was stopped"])
+
+
+def _on_stop_signal(signum: int, _frame: object) -> None:
+    global _pending_signal
+    if _critical:  # flip + status write in progress: finish them, then stop
+        _pending_signal = signum
+        return
+    raise _interrupted(signum)
+
+
+class _Critical:
+    """Defers stop signals so the done flip and its status write land together."""
+
+    def __enter__(self) -> None:
+        global _critical
+        _critical = True
+
+    def __exit__(self, *exc: object) -> None:
+        global _critical, _pending_signal
+        _critical = False
+        if _pending_signal is not None and exc[0] is None:
+            signum, _pending_signal = _pending_signal, None
+            raise _interrupted(signum)
+
+
+def _stop_group(proc: subprocess.Popen[str]) -> None:
+    """Stop the sheep and anything it started (its own session), TERM then KILL."""
+    if proc.poll() is not None:
+        return
+    for sig, wait in ((signal.SIGTERM, 5), (getattr(signal, "SIGKILL", signal.SIGTERM), 5)):
+        try:
+            if hasattr(os, "killpg"):
+                os.killpg(proc.pid, sig)
+            else:
+                proc.kill()
+        except (ProcessLookupError, PermissionError):
+            return
+        try:
+            proc.wait(timeout=wait)
+            return
+        except subprocess.TimeoutExpired:
+            continue
+
+
 def _run_sheep(command: list[str], sheep: str, pack: dict[str, Any], answers: str | None) -> dict[str, Any]:
     prompt = _sheep_prompt(sheep, pack, answers)
+    prompt_in_argv = "{prompt}" in command
     argv = [prompt if arg == "{prompt}" else arg for arg in command]
     try:
-        proc = subprocess.run(
+        proc = subprocess.Popen(
             argv,
             # {prompt} mode: the prompt is an argument, so give the CLI no stdin to wait on.
-            **({"stdin": subprocess.DEVNULL} if "{prompt}" in command else {"input": prompt}),
-            capture_output=True,
+            stdin=subprocess.DEVNULL if prompt_in_argv else subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             cwd=workspace_root(),
+            start_new_session=True,  # killing loop.py must not orphan the sheep: see _stop_group
         )
     except OSError as exc:
         raise InputError([f"{sheep}: host CLI failed to start: {exc}"]) from exc
-    found = _find_return(proc.stdout)
+    try:
+        stdout, stderr = proc.communicate(None if prompt_in_argv else prompt)
+    except BaseException:
+        _stop_group(proc)
+        raise
+    found = _find_return(stdout)
     if proc.returncode != 0 or found is None:
-        tail = (proc.stdout + proc.stderr).strip()[-800:]
+        tail = (stdout + stderr).strip()[-800:]
         raise InputError([f"{sheep}: no return JSON (exit {proc.returncode}): {tail}"])
     return found
+
+
+def _case_in_test_file(worktree: Path, test_file: str, case_id: str) -> bool:
+    """True when red already added this case: its id appears as a quoted string in the test file."""
+    try:
+        text = (worktree / test_file).read_text(encoding="utf-8")
+    except OSError:
+        return False
+    return re.search(r"""(["'`])""" + re.escape(case_id) + r"\1", text) is not None
 
 
 def _write_status(worktree: Path, step: str, open_questions: list[Any]) -> str:
@@ -412,29 +491,48 @@ def cmd_run(worktree_arg: str, host_arg: str | None, answers: str | None) -> dic
     step = (status.get("task") or {}).get("next_step")
     if step not in ("red", "green"):
         raise InputError([f"loop runs from red or green; position is {step!r}"])
+    for sig in _STOP_SIGNALS:
+        signal.signal(sig, _on_stop_signal)
+
+    if step == "green":
+        # A green flips its case done, then writes status. If the run died in between, the
+        # position still says green but the pending case is the next one, which has no red
+        # yet (or none is pending). Finish that status write instead of greening an
+        # un-reddened case; routing then says red or green-refactor.
+        cursor = cmd_next(str(worktree))
+        pending = cursor["scenario"]
+        if pending is None or not _case_in_test_file(worktree, cursor["test_file"], pending["id"]):
+            print("loop: finishing the status write of the last green", file=sys.stderr, flush=True)
+            with _Critical():
+                step = _write_status(worktree, "green", [])
+
     while step in ("red", "green"):
         cursor = cmd_next(str(worktree))
         scenario = cursor["scenario"]
-        if scenario is None:
-            raise InputError([f"position is {step} but no case is pending"])
-        if step == "red":
-            pack = {"scenario": scenario, "worktree": str(worktree),
-                    "run_one": cursor["run_one"], "test_file": cursor["test_file"]}
-        else:
-            pack = {"worktree": str(worktree), "run_one": cursor["run_one"],
-                    "base_branch": cursor["base_branch"]}
-        print(f"loop: {step} {scenario['id']}", file=sys.stderr, flush=True)
+        context: dict[str, Any] = {"step": step, "scenario": scenario}
         try:
+            if scenario is None:
+                raise InputError([f"position is {step} but no case is pending"])
+            if step == "red":
+                pack = {"scenario": scenario, "worktree": str(worktree),
+                        "run_one": cursor["run_one"], "test_file": cursor["test_file"]}
+            else:
+                pack = {"worktree": str(worktree), "run_one": cursor["run_one"],
+                        "base_branch": cursor["base_branch"]}
+            print(f"loop: {step} {scenario['id']}", file=sys.stderr, flush=True)
             ret = _run_sheep(command, f"sheep-{step}", pack, answers)
+            answers = None
+            open_questions = ret.get("open_questions") or []
+            with _Critical():
+                if step == "green" and not open_questions:
+                    cmd_mark_done(str(worktree), scenario["id"])
+                    context["flipped"] = scenario["id"]
+                    done.append(scenario["id"])
+                next_step = _write_status(worktree, step, open_questions)
+                context.pop("flipped", None)
         except InputError as exc:
-            exc.context = {"step": step, "scenario": scenario}  # type: ignore[attr-defined]
+            exc.context = context  # type: ignore[attr-defined]
             raise
-        answers = None
-        open_questions = ret.get("open_questions") or []
-        if step == "green" and not open_questions:
-            cmd_mark_done(str(worktree), scenario["id"])
-            done.append(scenario["id"])
-        next_step = _write_status(worktree, step, open_questions)
         if open_questions:
             print(f"loop: {step} {scenario['id']} stopped with open_questions", file=sys.stderr)
             return {"open_questions": open_questions, "step": step, "scenario": scenario, "cases": done}
