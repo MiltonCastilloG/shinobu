@@ -57,3 +57,7 @@ Black sheep (`black-sheep-*`) work for the pipeline but are not part of it. **On
 - **`black-sheep-cancel-worktree`** — destroys an ongoing task with no archive and no record: remote branch, local branch, worktree, and `global-status.json` entry. Pack the task (`<project>:<n>` or `<project>/<slug>`). Get an explicit yes naming the task and saying its remote branch will be deleted before spawning.
 
 `open_questions` from a black sheep work as for any sheep: ask the user, then re-spawn the same black sheep with the answers.
+
+## Worktrees
+
+Every git worktree, for Shinobu itself or for a project, lives under `worktrees/` at the workspace root (gitignored) — never in a sibling folder such as `../shinobu-<name>`. Pipeline tasks get `worktrees/<project>-<slug>` from `sheep-start`; an ad-hoc worktree uses `git worktree add worktrees/<project>-<branch> <branch>` (the project is `shinobu` for work on Shinobu itself). Once its branch is merged, remove it with `git worktree remove`.
