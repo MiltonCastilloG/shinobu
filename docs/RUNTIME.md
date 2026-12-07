@@ -38,7 +38,7 @@ After review, Shinobu relays the verdict. If changes are needed and the human ap
 
 ## Two consents
 
-1. **Scenarios gate.** After `scenarios`, Shinobu renders each scenario's id, title and Given / When / Then and asks "build these?". This applies every time `scenarios` completes.
+1. **Scenarios gate.** After `scenarios`, Shinobu renders each scenario as its id followed by its sentence (`<id> — Given … When … Then …`) and asks "build these?". This applies every time `scenarios` completes.
 2. **Yes before `sync`** (the `acceptance` step).
 
 Every other step spawns after a state card without waiting. Merge conflicts are not a consent step: the git sheep returns them as `open_questions` ([`conflict-resolution`](../workflow-runtime/skills/conflict-resolution/SKILL.md)).

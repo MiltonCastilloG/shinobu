@@ -1,6 +1,6 @@
 ---
 name: red-implementation
-description: "Given one test case (id, given, when, then), a test-file path, and a run command for that case, add the case to the file's case array and prove it fails right."
+description: "Given one test case (id, scenario), a test-file path, and a run command for that case, add the case to the file's case array and prove it fails right."
 ---
 
 # Red Implementation
@@ -12,7 +12,7 @@ Given one scenario, add it as a case to the task's test file and prove it **fail
 | Input | Required | Notes |
 |-------|----------|-------|
 | Worktree path | Yes | Absolute or repo-relative. All work stays inside it |
-| Scenario | Yes | `id`, `title`, `given`, `when`, `then` — plain strings |
+| Scenario | Yes | `id` and `scenario` — plain strings; `scenario` is one `Given … When … Then …` sentence |
 | Test-file path | Yes | The task's test file. The caller owns it — never invent it |
 | Run command | Yes | Already resolved; runs this case alone, selected by its id. Never discover, guess, or build it |
 
@@ -20,7 +20,7 @@ When any input is missing, return the question in `open_questions` and stop.
 
 ## The test file
 
-One test file per task. It holds an array of cases and one loop over it — plain tests in the project's existing runner, with no step-expression syntax, no Gherkin runner and no `.feature` file. Each case carries the scenario's `id`, `given`, `when` and `then` **verbatim** as string values, plus the code that checks it. The loop names every test `<id>: Given <given>, when <when>, then <then>`, built as a plain string, at the top level (no enclosing `describe` or class), so the run command can select one case by `<id>: Given `.
+One test file per task. It holds an array of cases and one loop over it — plain tests in the project's existing runner, with no step-expression syntax, no Gherkin runner and no `.feature` file. Each case carries the scenario's `id` and `scenario` **verbatim** as string values, plus the code that checks it. The loop names every test `<id>: <scenario>`, built as a plain string, at the top level (no enclosing `describe` or class), so the run command can select one case by `<id>: Given `.
 
 Vitest example:
 
@@ -30,9 +30,8 @@ import { expect, it } from "vitest";
 const cases = [
   {
     id: "hero-cta",
-    given: "the home page is open",
-    when: "the hero renders",
-    then: "a primary CTA button is visible and it uses the existing button patterns",
+    scenario:
+      "Given the home page is open When the hero renders Then a Get started link is visible",
     run: async () => {
       const { renderHome } = await import("./support/render-home");
       const page = await renderHome();
@@ -42,13 +41,13 @@ const cases = [
 ];
 
 for (const c of cases) {
-  it(`${c.id}: Given ${c.given}, when ${c.when}, then ${c.then}`, c.run);
+  it(`${c.id}: ${c.scenario}`, c.run);
 }
 ```
 
 **Standalone.** The test file must run with only the project's own dependencies and code: its existing runner, its product code, and its test support. Never import, read, or reference `scenarios.json`, `current-task/`, anything under the Shinobu workspace, or any package the project does not already depend on. The project must keep working, tests included, if Shinobu is removed.
 
-Follow the project's language and runner; the shape stays the same: a `cases` array, one loop, names that start with `<id>: Given `. Build the name from the strings yourself; do not use the runner's name interpolation (Vitest's `it.each` `$id` quotes and escapes strings, so the name no longer matches them).
+Follow the project's language and runner; the shape stays the same: a `cases` array, one loop, names `<id>: <scenario>`, which start with `<id>: Given `. Build the name from the strings yourself; do not use the runner's name interpolation (Vitest's `it.each` `$id` quotes and escapes strings, so the name no longer matches them).
 
 ## File classes
 
@@ -77,15 +76,15 @@ Confirm the worktree exists and the project has a test runner that can run the t
 
 ### Step 2: Add the case
 
-Copy `id`, `given`, `when` and `then` into a new case object **unchanged**: no rewording, trimming, or reformatting. Escape them only as the language's string literals require; the string values must equal the scenario's.
+Copy `id` and `scenario` into a new case object **unchanged**: no rewording, trimming, or reformatting. Escape them only as the language's string literals require; the string values must equal the scenario's.
 
-- File exists and already holds a case with this `id`: if its four strings equal the scenario's, keep the case and go on to Step 3 for its check; if any differ, return the question.
+- File exists and already holds a case with this `id`: if its `scenario` string equals the scenario's, keep the case and go on to Step 3 for its check; if it differs, return the question.
 - File exists otherwise: append the case at the end of the `cases` array. Never edit, reorder, or remove an existing case.
 - File does not exist: create it with the `cases` array holding this case and the loop shown above, following the project's existing test conventions (imports, file naming, helpers).
 
 ### Step 3: Write the check
 
-Write the case's `run` body: arrange the `given`, perform the `when`, assert the `then`. Reuse the project's existing test support; add helpers to test support only when needed.
+Write the case's `run` body: arrange from the `Given` clauses, act on the `When` clauses, and assert every clause from `Then` onwards. Reuse the project's existing test support; add helpers to test support only when needed.
 
 Make missing implementation fail **at the assertion, not at import**. Reach the behavior without importing code that does not exist yet:
 
@@ -100,7 +99,7 @@ Run the command exactly once. Do not retry, re-run to confirm, or loosen the tes
 
 ### Step 5: Judge the failure
 
-**Fails right** is exactly this: the test named `<id>: …` ran and failed **on an assertion** that checks the `then`.
+**Fails right** is exactly this: the test named `<id>: …` ran and failed **on an assertion** that checks a clause from `Then` onwards.
 
 Judge **this** case only. It must appear in the run output, failing as above. A case that is not in the output did not run — runners can exit 0 when a name filter matches nothing — and that is a question.
 
@@ -125,6 +124,6 @@ Name which case happened and include the relevant output excerpt. Leave your wri
 - Write only the task's test file and test support
 - Never make a test depend on Shinobu: no import or read of `scenarios.json`, `current-task/`, or the Shinobu workspace, and no dependency the project lacks
 - Never edit implementation, generated, or shared files
-- Never edit, reorder, or remove an existing case's strings
+- Never edit, reorder, or remove an existing case, or change its `id` or `scenario` strings
 - Never stage, commit, stash, reset, or check out
 - When in doubt, return the question and stop — do not guess

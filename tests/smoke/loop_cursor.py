@@ -51,7 +51,7 @@ def run(root: Path) -> None:
         ws, wt = _copy_fixture(root, tmpdir, "walk")
         first_id, second_id = (e["id"] for e in _entries(wt))
         first_entry = _entries(wt)[0]
-        first_title = first_entry["title"]
+        first_sentence = first_entry["scenario"]
 
         # 1. next packs the first scenario.
         before = _scenarios_path(wt).read_bytes()
@@ -60,13 +60,13 @@ def run(root: Path) -> None:
         _ok(set(out) == NEXT_KEYS, "next output keys are exact", sorted(out))
         _ok(out["base_branch"] == "main", "next packs scope.base_branch", out)
         _ok(out["test_file"] == "tests/loop-fixture.test.py", "next fills {slug} in test_file", out)
-        want = {k: first_entry[k] for k in ("id", "title", "given", "when", "then")}
-        _ok(out["scenario"] == want, "next packs the first scenario's id, title, given, when and then", out)
+        want = {k: first_entry[k] for k in ("id", "scenario")}
+        _ok(out["scenario"] == want, "next packs the first scenario's id and scenario sentence", out)
         _ok(out["remaining"] == 2, "next remaining is 2", out)
         _ok(out["run_one"] == f"python3 run_tests.py {shlex.quote(out['test_file'])} --case "
             + shlex.quote(f"(^| ){first_id}: Given "),
             "run_one has the shell-quoted test file and the (^| )<id>: Given case pattern", out)
-        _ok(first_title not in out["run_one"], "run_one has no title", out)
+        _ok(first_sentence not in out["run_one"], "run_one has no scenario sentence", out)
         _ok(out["run_all"] == "python3 run_tests.py", "run_all is used as written", out)
 
         # 2. next is read-only.
@@ -145,5 +145,16 @@ def run(root: Path) -> None:
         proc, out = _loop(loop, ws, "next", "--worktree", str(wt))
         _ok(proc.returncode == 1, "next with non-kebab id exits 1", proc.stdout + proc.stderr)
         _ok(any("kebab" in e for e in out.get("errors", [])), "errors name kebab-case", out)
+
+        # 11. Input error: a scenarios.v2-shaped entry is refused, naming the v3 shape.
+        ws, wt = _copy_fixture(root, tmpdir, "v2-entry")
+        doc = json.loads(_scenarios_path(wt).read_text(encoding="utf-8"))
+        doc["scenarios"][0] = {"id": first_id, "title": "t", "given": "g", "when": "w", "then": "t", "done": False}
+        _scenarios_path(wt).write_text(json.dumps(doc), encoding="utf-8")
+        proc, out = _loop(loop, ws, "next", "--worktree", str(wt))
+        _ok(proc.returncode == 1, "next with a v2-shaped entry exits 1", proc.stdout + proc.stderr)
+        _ok(any("scenario" in e and "given" in e for e in out.get("errors", [])),
+            "errors name the removed fields and the scenario shape", out)
+        _ok("Traceback" not in proc.stderr, "no traceback on a v2-shaped entry", proc.stderr)
 
     print("smoke-loop-cursor: ok")

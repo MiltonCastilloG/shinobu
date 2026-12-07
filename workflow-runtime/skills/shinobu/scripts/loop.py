@@ -7,6 +7,7 @@ Usage:
 
 Stdout JSON on success:
   next:      {"scenario", "test_file", "run_one", "run_all", "base_branch", "remaining"}
+             scenario is {"id", "scenario"} — the sentence, verbatim (scenarios.v3)
 
 Registry test block (shinobu-workspace.yaml, per project):
   test_file: path template with {slug}, e.g. "tests/{slug}.test.ts"
@@ -72,7 +73,35 @@ def _load_scenarios_list(path: Path) -> tuple[list[dict[str, Any]], dict[str, An
         raw = []
     if not isinstance(raw, list) or not all(isinstance(entry, dict) for entry in raw):
         return [], None, f"scenarios file malformed ({path}): 'scenarios' must be a list of objects"
+    shape = _shape_errors(doc, raw)
+    if shape:
+        return [], None, "; ".join(shape)
     return raw, doc, None
+
+
+V3_SHAPE = 'scenarios.v3 entries are {id, scenario, done}: scenario is one "Given … When … Then …" sentence'
+REMOVED_FIELDS = ("title", "given", "when", "then")
+
+
+def _shape_errors(doc: dict[str, Any], scenarios: list[dict[str, Any]]) -> list[str]:
+    errors: list[str] = []
+    meta = doc.get("meta")
+    if isinstance(meta, dict) and meta.get("schema") == "scenarios.v2":
+        errors.append(f"meta.schema scenarios.v2 is no longer supported; {V3_SHAPE}")
+    for entry in scenarios:
+        label = f"scenario {entry.get('id')!r}"
+        old = [key for key in REMOVED_FIELDS if key in entry]
+        if old:
+            errors.append(f"{label} has removed field(s) {', '.join(old)}; {V3_SHAPE}")
+            continue
+        text = entry.get("scenario")
+        if not isinstance(text, str) or not text.strip():
+            errors.append(f"{label}: 'scenario' must be a non-empty string; {V3_SHAPE}")
+        elif "\n" in text or "\r" in text:
+            errors.append(f"{label}: 'scenario' must be one line")
+        elif not text.startswith("Given "):
+            errors.append(f"{label}: 'scenario' must start with \"Given \"")
+    return errors
 
 
 def _first_pending(scenarios: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -183,7 +212,7 @@ def cmd_next(worktree_arg: str) -> dict[str, Any]:
         case_id = scenario.get("id")
         if not isinstance(case_id, str) or not CASE_ID.match(case_id):
             raise InputError([f"scenario id {case_id!r} must be lowercase kebab-case"])
-        scenario_out = {key: scenario.get(key) for key in ("id", "title", "given", "when", "then")}
+        scenario_out = {key: scenario.get(key) for key in ("id", "scenario")}
         run_one = _resolve_run_one(test_cfg["run_one"], test_file, case_id)
 
     run_all = test_cfg["run_all"]

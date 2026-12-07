@@ -39,7 +39,7 @@ When the run command or the base branch is missing, return the question and stop
 
 Test files and test support are this skill's main material. Implementation never changes here: it was settled by the implementation-focused refactor that ran before, and the test side is its oracle — changing both in one pass lets a behavior change pass unnoticed. Generated files are rewritten by the tool that produced them, and shared files configure what runs for both sides, so a change to either is not a refactor.
 
-**Case strings are fixed.** Each case's `id`, `given`, `when` and `then` strings are the scenario itself, copied verbatim from `scenarios.json`. Later verification finds each case by them, and the run command selects a case by the test name `<id>: Given <given>, when <when>, then <then>`. Never edit, reorder, or remove a case, never change those four strings, and never change how the loop builds the test name or move the tests under an enclosing `describe` or class. Everything else in a test file — the case bodies, imports, helpers, the loop's body — is yours to restructure.
+**Case strings are fixed.** Each case's `id` and `scenario` strings are the scenario itself, copied verbatim from `scenarios.json`. Later verification finds each case by them, and the run command selects a case by the test name `<id>: <scenario>`. Never edit, reorder, or remove a case, never change those two strings, and never change how the loop builds the test name or move the tests under an enclosing `describe` or class. Everything else in a test file — the case bodies, imports, helpers, the loop's body — is yours to restructure.
 
 **Standalone.** Tests must run with only the project's own dependencies and code. Never introduce an import, read, or reference to `scenarios.json`, `current-task/`, or the Shinobu workspace.
 
@@ -86,7 +86,7 @@ Run the full-suite command exactly once. Pass means the same as in Step 1.
 ## Safety rules
 
 - Write only test files and test support
-- Never edit, reorder, or remove a case, or change its `id`, `given`, `when` or `then` strings
+- Never edit, reorder, or remove a case, or change its `id` or `scenario` strings
 - Never remove, weaken, or skip an assertion, case, or test
 - Never make a test depend on Shinobu (`scenarios.json`, `current-task/`, the Shinobu workspace)
 - Never edit implementation

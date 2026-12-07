@@ -1,6 +1,6 @@
 {
   "meta": {
-    "schema": "scenarios.v2"
+    "schema": "scenarios.v3"
   },
   "feature": {
     "title": "Loop fixture feature",
@@ -11,18 +11,12 @@
   "scenarios": [
     {
       "id": "first-scenario",
-      "title": "User's login (happens correctly)",
-      "given": "a user",
-      "when": "they log in",
-      "then": "it works",
+      "scenario": "Given a user When they log in (with the user's password) Then it works",
       "done": false
     },
     {
       "id": "second-scenario",
-      "title": "Second scenario runs",
-      "given": "setup",
-      "when": "it runs",
-      "then": "it passes",
+      "scenario": "Given setup When it runs Then it passes",
       "done": false
     }
   ]

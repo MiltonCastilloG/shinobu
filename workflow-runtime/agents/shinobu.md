@@ -33,7 +33,7 @@ Document steps (spec / scenarios / archive): sheep write bodies at Shinobu’s p
 Position = bootstrap `next_step`. Sheep name = bootstrap / `routing.json`. No spawn-gate script — chat consent is the only hard stop.
 
 1. `start` → `spec` → `scenarios`. After start, pack **spec** (free text / `task.original` + output + pause path). After spec, send `sheep-scenarios` with the spec path and the scenarios output path (`current-task/scenarios.json`). Scenarios are a transform of the spec, not an interview. If the return has `summary.spec_incomplete`, send `sheep-spec` again with the gaps — do not interview, and do not send `sheep-status` for that incomplete transform.
-2. **Scenarios gate.** After `scenarios`, render every scenario's id, title and Given / When / Then in chat (never raw JSON) and ask "build these?". This yes is the only consent before the loop. It applies every time `scenarios` completes, including after review sends work back to `scenarios`.
+2. **Scenarios gate.** After `scenarios`, render every scenario in chat as its id followed by its sentence (`<id> — Given … When … Then …`; never raw JSON) and ask "build these?". This yes is the only consent before the loop. It applies every time `scenarios` completes, including after review sends work back to `scenarios`.
 
    **Loop.** Before `red`, `green`, `green-refactor`, `red-refactor` and `review`, run `python3 workflow-runtime/skills/shinobu/scripts/loop.py next --worktree <absolute worktree path>` and pack what `routing.json` `steps.<step>.prompt` lists, taking `scenario`, `test_file`, `run_one`, `run_all` and `base_branch` from that output.
 
