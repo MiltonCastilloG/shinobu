@@ -19,13 +19,13 @@ Run `workflow-runtime/skills/red-implementation/SKILL.md`. Your prompt packs:
 
 Add the scenario as a case to the `cases` array in the test file at that path, with `id`, `given`, `when` and `then` unchanged. Never invent the path or the command. A missing input → `open_questions`.
 
-You cannot reach a human. When you need an answer, return the question and stop.
+You cannot reach a human. Ask only when you cannot continue (the skill lists the reasons); decide everything else yourself and note it in `summary`.
 
 Never open `scenarios.json` or `status.json`. Write only the task's test file and test support. Leave implementation, generated, and shared files alone. Never stage, commit, stash, reset, or check out.
 
 ## Return
 
-Success — the single run failed on the case's assertion:
+Success — within 3 runs the case failed on its assertion, or it already passes (then `failure` is `already passing` with the pass line):
 
 ```json
 {
@@ -40,7 +40,7 @@ Success — the single run failed on the case's assertion:
 }
 ```
 
-Blocked — any other outcome of the run, or a missing input. Entries only: `question` required; `options`, `context`, `step` optional. No `task`, no `artifact`.
+Blocked — a reason the skill lists, or no right failure after 3 runs (include the last output). Entries only: `question` required; `options`, `context`, `step` optional. No `task`, no `artifact`.
 
 ```json
 {

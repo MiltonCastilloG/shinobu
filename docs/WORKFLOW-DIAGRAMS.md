@@ -4,12 +4,12 @@ Pictures of [`routing.json`](../workflow-runtime/skills/shinobu/routing.json) an
 
 ## 1. Pipeline
 
-Each box is a step; `sheep-status` runs after every sheep except start and close. ✋ marks the two consents.
+Each box is a step; `sheep-status` runs after every sheep except start and close. ✋ marks the one consent.
 
 ```mermaid
 flowchart TD
     start --> spec --> scenarios
-    scenarios -->|✋ build these?| red
+    scenarios -->|shown, no ask| red
     red --> green
     green -->|a scenario not done| red
     green -->|none left| GR[green-refactor]

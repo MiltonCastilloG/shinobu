@@ -36,10 +36,9 @@ start → spec → scenarios → red → green ─┬─ (a scenario not done) �
 
 After review, Shinobu relays the verdict. If changes are needed and the human approves, she jumps to `scenarios` to append a scenario, or to `spec` when the spec is wrong.
 
-## Two consents
+## One consent
 
-1. **Scenarios gate.** After `scenarios`, Shinobu renders each scenario's id, title and Given / When / Then and asks "build these?". This applies every time `scenarios` completes.
-2. **Yes before `sync`** (the `acceptance` step).
+**Yes before `sync`** (the `acceptance` step). After `scenarios`, Shinobu renders each scenario's id, title and Given / When / Then and carries straight on into the loop, every time `scenarios` completes; the human can interrupt at any time.
 
 Every other step spawns after a state card without waiting. Merge conflicts are not a consent step: the git sheep returns them as `open_questions` ([`conflict-resolution`](../workflow-runtime/skills/conflict-resolution/SKILL.md)).
 

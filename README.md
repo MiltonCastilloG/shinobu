@@ -60,7 +60,7 @@ shinobu continue
 
 The parent agent Task-spawns the `shinobu` subagent (see `.cursor/rules/shinobu-default.mdc`, generated from `workflow-runtime/rules/shinobu-default.md`). Shinobu sends sheep (`sheep-start`, `sheep-spec`, `sheep-scenarios`, `sheep-red`, `sheep-green`, `sheep-green-refactor`, `sheep-red-refactor`, `sheep-review`, …) and, after every sheep except start and close, `sheep-status` to update `current-task/status.json`.
 
-She asks for exactly two yeses: at the scenarios gate ("build these?") and before `sync`. Every other step runs after a state card. Merge conflicts come back as questions.
+She asks for one yes: before `sync`. After `scenarios` she shows them and goes straight on; you can interrupt at any time. Every other step runs after a state card. Merge conflicts come back as questions.
 
 ---
 

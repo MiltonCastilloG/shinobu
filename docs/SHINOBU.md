@@ -87,9 +87,9 @@ JSON, not Markdown, because the loop is a script: "first scenario with `done: fa
 
 ## Loop runs uninterrupted
 
-After the yes before the first red, Shinobu runs red → green for every remaining scenario, then `sheep-green-refactor`, then `sheep-red-refactor`, then review, **without asking and without a timer**.
+After showing the scenarios, Shinobu runs red → green for every remaining scenario, then `sheep-green-refactor`, then `sheep-red-refactor`, then review, **without asking and without a timer**.
 
-Red and green each do **one write and one run of this scenario**, then return (`task: false`). `open_questions` still stops on a real error (red failed wrong, etc.). The user is not polled between them.
+Red and green each work on **this scenario only**, with up to 3 runs to fix their own work, then return (`task: false`). A case that already passes is a normal return, not a stop. `open_questions` stops only when a sheep cannot continue. The user is not polled between them.
 
 The two refactor sheep run **one after the other**: `sheep-green-refactor` on the post-loop diff, then `sheep-red-refactor` on the diff that leaves. Sequential on purpose — refactoring implementation and tests at the same time lets one mask the other's regression, and the order means tests are tidied last, against implementation that has already settled. Each is an ordinary step with its own `sheep-status` after it. Each still owns a file domain and leaves the other's files alone; the boundaries are stated in each refactor skill's Write domain section.
 
@@ -102,7 +102,7 @@ The two refactor sheep run **one after the other**: `sheep-green-refactor` on th
 1. `sheep-start`
 2. `sheep-spec` → `specs/`
 3. `sheep-scenarios` → `scenarios.json` scenario list
-4. **Scenarios gate** — approve the scenarios (asked again whenever `scenarios` re-runs), then the loop until every scenario is done:
+4. **Show the scenarios** (no consent; shown again whenever `scenarios` re-runs), then the loop until every scenario is done:
    1. `sheep-red` — packed first `done: false` scenario
    2. `sheep-green` — diff
    3. loop sets that scenario `done: true` (programmatic; not a sheep)
@@ -117,7 +117,7 @@ The two refactor sheep run **one after the other**: `sheep-green-refactor` on th
    4. `sheep-integrate`
    5. `sheep-close`
 
-Two consents only: the scenarios gate (each time `scenarios` completes) and the yes before `sync`. Other stops are questions, not consents: a review verdict that needs changes, merge conflicts, and any sheep's `open_questions`. Nothing in the loop or the refactor steps asks or commits.
+One consent only: the yes before `sync`. Other stops are questions, not consents: a review verdict that needs changes, merge conflicts, and any sheep's `open_questions`. Nothing in the loop or the refactor steps asks or commits.
 
 When something is wrong, jump to `scenarios` and **append** a new scenario. If the spec is wrong, jump to spec.
 

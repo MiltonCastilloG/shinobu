@@ -26,7 +26,7 @@ The evaluation needs independent implementations. A history-preserving fork copi
 | Scenario naming | One word at every level: step `scenarios`, `sheep-scenarios`, skill `scenario-maker`, file `current-task/scenarios.json`, key `artifacts.scenarios`. Each scenario is a plain given / when / then case. |
 | Cases | Spec → `scenarios.json`: an **ordered array** of scenario objects `{ id, title, given, when, then, done }`. A pipeline file, not test input: red copies each case into the task's test file (`cases` array + one loop, plain runner tests). No Gherkin runner. No product questions. |
 | Split | More than four **`Then`** clauses, or two-sentence / goal-shaped. |
-| Consent | At the scenarios gate before red (asked again whenever `scenarios` re-runs); once before `sync`. Red / green and the two final refactors run uninterrupted — no clock. |
+| Consent | Once, before `sync`. Scenarios are shown, not approved. Red / green and the two final refactors run uninterrupted — no clock. |
 | Red | Input = **one scenario case** packed by Shinobu. Success = fails right. Else error / hold. |
 | Green | Input = worktree, `run_one`, `base_branch`; its material is the diff against the merge-base. Does not edit the test or `scenarios.json`. |
 | Final refactors | **Serial, in this order:** `sheep-green-refactor` (implementation) on the post-loop diff, then `sheep-red-refactor` (tests) on the diff that leaves. Sequential so neither can mask the other's regression, and tests are tidied last against settled implementation. Each owns a file domain, settled at the S3b audit: implementation (plus unused-dependency removal) for green-refactor; test files (case strings fixed) and test support for red-refactor; generated and other shared files for neither. |
