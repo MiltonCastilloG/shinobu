@@ -3,6 +3,22 @@
     {
       "name": "Shared",
       "path": "."
+    },
+    {
+      "name": "castlemill-landing-coming-soon-home-link",
+      "path": "worktrees/castlemill-landing-coming-soon-home-link"
+    },
+    {
+      "name": "project-jung-analysis-queue",
+      "path": "worktrees/project-jung-analysis-queue"
+    },
+    {
+      "name": "project-jung-analysis-queue-new",
+      "path": "worktrees/project-jung-analysis-queue-new"
+    },
+    {
+      "name": "project-jung-patient-list-sort",
+      "path": "worktrees/project-jung-patient-list-sort"
     }
   ],
   "settings": {
