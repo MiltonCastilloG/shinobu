@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Post-clone bootstrap for the Shinobu repository (Cursor + Claude host adapters)."""
+"""Post-clone bootstrap for the Shinobu repository (Cursor, Claude, and Antigravity host adapters)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,9 @@ from install_common import (
     link_dir,
     render_claude_md,
     render_cursor_rule,
+    render_gemini_md,
     reset_copy_fallback,
+    write_antigravity_agents,
 )
 
 REGISTRY_PATH = REPO_ROOT / "shinobu-workspace.yaml"
@@ -27,6 +29,10 @@ CLAUDE_DIR = REPO_ROOT / ".claude"
 CLAUDE_AGENTS = CLAUDE_DIR / "agents"
 CLAUDE_SKILLS = CLAUDE_DIR / "skills"
 CLAUDE_MD = REPO_ROOT / "CLAUDE.md"
+ANTIGRAVITY_DIR = REPO_ROOT / ".agents"
+ANTIGRAVITY_AGENTS = ANTIGRAVITY_DIR / "agents"
+ANTIGRAVITY_SKILLS = ANTIGRAVITY_DIR / "skills"
+GEMINI_MD = REPO_ROOT / "GEMINI.md"
 
 REGISTRY_STUB = """version: 1
 
@@ -102,6 +108,18 @@ def write_claude_md() -> None:
     CLAUDE_MD.write_text(render_claude_md(), encoding="utf-8")
 
 
+def install_antigravity_runtime() -> tuple[int, str]:
+    """Generate .agents/agents/*.md with native tool grants and link .agents/skills."""
+    agent_count = write_antigravity_agents(RUNTIME_ROOT / "agents", ANTIGRAVITY_AGENTS)
+    skill_mode = link_dir(RUNTIME_ROOT / "skills", ANTIGRAVITY_SKILLS)
+    return agent_count, skill_mode
+
+
+def write_gemini_md() -> None:
+    """Generate GEMINI.md from the canonical rule via the Antigravity substitution table."""
+    GEMINI_MD.write_text(render_gemini_md(), encoding="utf-8")
+
+
 def _mode_label(agent_mode: str, skill_mode: str) -> str:
     return "copies" if agent_mode == "copy" or skill_mode == "copy" else "links"
 
@@ -109,16 +127,20 @@ def _mode_label(agent_mode: str, skill_mode: str) -> str:
 def print_success(
     cursor_modes: tuple[str, str],
     claude_modes: tuple[str, str],
+    antigravity_skill_mode: str,
 ) -> None:
     cursor_fallback = cursor_modes[0] == "copy" or cursor_modes[1] == "copy"
     claude_fallback = claude_modes[0] == "copy" or claude_modes[1] == "copy"
-    if cursor_fallback or claude_fallback:
+    antigravity_fallback = antigravity_skill_mode == "copy"
+    if cursor_fallback or claude_fallback or antigravity_fallback:
         hosts = []
         if cursor_fallback:
             hosts.append("Cursor")
         if claude_fallback:
             hosts.append("Claude")
-        which = " and ".join(hosts)
+        if antigravity_fallback:
+            hosts.append("Antigravity")
+        which = ", ".join(hosts)
         print(
             f"warning: directory symlinks unavailable for {which}; "
             "copied agents/skills — re-run install.py after runtime edits",
@@ -127,22 +149,25 @@ def print_success(
 
     cursor_kind = _mode_label(*cursor_modes)
     claude_kind = _mode_label(*claude_modes)
-    print(f"Cursor:  .cursor/agents, .cursor/skills -> workflow-runtime/ ({cursor_kind})")
-    print(f"         {CURSOR_RULE.relative_to(REPO_ROOT)} written (committed)")
-    print(f"Claude:  .claude/agents, .claude/skills -> workflow-runtime/ ({claude_kind})")
-    print("         CLAUDE.md written (gitignored)")
+    antigravity_skill_kind = "copies" if antigravity_fallback else "links"
+    print(f"Cursor:      .cursor/agents, .cursor/skills -> workflow-runtime/ ({cursor_kind})")
+    print(f"             {CURSOR_RULE.relative_to(REPO_ROOT)} written (committed)")
+    print(f"Claude:      .claude/agents, .claude/skills -> workflow-runtime/ ({claude_kind})")
+    print("             CLAUDE.md written (gitignored)")
+    print(f"Antigravity: .agents/skills -> workflow-runtime/ ({antigravity_skill_kind})")
+    print("             .agents/agents/*.md and GEMINI.md written (gitignored)")
     print("Edit runtime under workflow-runtime/. Re-run install.py after editing")
-    print("workflow-runtime/rules/*.md and commit the refreshed .mdc.")
+    print("workflow-runtime/rules/*.md or workflow-runtime/agents/*.md and commit the refreshed .mdc.")
     print()
     print("Next steps:")
-    print("  1. Open this repository in Cursor or Claude Code.")
+    print("  1. Open this repository in Cursor, Claude Code, or Antigravity.")
     print("  2. Invoke Shinobu to start or continue a task:")
     print("       shinobu start my-task")
     print("       shinobu continue")
     print()
     print(
-        "Note: Claude Code does not replicate Cursor hooks; "
-        "Shinobu pipeline work uses the installed agents and skills only."
+        "Note: Claude Code does not replicate Cursor hooks; Antigravity enforces "
+        "per-agent tool limits via generated .agents/agents/*.md frontmatter."
     )
 
 
@@ -156,9 +181,12 @@ def main() -> None:
     write_cursor_rule()
     _, claude_agent_mode, claude_skill_mode = install_claude_runtime()
     write_claude_md()
+    _, antigravity_skill_mode = install_antigravity_runtime()
+    write_gemini_md()
     print_success(
         (cursor_agent_mode, cursor_skill_mode),
         (claude_agent_mode, claude_skill_mode),
+        antigravity_skill_mode,
     )
 
 

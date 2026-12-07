@@ -5,10 +5,17 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from install_common import render_claude_md, render_cursor_rule
+from install_common import (
+    render_antigravity_agent,
+    render_claude_md,
+    render_cursor_rule,
+    render_gemini_md,
+)
 
 CURSOR_RULE = ".cursor/rules/shinobu-default.mdc"
 CLAUDE_MD = "CLAUDE.md"
+GEMINI_MD = "GEMINI.md"
+ANTIGRAVITY_AGENTS_DIR = ".agents/agents"
 
 
 def run(root: Path) -> None:
@@ -43,6 +50,50 @@ def run(root: Path) -> None:
             )
         else:
             print(f"ok: {CLAUDE_MD} matches render_claude_md()")
+
+    expected_gemini = render_gemini_md()
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_gemini = Path(tmp) / "GEMINI.md"
+        tmp_gemini.write_text(expected_gemini, encoding="utf-8")
+        installed_gemini = root / GEMINI_MD
+        if not installed_gemini.is_file():
+            failures.append(
+                f"fail: missing installed {GEMINI_MD} — run python3 install.py"
+            )
+        elif installed_gemini.read_bytes() != tmp_gemini.read_bytes():
+            failures.append(
+                f"fail: {GEMINI_MD} drifts from install_common.render_gemini_md()"
+            )
+        else:
+            print(f"ok: {GEMINI_MD} matches render_gemini_md()")
+
+    runtime_agents = sorted((root / "workflow-runtime" / "agents").glob("*.md"))
+    agents_ok = True
+    for src in runtime_agents:
+        dest = root / ANTIGRAVITY_AGENTS_DIR / src.name
+        expected_agent = render_antigravity_agent(src).encode("utf-8")
+        if not dest.is_file():
+            failures.append(
+                f"fail: missing installed {ANTIGRAVITY_AGENTS_DIR}/{src.name} — run python3 install.py"
+            )
+            agents_ok = False
+        elif dest.read_bytes() != expected_agent:
+            failures.append(
+                f"fail: {ANTIGRAVITY_AGENTS_DIR}/{src.name} drifts from render_antigravity_agent()"
+            )
+            agents_ok = False
+    if agents_ok:
+        print(f"ok: {ANTIGRAVITY_AGENTS_DIR}/*.md match render_antigravity_agent()")
+
+    for label, rendered, host_key in (
+        (CURSOR_RULE, expected_mdc, "cursor"),
+        (CLAUDE_MD, expected_claude, "claude"),
+        (GEMINI_MD, expected_gemini, "agy"),
+    ):
+        if f"`Host: {host_key}`" not in rendered:
+            failures.append(f"fail: {label} missing `Host: {host_key}` header")
+        else:
+            print(f"ok: {label} carries `Host: {host_key}`")
 
     if failures:
         raise AssertionError("\n".join(failures))

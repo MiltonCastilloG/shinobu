@@ -34,12 +34,12 @@ sequenceDiagram
     participant R as sheep-red
     participant G as sheep-green
 
-    S->>L: run --worktree W
+    S->>L: run --host H --worktree W
     loop every pending case
-        L->>R: scenario, worktree, run_one, test file (sheep_command)
+        L->>R: scenario, worktree, run_one, test file (host CLI)
         R-->>L: return JSON
         L->>L: status --step red
-        L->>G: worktree, run_one, base_branch (sheep_command)
+        L->>G: worktree, run_one, base_branch (host CLI)
         G-->>L: return JSON (no open_questions)
         L->>L: flip done, status --step green
     end

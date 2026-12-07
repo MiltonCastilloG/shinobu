@@ -4,7 +4,7 @@
 Usage:
   loop.py next      --worktree W
   loop.py mark-done --worktree W --id X
-  loop.py run       --worktree W [--answers TEXT]
+  loop.py run       --host {claude,cursor,agy} --worktree W [--answers TEXT]
 
 Stdout JSON on success:
   next:      {"scenario", "test_file", "run_one", "run_all", "base_branch", "remaining"}
@@ -20,9 +20,10 @@ Registry test block (shinobu-workspace.yaml, per project):
   mark-done: {"written": true, "id": X, "remaining": N}
 
 run drives red → green → status for every pending case with no caller in
-between. It starts each sheep through the host CLI named by the top-level
-`sheep_command` in shinobu-workspace.yaml (any host: the prompt is the sheep's
-agent file plus its pack, sent on stdin, or in place of a `{prompt}` token).
+between. It starts each sheep through the headless CLI for `--host` (`claude`,
+`cursor`, or `agy`), optionally overridden per key under `sheep_commands.<host>`
+in shinobu-workspace.yaml (the prompt is the sheep's agent file plus its pack,
+sent on stdin, or in place of a `{prompt}` token).
 After each sheep it writes status in-process (update-status.py), flipping the
 case done first after a green with no open_questions. It must start at red or
 green. Progress lines go to stderr. Stdout, once:
@@ -44,9 +45,24 @@ import shlex
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from types import MappingProxyType
+from typing import Any, Literal, Mapping, TypeGuard, get_args
 
 from bootstrap_utils import SCRIPT_DIR, load_status, resolve_worktree, workspace_root
+
+HostKey = Literal["claude", "cursor", "agy"]
+VALID_HOSTS: tuple[HostKey, ...] = get_args(HostKey)
+
+HOST_SHEEP_COMMANDS: Mapping[HostKey, str] = MappingProxyType({
+    "claude": "claude -p --permission-mode bypassPermissions",
+    "cursor": "cursor-agent -p --force --trust",
+    "agy": "agy --dangerously-skip-permissions -p {prompt}",
+})
+
+
+def is_host_key(value: object) -> TypeGuard[HostKey]:
+    """Runtime type guard narrowing an arbitrary value to HostKey ('claude' | 'cursor' | 'agy')."""
+    return isinstance(value, str) and value in HOST_SHEEP_COMMANDS
 
 RUNTIME = SCRIPT_DIR.parent.parent.parent
 AGENTS_DIR = RUNTIME / "agents"
@@ -278,17 +294,39 @@ def cmd_mark_done(worktree_arg: str, target_id: str) -> dict[str, Any]:
     return {"written": True, "id": target_id, "remaining": remaining}
 
 
-def _sheep_command() -> list[str]:
+def _parse_host(raw: str | None) -> HostKey:
+    allowed = ", ".join(VALID_HOSTS)
+    if raw is None or not raw.strip():
+        raise InputError([f"--host is required for loop.py run; must be one of: {allowed}"])
+    cleaned = raw.strip()
+    if not is_host_key(cleaned):
+        raise InputError([f"invalid --host {cleaned!r}; must be one of: {allowed}"])
+    return cleaned
+
+
+def _sheep_command(host: HostKey) -> list[str]:
+    command = HOST_SHEEP_COMMANDS[host]
     path = workspace_root() / "shinobu-workspace.yaml"
-    if not path.is_file():
-        raise InputError([f"shinobu-workspace.yaml missing: {path}"])
-    command = _load_registry_yaml(path).get("sheep_command")
-    if not isinstance(command, str) or not command.strip():
-        raise InputError([
-            "sheep_command missing in shinobu-workspace.yaml: the host CLI that runs one "
-            "sheep headless, e.g. \"claude -p --permission-mode bypassPermissions\" "
-            "or \"cursor-agent -p --force --trust\""
-        ])
+    if path.is_file():
+        registry = _load_registry_yaml(path)
+        overrides = registry.get("sheep_commands")
+        if overrides is not None:
+            if not isinstance(overrides, dict):
+                raise InputError(["shinobu-workspace.yaml 'sheep_commands' must be a mapping"])
+            allowed = ", ".join(VALID_HOSTS)
+            for key in overrides:
+                if not is_host_key(key):
+                    raise InputError([
+                        f"unknown host key {key!r} in shinobu-workspace.yaml sheep_commands; "
+                        f"must be one of: {allowed}"
+                    ])
+            if host in overrides:
+                override = overrides[host]
+                if not isinstance(override, str) or not override.strip():
+                    raise InputError([
+                        f"sheep_commands.{host} in shinobu-workspace.yaml must be a non-empty string"
+                    ])
+                command = override
     return shlex.split(command)
 
 
@@ -317,8 +355,10 @@ def _find_return(text: str) -> dict[str, Any] | None:
         if isinstance(obj, dict):
             if isinstance(obj.get("open_questions"), list):
                 found = obj
-            elif isinstance(obj.get("result"), str):
-                found = _find_return(obj["result"]) or found
+            else:
+                for key in ("result", "response"):
+                    if isinstance(obj.get(key), str):
+                        found = _find_return(obj[key]) or found
         i = text.find("{", end)
     return found
 
@@ -329,13 +369,14 @@ def _run_sheep(command: list[str], sheep: str, pack: dict[str, Any], answers: st
     try:
         proc = subprocess.run(
             argv,
-            input=None if "{prompt}" in command else prompt,
+            # {prompt} mode: the prompt is an argument, so give the CLI no stdin to wait on.
+            **({"stdin": subprocess.DEVNULL} if "{prompt}" in command else {"input": prompt}),
             capture_output=True,
             text=True,
             cwd=workspace_root(),
         )
     except OSError as exc:
-        raise InputError([f"{sheep}: sheep_command failed to start: {exc}"]) from exc
+        raise InputError([f"{sheep}: host CLI failed to start: {exc}"]) from exc
     found = _find_return(proc.stdout)
     if proc.returncode != 0 or found is None:
         tail = (proc.stdout + proc.stderr).strip()[-800:]
@@ -361,11 +402,12 @@ def _write_status(worktree: Path, step: str, open_questions: list[Any]) -> str:
     return out["next_step"]
 
 
-def cmd_run(worktree_arg: str, answers: str | None) -> dict[str, Any]:
+def cmd_run(worktree_arg: str, host_arg: str | None, answers: str | None) -> dict[str, Any]:
     worktree, status, errors = _resolve_and_load_status(worktree_arg)
     if status is None:
         raise InputError(errors)
-    command = _sheep_command()
+    host = _parse_host(host_arg)
+    command = _sheep_command(host)
     done: list[str] = []
     step = (status.get("task") or {}).get("next_step")
     if step not in ("red", "green"):
@@ -412,6 +454,7 @@ def main() -> int:
     mark_p.add_argument("--id", required=True)
 
     run_p = sub.add_parser("run")
+    run_p.add_argument("--host", default=None, help="invoking host key: claude, cursor, or agy")
     run_p.add_argument("--worktree", required=True)
     run_p.add_argument("--answers", help="the human's answers for the sheep the last run stopped on")
 
@@ -421,7 +464,7 @@ def main() -> int:
         if args.command == "next":
             result = cmd_next(args.worktree)
         elif args.command == "run":
-            result = cmd_run(args.worktree, args.answers)
+            result = cmd_run(args.worktree, args.host, args.answers)
         else:
             result = cmd_mark_done(args.worktree, args.id)
     except InputError as exc:

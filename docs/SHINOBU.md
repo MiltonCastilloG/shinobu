@@ -79,7 +79,7 @@ JSON, not Markdown, because the loop is a script: "first scenario with `done: fa
 - After green returns success, the **same loop** sets that scenario's `done` to `true`. Green never edits `scenarios.json`. The flip is done by `loop.py` (`run`, or `mark-done` by hand).
 - **Exit:** no `done: false` left → `sheep-green-refactor`, then `sheep-red-refactor`.
 - Amend appends a new object with `done: false`. The loop will pick it up; earlier `done: true` entries stay done and are never rewritten.
-- **Runs where:** a plain in-repo script (`loop.py run`) that starts red and green through the host's CLI (`sheep_command`) — not a daemon, not a queue, not a graph framework (e.g. LangGraph). Shinobu makes one call and hears back when the loop ends or a sheep asks.
+- **Runs where:** a plain in-repo script (`loop.py run`) that starts red and green through the invoking host's headless CLI (`--host claude|cursor|agy`) — not a daemon, not a queue, not a graph framework (e.g. LangGraph). Shinobu makes one call and hears back when the loop ends or a sheep asks.
 
 `status.json` still holds `current_step` / `next_step` / artifact pointers / `open_questions`. It does not store which scenario is next — `scenarios.json` does.
 

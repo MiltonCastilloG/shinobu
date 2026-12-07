@@ -46,15 +46,15 @@ Every other step spawns after a state card without waiting. Merge conflicts are 
 
 [`loop.py`](../workflow-runtime/skills/shinobu/scripts/loop.py) is the only source of `scenario`, `test_file`, `run_one`, `run_all` and `base_branch` (stdout shape: its docstring).
 
-- At `red` or `green`: one call, `loop.py run --worktree <absolute path>`. For every pending case it starts `sheep-red`, then `sheep-green`, through the host CLI in `sheep_command`. After each one it writes status in-process; after a green with no `open_questions` it flips `done` first. Routing picks `red` (a case remains) or `green-refactor`, and the run ends there. Shinobu is not called in between.
-- A sheep with `open_questions` ends the run: the tree stays as the sheep left it and the position is held at that step. Shinobu asks the human, then runs `loop.py run --answers "…"`, which packs the answers into that sheep only.
+- At `red` or `green`: one call, `loop.py run --host <claude|cursor|agy> --worktree <absolute path>`. For every pending case it starts `sheep-red`, then `sheep-green`, through the headless CLI for `--host`. After each one it writes status in-process; after a green with no `open_questions` it flips `done` first. Routing picks `red` (a case remains) or `green-refactor`, and the run ends there. Shinobu is not called in between.
+- A sheep with `open_questions` ends the run: the tree stays as the sheep left it and the position is held at that step. Shinobu asks the human, then runs `loop.py run --host <claude|cursor|agy> --answers "…"`, which packs the answers into that sheep only.
 - A host CLI that fails or prints no return JSON ends the run with `{"errors": [...]}` and writes nothing for that sheep.
 - Before `green-refactor`, `red-refactor` and `review`: `loop.py next --worktree <absolute path>`, then pack what `routing.json` lists for that step.
 - Crash between the flip and the status write: `run` at `green` reports that no case is pending; Shinobu jumps to `green-refactor`.
 
-### `sheep_command`
+### Host selection (`--host {claude,cursor,agy}`)
 
-`loop.py run` needs no particular host. The top-level `sheep_command` in `shinobu-workspace.yaml` is any CLI that runs one prompt headless and prints the reply. The prompt is the sheep's agent file (`workflow-runtime/agents/sheep-*.md`, frontmatter stripped) plus its pack and any answers. It goes on stdin, or in place of a `{prompt}` argument. The return is the last JSON object with `open_questions` in stdout, unwrapped from a `{"result": "…"}` envelope when the host uses one (`--output-format json`). The sheep runs from the workspace root, so its skill paths resolve. It writes files and runs the test command with no one to approve, so the command must allow both: for example `claude -p --permission-mode bypassPermissions`, or `cursor-agent -p --force --trust`. Example: [`shinobu-workspace.example.yaml`](../shinobu-workspace.example.yaml).
+`loop.py run` takes a type-checked `--host` key (`claude`, `cursor`, or `agy`), forwarded automatically by each host's generated invocation rule (`Host: cursor`, `Host: claude`, `Host: agy`). Built-in headless commands require no `shinobu-workspace.yaml` setup: `claude -p --permission-mode bypassPermissions`, `cursor-agent -p --force --trust`, and `agy --dangerously-skip-permissions -p {prompt}` (optional per-host overrides live under `sheep_commands.<host>` in [`shinobu-workspace.example.yaml`](../shinobu-workspace.example.yaml)). The prompt is the sheep's agent file (`workflow-runtime/agents/sheep-*.md`, frontmatter stripped) plus its pack and any answers, passed on stdin or in place of `{prompt}`. The return is the last JSON object with `open_questions` in stdout, unwrapped from a `{"result": "…"}` or `{"response": "…"}` envelope when the host uses one. The sheep runs from the workspace root, so its skill paths resolve.
 
 ## State
 
@@ -103,7 +103,7 @@ Each project in `shinobu-workspace.yaml` needs `test: {run_one, run_all, test_fi
 | `workflow-runtime/skills/shinobu/scripts/loop.py` | Scenario cursor and test commands |
 | `workflow-runtime/skills/current-task-update/scripts/update-status.py` | Only writer of `status.json` |
 | `workflow-runtime/skills/start-task/scripts/create-worktree.py` | Worktree + opening status |
-| `workflow-runtime/rules/shinobu-default.md` | Invocation + ad-hoc rule; `install.py` renders it to `.cursor/rules/` and `CLAUDE.md` |
+| `workflow-runtime/rules/shinobu-default.md` | Invocation + ad-hoc rule; `install.py` renders it to `.cursor/rules/`, `CLAUDE.md`, and `GEMINI.md` |
 | `workflow-runtime/skills/hook-contract/SKILL.md` | Registry/status resolution |
 | `.cursor/hooks/agent-permissions.json` | Per-agent tool limits (Cursor) |
 | `install.py` | Prerequisites, registry stub, host adapters |

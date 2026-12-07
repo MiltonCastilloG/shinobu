@@ -30,6 +30,9 @@ else:
     ret = {"task": False, "open_questions": [], "summary": {"command": pack["run_one"]}}
 
 text = f"Working on it.\nNoise {{not json}}\n```json\n{json.dumps(ret)}\n```\n"
-if os.environ.get("FAKE_SHEEP_ENVELOPE") == "1":
+envelope = os.environ.get("FAKE_SHEEP_ENVELOPE")
+if envelope == "1":
     text = json.dumps({"type": "result", "result": text, "usage": {"open_questions": "no"}})
+elif envelope == "response":
+    text = json.dumps({"status": "SUCCESS", "response": text, "usage": {"open_questions": "no"}})
 print(text)

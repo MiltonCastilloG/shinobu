@@ -2,7 +2,7 @@
 
 **Shinobu is a good dog.**
 
-Workflow for Cursor and Claude Code. Shinobu orchestrates the current-task pipeline (start → close) in project-local worktrees with JSON handoffs on disk. How it runs: [`docs/RUNTIME.md`](docs/RUNTIME.md).
+Workflow for Cursor, Claude Code, and Antigravity. Shinobu orchestrates the current-task pipeline (start → close) in project-local worktrees with JSON handoffs on disk. How it runs: [`docs/RUNTIME.md`](docs/RUNTIME.md).
 
 ---
 
@@ -43,11 +43,11 @@ cd shinobu
 python3 install.py
 ```
 
-This writes a minimal `shinobu-workspace.yaml` (shinobu-only registry), ensures `worktrees/` exists, verifies committed `.cursor/agents` and `.cursor/skills` symlinks into `workflow-runtime/`, and installs the Claude Code adapter (`.claude/` links + `CLAUDE.md`). Open the repo in Cursor or Claude Code. Claude Code does not replicate Cursor hooks; pipeline work uses the installed agents and skills only. For multi-project workspaces, managed clones live under `projects/<name>/` (see [`shinobu-workspace.example.yaml`](shinobu-workspace.example.yaml)). How to edit the runtime: [Editing the runtime](#editing-the-runtime).
+This writes a minimal `shinobu-workspace.yaml` (shinobu-only registry), ensures `worktrees/` exists, verifies committed `.cursor/agents` and `.cursor/skills` symlinks into `workflow-runtime/`, and installs the Claude Code (`.claude/` links + `CLAUDE.md`) and Antigravity (`.agents/skills` link, generated `.agents/agents/*.md`, + `GEMINI.md`) adapters. Open the repo in Cursor, Claude Code, or Antigravity. Claude Code does not replicate Cursor hooks; Antigravity enforces per-agent tool limits natively via generated `.agents/agents/*.md` frontmatter. For multi-project workspaces, managed clones live under `projects/<name>/` (see [`shinobu-workspace.example.yaml`](shinobu-workspace.example.yaml)). How to edit the runtime: [Editing the runtime](#editing-the-runtime).
 
 ### 2. Open the repo
 
-Open the cloned repository folder in Cursor or Claude Code.
+Open the cloned repository folder in Cursor, Claude Code, or Antigravity.
 
 ### 3. Run with Shinobu
 
@@ -58,7 +58,7 @@ shinobu start my-task
 shinobu continue
 ```
 
-The parent agent Task-spawns the `shinobu` subagent (see `.cursor/rules/shinobu-default.mdc`, generated from `workflow-runtime/rules/shinobu-default.md`). Shinobu sends sheep (`sheep-start`, `sheep-spec`, `sheep-scenarios`, `sheep-red`, `sheep-green`, `sheep-green-refactor`, `sheep-red-refactor`, `sheep-review`, …) and, after every sheep except start and close, `sheep-status` to update `current-task/status.json`. Red and green are started by `loop.py run` through the host CLI in `sheep_command`, which writes their status itself.
+The parent agent Task-spawns the `shinobu` subagent (see `.cursor/rules/shinobu-default.mdc`, generated from `workflow-runtime/rules/shinobu-default.md`). Shinobu sends sheep (`sheep-start`, `sheep-spec`, `sheep-scenarios`, `sheep-red`, `sheep-green`, `sheep-green-refactor`, `sheep-red-refactor`, `sheep-review`, …) and, after every sheep except start and close, `sheep-status` to update `current-task/status.json`. Red and green are started by `loop.py run --host <claude|cursor|agy>` through the invoking host's headless CLI, which writes their status itself.
 
 She asks for one yes: before `sync`. After `scenarios` she shows them and goes straight on; you can interrupt at any time. Every other step runs after a state card. Merge conflicts come back as questions.
 
@@ -66,7 +66,7 @@ She asks for one yes: before `sync`. After `scenarios` she shows them and goes s
 
 ## Editing the runtime
 
-One real copy; both hosts read it through shortcuts.
+One real copy; all hosts read it through shortcuts or generated adapters.
 
 ```text
 workflow-runtime/agents/   ← edit here
@@ -75,23 +75,26 @@ workflow-runtime/rules/    ← edit here
 
 .cursor/agents, .cursor/skills   → symlinks (committed)
 .claude/agents, .claude/skills   → symlinks (install.py)
+.agents/skills                   → symlink  (install.py)
+.agents/agents/*.md              → generated with Antigravity tool grants (install.py)
 ```
 
-Agent and skill edits are visible to Cursor and Claude the moment you save. No reinstall.
+Skill edits are visible to Cursor, Claude, and Antigravity the moment you save. Agent edits are visible immediately to Cursor and Claude; re-run `python3 install.py` to refresh `.agents/agents/*.md` for Antigravity.
 
-**One special case — the invocation rule.** Cursor and Claude need it as two
-different files, so they are generated, not linked:
+**Generated files — the invocation rule (and Antigravity agent frontmatter):**
 
 ```text
 workflow-runtime/rules/shinobu-default.md
-  → python3 install.py   writes .cursor/rules/shinobu-default.mdc (committed)
-                         and CLAUDE.md (gitignored)
+  → python3 install.py   writes .cursor/rules/shinobu-default.mdc (committed),
+                         CLAUDE.md (gitignored), and GEMINI.md (gitignored)
+workflow-runtime/agents/*.md
+  → python3 install.py   writes .agents/agents/*.md (gitignored)
 ```
 
-After editing the rule, run `python3 install.py` and commit the refreshed `.mdc`.
+After editing the rule (or an agent file, for Antigravity), run `python3 install.py` and commit the refreshed `.mdc`.
 If you forget, `python3 test.py` fails on `rule_drift`.
 
-**Never edit through `.cursor/` or `.claude/`.** Some editors save by
+**Never edit through `.cursor/`, `.claude/`, or `.agents/`.** Some editors save by
 write-temp-then-rename, which turns a symlink into a real folder. If a link
 breaks, re-run `python3 install.py`; it self-repairs. CI runs the installer
 and the smokes on every push.
@@ -178,8 +181,11 @@ shinobu/
 │   ├── rules/                 # committed shinobu-default.mdc (from canonical rule)
 │   ├── hooks/
 │   └── permissions.json
-└── .claude/                   # Claude host adapter (generated, gitignored)
-    ├── agents -> ../workflow-runtime/agents
+├── .claude/                   # Claude host adapter (generated, gitignored)
+│   ├── agents -> ../workflow-runtime/agents
+│   └── skills -> ../workflow-runtime/skills
+└── .agents/                   # Antigravity host adapter (generated, gitignored)
+    ├── agents/*.md            # generated from workflow-runtime/agents with tool grants
     └── skills -> ../workflow-runtime/skills
 ```
 

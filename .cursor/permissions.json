@@ -83,7 +83,7 @@
       "Allow npm and pnpm install, lint, and test in worktrees.",
       "Allow jq, mkdir -p, cp, and cat for workflow scripts, archive copy, and HEREDOC commits.",
       "Allow smoke tests via python3 test.py.",
-      "Allow Shinobu loop script: loop.py next / mark-done / run (--worktree, --answers). run starts the red and green sheep through the registry sheep_command.",
+      "Allow Shinobu loop script: loop.py next / mark-done / run (--host, --worktree, --answers). run starts the red and green sheep through the invoking host CLI (claude, cursor, or agy).",
       "Allow the managed project's registry test commands (test.run_one / test.run_all) inside task worktrees.",
       "Allow git merge-base and git ls-files --others --exclude-standard for sheep diffs."
     ],

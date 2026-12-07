@@ -8,7 +8,7 @@ User addresses Shinobu by name at the start of the message, e.g. `shinobu fetch`
 
 When matched, invoke a **fresh** Task (`subagent_type: shinobu`) — never `resume`. Pass the user's latest message as the prompt (strip an optional `shinobu` prefix).
 
-**Task selector — the one thing you may add.** If this chat has identified which project and task it concerns (the user named it now or earlier in this chat), prepend a single line `Task: <project>/<slug>` before the user's message. That selector is the *only* context you may forward. If no task has been identified in this chat, forward the message alone — Shinobu will ask which project/task before doing pipeline work; she does not auto-select `active_task`.
+**Host and task headers — the only context you may add.** Always prepend `Host: cursor` on its own line before the user's message (`loop.py run` accepts only `claude`, `cursor`, or `agy`). If this chat has identified which project and task it concerns (the user named it now or earlier in this chat), also prepend `Task: <project>/<slug>` on its own line. Those two headers are the *only* context you may forward. If no task has been identified in this chat, forward `Host: cursor` and the message alone — Shinobu will ask which project/task before doing pipeline work; she does not auto-select `active_task`.
 
 Return the subagent's response as your primary reply.
 

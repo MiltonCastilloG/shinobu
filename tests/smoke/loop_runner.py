@@ -25,13 +25,21 @@ def _ok(cond: bool, label: str, detail: object = "") -> None:
 
 
 class _Run:
-    def __init__(self, root: Path, tmp: Path, name: str, sheep_command: str | None) -> None:
+    def __init__(
+        self,
+        root: Path,
+        tmp: Path,
+        name: str,
+        sheep_commands: dict[str, str] | None,
+    ) -> None:
         self.ws = tmp / name
         shutil.copytree(root / FIXTURE_REL, self.ws)
         self.wt = (self.ws / WT_REL).resolve()
-        if sheep_command is not None:
+        if sheep_commands is not None:
             with (self.ws / "shinobu-workspace.yaml").open("a", encoding="utf-8") as f:
-                f.write(f"\nsheep_command: {json.dumps(sheep_command)}\n")
+                f.write("\nsheep_commands:\n")
+                for host_key, cmd in sheep_commands.items():
+                    f.write(f"  {host_key}: {json.dumps(cmd)}\n")
         self.root = root
         self.log = self.ws / "calls.jsonl"
         self.env = {**os.environ, "SHINOBU_WORKSPACE_ROOT": str(self.ws), "FAKE_SHEEP_LOG": str(self.log)}
@@ -68,9 +76,9 @@ def run(root: Path) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         tmpdir = Path(tmp)
 
-        # 1. One call runs every case; prompt on stdin; return inside a host envelope.
-        r = _Run(root, tmpdir, "all", fake)
-        code, out = r.run(FAKE_SHEEP_ENVELOPE="1")
+        # 1. One call (--host claude) runs every case; prompt on stdin; return inside a {"result": ...} envelope.
+        r = _Run(root, tmpdir, "all", {"claude": fake})
+        code, out = r.run("--host", "claude", FAKE_SHEEP_ENVELOPE="1")
         _ok(code == 0 and out.get("done") is True, "run: done", out)
         _ok(out.get("next_step") == "green-refactor", "run: ends at green-refactor", out)
         _ok(out.get("cases") == ["first-scenario", "second-scenario"], "run: both cases built", out)
@@ -85,9 +93,9 @@ def run(root: Path) -> None:
         _ok(set(green_pack) == {"worktree", "run_one", "base_branch"}, "run: green pack", green_pack)
         _ok(r.next_step() == "green-refactor" and r.done() == [True, True], "run: disk at green-refactor")
 
-        # 2. Green asks on the second case: stop, position held, case not flipped.
-        r = _Run(root, tmpdir, "ask", f"{fake} {{prompt}}")
-        code, out = r.run(FAKE_SHEEP_ASK="sheep-green:second-scenario")
+        # 2. Green asks on the second case (--host agy, {prompt} argv + {"response": ...} envelope).
+        r = _Run(root, tmpdir, "ask", {"agy": f"{fake} {{prompt}}"})
+        code, out = r.run("--host", "agy", FAKE_SHEEP_ASK="sheep-green:second-scenario", FAKE_SHEEP_ENVELOPE="response")
         _ok(code == 0 and out.get("step") == "green" and out.get("open_questions"), "ask: stops on green", out)
         _ok(out.get("scenario", {}).get("id") == "second-scenario", "ask: names the case", out)
         _ok(out.get("cases") == ["first-scenario"], "ask: first case built", out)
@@ -95,29 +103,49 @@ def run(root: Path) -> None:
         _ok(r.next_step() == "green" and r.done() == [True, False], "ask: position held at green")
 
         # 3. Resume with answers: they reach green only, then the loop ends.
-        code, out = r.run("--answers", "use the cache", FAKE_SHEEP_ASK="sheep-green:second-scenario")
+        code, out = r.run(
+            "--host", "agy", "--answers", "use the cache",
+            FAKE_SHEEP_ASK="sheep-green:second-scenario", FAKE_SHEEP_ENVELOPE="response",
+        )
         _ok(code == 0 and out.get("done") is True and out.get("cases") == ["second-scenario"], "resume: done", out)
         resumed = r.calls()[4:]
         _ok([c["sheep"] for c in resumed] == ["sheep-green"], "resume: only green runs", resumed)
         _ok(resumed[0]["answers"] == "use the cache", "resume: answers packed", resumed)
         _ok(r.next_step() == "green-refactor", "resume: ends at green-refactor")
 
-        # 4. Red asks on the first case: no green, position held at red.
-        r = _Run(root, tmpdir, "red-ask", fake)
-        code, out = r.run(FAKE_SHEEP_ASK="sheep-red:first-scenario")
+        # 4. Red asks on the first case (--host cursor): no green, position held at red.
+        r = _Run(root, tmpdir, "red-ask", {"cursor": fake})
+        code, out = r.run("--host", "cursor", FAKE_SHEEP_ASK="sheep-red:first-scenario")
         _ok(out.get("step") == "red" and len(r.calls()) == 1, "red ask: stops before green", out)
         _ok(r.next_step() == "red" and r.done() == [False, False], "red ask: position held at red")
 
         # 5. Host fails with no return JSON: errors, nothing written.
-        r = _Run(root, tmpdir, "crash", f"{sys.executable} -c \"print('boom')\"")
+        r = _Run(root, tmpdir, "crash", {"claude": f"{sys.executable} -c \"print('boom')\""})
         status_before = (r.wt / "current-task/status.json").read_bytes()
-        code, out = r.run()
+        code, out = r.run("--host", "claude")
         _ok(code == 1 and out.get("errors") and out.get("step") == "red", "crash: errors with step", out)
         _ok((r.wt / "current-task/status.json").read_bytes() == status_before, "crash: status untouched")
 
-        # 6. No sheep_command: ask for it, run nothing.
+        # 6. Type-safe host key enforcement: missing --host, unknown --host, and unknown sheep_commands key.
         r = _Run(root, tmpdir, "unset", None)
         code, out = r.run()
-        _ok(code == 1 and "sheep_command" in out.get("errors", [""])[0], "unset: names sheep_command", out)
+        _ok(
+            code == 1 and "--host is required" in out.get("errors", [""])[0],
+            "missing --host: rejected with exit 1",
+            out,
+        )
+        code, out = r.run("--host", "antigravity")
+        _ok(
+            code == 1 and "claude, cursor, agy" in out.get("errors", [""])[0],
+            "invalid --host: names exact 3 valid keys",
+            out,
+        )
+        r_bad_cfg = _Run(root, tmpdir, "bad-cfg", {"antigravity": fake})
+        code, out = r_bad_cfg.run("--host", "agy")
+        _ok(
+            code == 1 and "unknown host key 'antigravity'" in out.get("errors", [""])[0],
+            "invalid sheep_commands key: rejected with exit 1",
+            out,
+        )
 
     print("smoke-loop-runner: ok")
