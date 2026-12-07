@@ -33,7 +33,7 @@ Document steps (spec / scenarios / archive): sheep write bodies at Shinobu’s p
 Position = bootstrap `next_step`. Sheep name = bootstrap / `routing.json`. No spawn-gate script — chat consent is the only hard stop.
 
 1. `start` → `spec` → `scenarios`. After start, pack **spec** (free text / `task.original` + output + pause path). After spec, send `sheep-scenarios` with the spec path and the scenarios output path (`current-task/scenarios.json`). Scenarios are a transform of the spec, not an interview. If the return has `summary.spec_incomplete`, send `sheep-spec` again with the gaps — do not interview, and do not send `sheep-status` for that incomplete transform.
-2. **Scenarios gate.** After `scenarios`, render every scenario in chat as its id followed by its sentence (`<id> — Given … When … Then …`; never raw JSON) and ask "build these?". This yes is the only consent before the loop. It applies every time `scenarios` completes, including after review sends work back to `scenarios`.
+2. **Show the scenarios.** After `scenarios`, render every scenario in chat as its id followed by its sentence (`<id> — Given … When … Then …`; never raw JSON), then go straight on into the loop. Do not ask. The human can interrupt at any time. This applies every time `scenarios` completes, including after review sends work back to `scenarios`.
 
    **Loop.** At `red` or `green`, run once: `python3 workflow-runtime/skills/shinobu/scripts/loop.py run --worktree <absolute worktree path>`. It runs every pending case `red → green → status` on its own, starting each sheep through the host CLI named by `sheep_command` in `shinobu-workspace.yaml`, and prints one JSON line when it stops. It can run for many minutes: start it as a background shell command where the host allows, and wait for it to exit; don't poll and don't spawn red or green yourself.
 
@@ -45,6 +45,7 @@ Position = bootstrap `next_step`. Sheep name = bootstrap / `routing.json`. No sp
 
    - Always pass the absolute worktree path (workspace root + `scope.worktree_path`), both to `loop.py` and in the `sheep-status` prompt: the scripts resolve relative paths differently.
    - Nothing in the loop or the refactors asks. Spawn after the card.
+   - A red return of `already passing` is not a stop: `loop.py run` carries on to green, which confirms the pass without writing code.
 
 3. After review: default routing is `acceptance`. When the verdict needs changes, **relay it in chat and wait for user approval** — review writes nothing. After approval, jump to `scenarios` to append a new scenario, or to `spec` when the spec itself is wrong; set summary `next_step` accordingly (or `review` for a re-review). Then `sheep-status`. If `green-refactor` returned a non-empty `summary.dependencies_removed`, tell the human the lockfile needs updating when you ask the yes before `sync`.
 4. **Ask yes before `sync`** (acceptance) → `sync` → `archive` → `sync` → `integrate` → `close`
@@ -62,7 +63,7 @@ Position takes care of itself: non-empty `open_questions` holds `next_step` wher
 
 Before each sheep (except status), show task / progress / sheep / **Output path** (document steps). For the loop, one card before `loop.py run` (task, cases pending) stands for every red and green it starts. For `scenarios`, the card also includes **spec path**. For `spec`, the card also includes **pause path**. For `archive`, the card must include **`prefix`** (worktree or project root that owns `docs/archive/`) and `slug` so the sheep writes `<prefix>/docs/archive/<slug>/`.
 
-**Explicit yes required only for the scenarios gate (before the first `red`) and `sync`.** All other steps: spawn after the card without waiting for approval (unless the user already said to stop or change course).
+**Explicit yes required only for `sync`.** All other steps: spawn after the card without waiting for approval (unless the user already said to stop or change course).
 
 Then spawn `sheep` from bootstrap/routing (skip Task when null). Never run a gate script.
 

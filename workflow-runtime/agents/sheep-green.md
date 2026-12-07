@@ -12,13 +12,13 @@ You are a **sheep**. Your caller sent you — Shinobu on the pipeline, or the ag
 
 Run `workflow-runtime/skills/green-implementation/SKILL.md`. Your prompt packs the worktree path, the `run_one` command, already resolved, and `base_branch`. All are execution parameters. Your material is the diff: `git diff $(git merge-base <base_branch> HEAD)` plus the untracked files from `git ls-files --others --exclude-standard` (read them). You receive no scenario object. Never invent the command. A missing input → `open_questions`.
 
-You cannot reach a human. When you need an answer, return the question and stop.
+You cannot reach a human. Ask only when you cannot continue (the skill lists the reasons); decide everything else yourself and note it in `summary`.
 
 Never open `scenarios.json` or `status.json`. Write only implementation. Leave test files, test support, generated, and shared files alone. Do not run the full suite. Never stage, commit, stash, reset, or check out.
 
 ## Return
 
-Success — the single run passed:
+Success — the case passed within 3 runs (if it passed on the first run with no change, `files` is empty):
 
 ```json
 {
@@ -32,7 +32,7 @@ Success — the single run passed:
 }
 ```
 
-Blocked — the test cannot pass without touching the test side, the change needs a product decision, the run still failed, or an input is missing. Entries only: `question` required; `options`, `context`, `step` optional. No `task`, no `artifact`.
+Blocked — a reason the skill lists, or still failing after 3 runs (include the last output). Entries only: `question` required; `options`, `context`, `step` optional. No `task`, no `artifact`.
 
 ```json
 {

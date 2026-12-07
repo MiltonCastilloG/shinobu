@@ -7,6 +7,8 @@ description: "Given one test case (id, scenario), a test-file path, and a run co
 
 Given one scenario, add it as a case to the task's test file and prove it **fails right**: the run reaches the case's assertion and fails there. Write the test side only. Never write the behavior under test.
 
+Rough is fine: do not polish, generalise or tidy. Duplication and quick code are expected; a later refactor cleans up. Ask only when you cannot continue (see Step 5). Everything else — wording, style, naming, structure, an unfamiliar or unprecedented pattern — decide yourself and note it in your report.
+
 ## Inputs
 
 | Input | Required | Notes |
@@ -65,8 +67,8 @@ Task Progress:
 - [ ] Check the run command and the project's test runner
 - [ ] Add the case to the test file, strings verbatim
 - [ ] Write the case's check so it fails at its assertion
-- [ ] Run the command once
-- [ ] Judge the failure
+- [ ] Run the command (up to 3 runs)
+- [ ] Judge the failure; fix your own test and re-run if needed
 - [ ] Report
 ```
 
@@ -93,9 +95,9 @@ Make missing implementation fail **at the assertion, not at import**. Reach the 
 
 Arrange and act must complete against the current code. An action that may not exist yet records its outcome (return value, response, output, or raised error) instead of raising, and the assertion checks it. Never stub, mock out, or pre-create implementation to dodge the failure.
 
-### Step 4: Run once
+### Step 4: Run, at most 3 times
 
-Run the command exactly once. Do not retry, re-run to confirm, or loosen the test to change the result.
+Run the command. If the case does not fail right (Step 5) because of your own test — a load, import, compile or syntax error in it, or a failure while arranging or acting — fix your test and run again. At most 3 runs in all. Never loosen the assertion, stub implementation, or edit outside your files to change the result. After 3 runs without a right failure, stop and return the question with the last output.
 
 ### Step 5: Judge the failure
 
@@ -103,12 +105,18 @@ Run the command exactly once. Do not retry, re-run to confirm, or loosen the tes
 
 Judge **this** case only. It must appear in the run output, failing as above. A case that is not in the output did not run — runners can exit 0 when a name filter matches nothing — and that is a question.
 
-Everything else is a question, and you stop:
+**Already passing** is a normal outcome, not a question: the case ran and passed against the current code. Do not change the check to make it fail. Report `already passing` with the pass line and return normally.
 
-- an import, compile, syntax, collection, or load-time error;
-- a failure while arranging or acting, before the assertion;
-- the case passes on arrival;
-- no test runner, or the command does not select this case.
+A load, import, compile, syntax or collection error in your own test, or a failure while arranging or acting, is yours to fix: go back to Step 3 and run again, within the 3-run limit.
+
+Stop and return the question only when you cannot continue:
+
+- an input is missing;
+- there is no test runner;
+- the command does not select this case;
+- the case does not appear in the output;
+- getting it right needs a file you may not write;
+- still no right failure after 3 runs.
 
 Name which case happened and include the relevant output excerpt. Leave your written files in place for inspection.
 
@@ -116,8 +124,9 @@ Name which case happened and include the relevant output excerpt. Leave your wri
 
 - Scenario id
 - Files written or extended
-- Command run
-- The failing-assertion excerpt
+- Command run, and how many runs
+- The failing-assertion excerpt, or `already passing` with the pass line
+- Any choice you made yourself that the caller should know about
 
 ## Safety rules
 
@@ -126,4 +135,5 @@ Name which case happened and include the relevant output excerpt. Leave your wri
 - Never edit implementation, generated, or shared files
 - Never edit, reorder, or remove an existing case, or change its `id` or `scenario` strings
 - Never stage, commit, stash, reset, or check out
-- When in doubt, return the question and stop — do not guess
+- At most 3 runs of the command; never loosen the assertion to change the result
+- Ask only for the reasons in Step 5; decide everything else and note it
