@@ -33,7 +33,7 @@ A worktree belongs to whichever repository created it.
 
 | Sheep | Input | Output |
 | ----- | ----- | ------ |
-| `sheep-red` | **One scenario case** (Shinobu packs it — one object from `scenarios.json`: id, title, given, when, then — the way it packs a spec path), plus the task's test-file path. Worktree as scope. | A new case in the test file's `cases` array + a run. Success: the test **fails right**. Anything else is an **error** (`open_questions`); the loop stops. |
+| `sheep-red` | **One scenario case** (Shinobu packs it — one object from `scenarios.json`: id, scenario — the way it packs a spec path), plus the task's test-file path. Worktree as scope. | A new case in the test file's `cases` array + a run. Success: the test **fails right**. Anything else is an **error** (`open_questions`); the loop stops. |
 | `sheep-green` | Worktree, `run_one`, `base_branch`. Material: the diff (uncommitted tree after red). | Smallest change that makes the failing test pass. Does not edit the test. Does not touch `scenarios.json`. |
 | `sheep-green-refactor` | Worktree, `run_all`, `base_branch`. Material: the post-loop diff. Runs **first**. | Revises implementation only: simplify, remove duplication, and improve implementation abstractions without changing behavior. Write domain: implementation, plus deleting unused dependencies from the manifest. |
 | `sheep-red-refactor` | Worktree, `run_all`, `base_branch`. Material: the diff after `sheep-green-refactor`. Runs **second**. | Revises tests only: simplify, remove duplication, and improve test abstractions without changing any case's meaning. Write domain: test files (case strings fixed) and test support. |
@@ -45,7 +45,7 @@ Existing step-definition files are just code in the worktree. Red finds them the
 | Sheep | Change |
 | ----- | ------ |
 | `sheep-review` | Final verification, and explicitly two jobs: (1) **regressions** — run the whole suite, not just this task's scenarios, and report anything that broke; (2) **scenario compliance** — every `done: true` scenario in `scenarios.json` is actually satisfied by the implementation. A refactor that quietly changed behaviour is the failure this step exists to catch. |
-| `sheep-scenarios` | Reads the **spec**. Writes `current-task/scenarios.json`: an **ordered array of scenarios**, each `{ id, title, given, when, then, done: false }`, ordered by dependency. Split before ordering if a scenario cannot be summarized in two sentences, reads like a goal, or has **more than four outcomes in `then`**. Amend appends a new object. **No product questions** — incomplete spec → Shinobu sends `sheep-spec` again. |
+| `sheep-scenarios` | Reads the **spec**. Writes `current-task/scenarios.json`: an **ordered array of scenarios**, each `{ id, scenario, done: false }` where `scenario` is one plain Gherkin sentence (`Given … When … Then …`), ordered by dependency. Scenarios are functional — driven through what the product exposes, one per user-visible behaviour with its edge cases folded in. Split only when the `When` differs or the sentence would exceed **five outcomes from `Then` onwards**. Amend appends a new object. **No product questions** — incomplete spec → Shinobu sends `sheep-spec` again. |
 
 ### Inherited leaf sheep
 
@@ -71,7 +71,7 @@ Start, status, and close retain the generic names `sheep-start`, `sheep-status`,
 
 ## Scenario list (the cursor)
 
-`sheep-scenarios` writes `current-task/scenarios.json`: an ordered array of scenario objects, each with a stable `id`, a `title`, `given` / `when` / `then` strings, and `done: false`. Array order is dependency order. That file **is** the cursor. No extra field on status.
+`sheep-scenarios` writes `current-task/scenarios.json`: an ordered array of scenario objects, each with a stable `id`, one `scenario` sentence (`Given … When … Then …`), and `done: false`. Array order is dependency order. That file **is** the cursor. No extra field on status.
 
 JSON, not Markdown, because the loop is a script: "first scenario with `done: false`" is a one-line lookup, marking done is a boolean flip rather than a line edit, and red receives one object instead of a parsed Markdown block. The spec is already JSON; `scenarios.json` now matches it. Shinobu renders the scenarios in chat at the human gate, so the human never reads the JSON raw.
 

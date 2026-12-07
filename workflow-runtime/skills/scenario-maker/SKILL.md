@@ -1,11 +1,11 @@
 ---
 name: scenario-maker
-description: "Write scenarios.json (an ordered array of given/when/then test cases) from the spec the caller packed. Defines what to build — not how."
+description: "Write scenarios.json (an ordered array of one-sentence Gherkin scenarios) from the spec the caller packed. Defines what to build — not how."
 ---
 
 # Scenario Maker
 
-Turn a **spec** into **`scenarios.json`**: an ordered array of scenarios, each a plain `given` / `when` / `then` case. Write only at the **output path the caller's prompt gives** (usually `current-task/scenarios.json` under the worktree). Read the spec **only** at the spec path the caller packed. **What** to build — not **how**.
+Turn a **spec** into **`scenarios.json`**: an ordered array of scenarios, each one plain Gherkin sentence (`Given … When … Then …`). Write only at the **output path the caller's prompt gives** (usually `current-task/scenarios.json` under the worktree). Read the spec **only** at the spec path the caller packed. **What** to build — not **how**.
 
 Scenario schema: [scenario-format.md](scenario-format.md) (single source of truth).
 
@@ -24,7 +24,7 @@ This is a transform, not an interview. You cannot reach a human. Product questio
 Task Progress:
 - [ ] Read the spec at the packed path
 - [ ] Stop without write if the spec cannot yield testable scenarios
-- [ ] Draft scenarios (split, then order by dependency)
+- [ ] Draft scenarios (merge or split, then order by dependency)
 - [ ] Write only at the caller's path (full write or append)
 - [ ] Report summary
 ```
@@ -49,10 +49,11 @@ Do not invent unstated specifics. Do not draft around a hole.
 
 Follow [scenario-format.md](scenario-format.md).
 
-1. **Split** before ordering: more than four outcomes in `then`, cannot be summarized in two sentences, or reads like a goal → split into checkable scenarios.
-2. **Order** by dependency (prerequisites first). Array order is the dependency order.
-3. Give each scenario a stable, unique, kebab-case `id`, a `title`, and one-line `given`, `when` and `then` strings (no keywords). Set `done: false`.
-4. Fill `feature` with the title and one As a / I want / So that set. Every scenario must be checkable against the finished work.
+1. **Functional, not unit-level.** Drive and check each scenario through what a user or API client can see (a page, a request, a response), never through an internal function or computed value. One scenario per user-visible behaviour: fold its edge cases into the same sentence as extra `Given` / `And` setup and `And` outcomes while they share the same `When`.
+2. **Split** only when the `When` differs (a different user action) or the sentence would exceed five outcomes from `Then` onwards. A small task usually needs 2–5 scenarios, a large one rarely more than 8; more than 8 means unit-level scenarios — merge them. Every spec requirement must still appear in some scenario's outcomes.
+3. **Order** by dependency (prerequisites first). Array order is the dependency order.
+4. Give each scenario a stable, unique, kebab-case `id` and one `scenario` sentence on one line, starting with `Given ` and containing `When ` then `Then `. Set `done: false`.
+5. Fill `feature` with the title and one As a / I want / So that set. Every scenario must be checkable against the finished work.
 
 ### Step 4: Write
 

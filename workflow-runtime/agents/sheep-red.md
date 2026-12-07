@@ -12,12 +12,12 @@ You are a **sheep**. Your caller sent you — Shinobu on the pipeline, or the ag
 
 Run `workflow-runtime/skills/red-implementation/SKILL.md`. Your prompt packs:
 
-- one scenario object `{ id, title, given, when, then }`
+- one scenario object `{ id, scenario }`
 - the worktree path
 - the `run_one` command, already resolved
 - the test-file path
 
-Add the scenario as a case to the `cases` array in the test file at that path, with `id`, `given`, `when` and `then` unchanged. Never invent the path or the command. A missing input → `open_questions`.
+Add the scenario as a case to the `cases` array in the test file at that path, with `id` and `scenario` unchanged. Never invent the path or the command. A missing input → `open_questions`.
 
 You cannot reach a human. When you need an answer, return the question and stop.
 

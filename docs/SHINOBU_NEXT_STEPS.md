@@ -23,9 +23,9 @@ The evaluation needs independent implementations. A history-preserving fork copi
 | Runtime | Extract `workflow-runtime/` before the fork. `.cursor/` and `.claude/` are host adapters. |
 | Spec | Unchanged. Already accepts free text / `task.original`. |
 | Spec first | **Baseline Stage 1**, also what Shinobu's head is. One `scenario-maker`. |
-| Scenario naming | One word at every level: step `scenarios`, `sheep-scenarios`, skill `scenario-maker`, file `current-task/scenarios.json`, key `artifacts.scenarios`. Each scenario is a plain given / when / then case. |
-| Cases | Spec → `scenarios.json`: an **ordered array** of scenario objects `{ id, title, given, when, then, done }`. A pipeline file, not test input: red copies each case into the task's test file (`cases` array + one loop, plain runner tests). No Gherkin runner. No product questions. |
-| Split | More than four **`Then`** clauses, or two-sentence / goal-shaped. |
+| Scenario naming | One word at every level: step `scenarios`, `sheep-scenarios`, skill `scenario-maker`, file `current-task/scenarios.json`, key `artifacts.scenarios`. Each scenario is one plain Gherkin sentence (`Given … When … Then …`). |
+| Cases | Spec → `scenarios.json`: an **ordered array** of scenario objects `{ id, scenario, done }`, `scenario` being one plain Gherkin sentence (`scenarios.v3`). A pipeline file, not test input: red copies each case into the task's test file (`cases` array + one loop, plain runner tests). No Gherkin runner. No product questions. |
+| Split | Only when the `When` differs, or the sentence would exceed five outcomes from `Then` onwards. Functional scenarios: edge cases fold into one sentence; 2–5 per small task, rarely more than 8. |
 | Consent | At the scenarios gate before red (asked again whenever `scenarios` re-runs); once before `sync`. Red / green and the two final refactors run uninterrupted — no clock. |
 | Red | Input = **one scenario case** packed by Shinobu. Success = fails right. Else error / hold. |
 | Green | Input = worktree, `run_one`, `base_branch`; its material is the diff against the merge-base. Does not edit the test or `scenarios.json`. |

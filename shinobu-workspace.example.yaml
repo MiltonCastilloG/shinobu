@@ -23,7 +23,7 @@ projects:
       - node_modules
     post_create: []
     # test.test_file is the task's test file ({slug} is filled in). It holds a `cases` array
-    # and one loop that names each test "<id>: Given …, when …, then …".
+    # and one loop that names each test "<id>: <scenario sentence>".
     # test.run_one runs one case: loop.py fills {test_file} and {case} (the name regex
     # "(^| )<id>: Given "), both shell-quoted, so leave them unquoted here.
     # run_all runs the whole suite.
