@@ -50,7 +50,8 @@ Every other step spawns after a state card without waiting. Merge conflicts are 
 - A sheep with `open_questions` ends the run: the tree stays as the sheep left it and the position is held at that step. Shinobu asks the human, then runs `loop.py run --host <claude|cursor|agy> --answers "…"`, which packs the answers into that sheep only.
 - A host CLI that fails or prints no return JSON ends the run with `{"errors": [...]}` and writes nothing for that sheep.
 - Before `green-refactor`, `red-refactor` and `review`: `loop.py next --worktree <absolute path>`, then pack what `routing.json` lists for that step.
-- Crash between the flip and the status write: `run` at `green` reports that no case is pending; Shinobu jumps to `green-refactor`.
+- Crash between the flip and the status write: the next `run` starts at `green`, sees that the pending case has no red yet (or none is pending), finishes the status write, and goes on to `red` or `green-refactor`. A failed write reports `flipped: <id>`.
+- Killing `loop.py` (SIGTERM / SIGINT / SIGHUP) stops the running sheep and everything it started — each sheep runs in its own process group — and ends with `{"errors": ["interrupted by …"]}`. A signal during the flip and its status write waits until both land.
 
 ### Host selection (`--host {claude,cursor,agy}`)
 

@@ -5,7 +5,10 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import signal
+import subprocess
 import sys
+import time
 import tempfile
 from pathlib import Path
 
@@ -147,5 +150,62 @@ def run(root: Path) -> None:
             "invalid sheep_commands key: rejected with exit 1",
             out,
         )
+
+        # 7. Status write fails after green flipped case 1: errors name the flip; the rerun
+        #    finishes that write and reds case 2 instead of greening it.
+        r = _Run(root, tmpdir, "gap", {"claude": fake})
+        code, out = r.run("--host", "claude", FAKE_SHEEP_BREAK_STATUS="sheep-green:first-scenario")
+        task_dir = r.wt / "current-task"
+        task_dir.chmod(0o755)
+        (task_dir / "status.json").chmod(0o644)
+        _ok(code == 1 and out.get("step") == "green" and out.get("flipped") == "first-scenario"
+            and out.get("scenario", {}).get("id") == "first-scenario", "gap: errors name step, case, flip", out)
+        _ok(r.next_step() == "green" and r.done() == [True, False], "gap: flipped, status still green")
+        code, out = r.run("--host", "claude")
+        resumed = [c["sheep"] for c in r.calls()[2:]]
+        _ok(code == 0 and out.get("done") is True and resumed == ["sheep-red", "sheep-green"],
+            "gap: rerun reds case 2 before greening it", (out, resumed))
+        _ok(r.next_step() == "green-refactor" and r.done() == [True, True], "gap: ends at green-refactor")
+
+        # 8. Same gap on the last case: no case pending at green, rerun ends at green-refactor, no sheep.
+        status_path = r.wt / "current-task/status.json"
+        status = json.loads(status_path.read_text(encoding="utf-8"))
+        status["task"]["next_step"] = "green"
+        status_path.write_text(json.dumps(status), encoding="utf-8")
+        calls_before = len(r.calls())
+        code, out = r.run("--host", "claude")
+        _ok(code == 0 and out.get("done") is True and out.get("next_step") == "green-refactor"
+            and len(r.calls()) == calls_before, "gap last case: finishes write, no sheep", out)
+
+        # 9. SIGTERM to loop.py stops the running sheep and what it started; position held.
+        r = _Run(root, tmpdir, "kill", {"claude": fake})
+        pids = r.ws / "pids"
+        proc = subprocess.Popen(
+            [sys.executable, str(script(root, LOOP_REL)), "run", "--host", "claude", "--worktree", str(r.wt)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            env={**r.env, "FAKE_SHEEP_HANG": "sheep-red:first-scenario", "FAKE_SHEEP_PIDS": str(pids)},
+        )
+        deadline = time.monotonic() + 20
+        while not pids.exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        _ok(pids.exists(), "kill: sheep started")
+        time.sleep(0.2)
+        proc.send_signal(signal.SIGTERM)
+        stdout, _ = proc.communicate(timeout=30)
+        out = json.loads(stdout.strip()) if stdout.strip() else {}
+        _ok(proc.returncode == 1 and "interrupted by SIGTERM" in out.get("errors", [""])[0]
+            and out.get("step") == "red", "kill: errors say interrupted, with step", out)
+
+        def alive(pid: int) -> bool:
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                return False
+            return True
+
+        sheep_pid, grandchild_pid = (int(p) for p in pids.read_text(encoding="utf-8").split())
+        time.sleep(0.2)
+        _ok(not alive(sheep_pid) and not alive(grandchild_pid), "kill: sheep and its child stopped")
+        _ok(r.next_step() == "red" and r.done() == [False, False], "kill: position held at red")
 
     print("smoke-loop-runner: ok")

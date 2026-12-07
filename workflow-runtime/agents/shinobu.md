@@ -39,7 +39,7 @@ Position = bootstrap `next_step`. Sheep name = bootstrap / `routing.json`. No sp
 
    - `{"done": true, "next_step": "green-refactor"}` → tell the human how many cases were built and carry on at `green-refactor`.
    - `{"open_questions": [...], "step", "scenario"}` → the loop stopped with the position held at `step`. Put each question to the human, then run `loop.py run` again with `--host <claude|cursor|agy> --answers "<their answers>"`; they go to that sheep only.
-   - `{"errors": [...]}` → put them to the human as questions (a missing or invalid `--host`, a host CLI that failed or printed no return JSON). Nothing was written for that sheep. If it says `position is green but no case is pending` (a crash between the flip and the status write), tell the human and jump to `green-refactor`.
+   - `{"errors": [...]}` → put them to the human as questions (a missing or invalid `--host`, a host CLI that failed or printed no return JSON). Nothing was written for that sheep. With `flipped`, the case was marked done but its status write failed: once the cause is fixed, run `loop.py run` again — it finishes that write itself. `interrupted by …` means the run was stopped and its sheep with it; rerun when the human says so.
 
    Before `green-refactor`, `red-refactor` and `review`, run `python3 workflow-runtime/skills/shinobu/scripts/loop.py next --worktree <absolute worktree path>` and pack what `routing.json` `steps.<step>.prompt` lists, taking `test_file`, `run_all` and `base_branch` from that output.
 
