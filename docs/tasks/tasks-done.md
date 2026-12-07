@@ -28,6 +28,21 @@ This repository forked from Nicki at `v0.3.0-nicki-baseline`. Jobs land here as 
 | **Fewer stops** | Shinobu asks less and stops less | From the 2.12 speed report ([report](2026-12-07-shinobu-speed-report.md) — kept outside this branch): the hours were human gates, not sheep. **Human decisions (2026-12-07):** no consent at the scenarios gate (Shinobu shows them and carries on; the only consent left is the yes before `sync`); an already-passing case is a normal red return, green confirms the pass with no code, `mark-done` as usual; red and green ask only when they cannot continue (missing input, no runner, command does not select the case, case not in the output, a file they may not touch) and decide everything else, noting it; each may fix its own work and re-run up to 3 times; rough code is expected, the refactor sheep clean up. `shinobu.md`, `sheep-red` / `sheep-green`, `red-implementation` / `green-implementation`, and the consent lines in README, `RUNTIME.md`, `SHINOBU.md`, `SHINOBU_NEXT_STEPS.md`, `WORKFLOW-DIAGRAMS.md`. The rule did not mention the consents, so `.mdc` is unchanged. Commit `b749e50`. |
 | **v3** | **One Gherkin sentence per scenario** | **Human decisions (2026-12-07):** a scenario is `{ id, scenario, done }`, where `scenario` is one plain `Given … When … Then …` line (And/But allowed, at most five outcomes from `Then` onwards); `title`/`given`/`when`/`then` removed. Scenarios are functional — driven through what a user or API client sees, one per user-visible behaviour with edge cases folded in, split only when the `When` differs; 2–5 per small task, rarely more than 8. `loop.py next` packs `{id, scenario}` and refuses v2 files and malformed sentences (no fallback); test names are `<id>: <scenario>`, so `{case}` and every `run_one` are unchanged. `scenario-format.md` rewritten (new 3-scenario example), scenario-maker, red, red-refactor, review, the scenarios gate, routing, the ad-hoc rule and shape docs updated; loop fixture converted; `loop_cursor` gains a v2-rejection check. Commit `069c3af`. |
 
+
+---
+
+## Shinobu — Stage 3: black sheep
+
+Design: [`2026-12-06-black-sheep-design.md`](../future-tasks/2026-12-06-black-sheep-design.md). Plan: [`2026-12-07-black-sheep-plan.md`](2026-12-07-black-sheep-plan.md).
+
+| # | Job | Notes |
+|---|-----|-------|
+| **B1** | Teardown in the owning repo | `teardown-worktree.sh` ran `worktree list` / `prune` / `branch -D` in the workspace repo, so closing a managed project's task left its branch and a stale registration in `projects/<project>`; it also crashed when the worktree folder was already gone. Now takes an optional `git_root` (close-scope passes the project path), else the worktree's own repo, else the workspace; paths resolve without existing; branch-in-use is an exact match. Smoke `teardown_project_repo` reproduced both bugs before the fix. |
+| **B2** | `black-sheep-install-project` | `add-project.py`: refuse on collision → clone → default branch from `origin/HEAD` → lockfile → `post_create`, install once → append entry as text, re-parse, restore on mismatch. Any failure removes the clone. Dropped the design's code-workspace regen: that file lists only worktrees, so install never changes it. |
+| **B3** | `black-sheep-cancel-worktree` | `cancel-task.py`: resolve → remote delete → teardown (B1) → unregister → regen; registry entry removed last so a re-run resumes. Guards beyond the design: worktree must be under `worktrees/`, branch must not be the default branch. Folder with no task → `question`, nothing deleted. |
+| **B4** | `black-sheep-test-setup` | Skill describes the JUNG-style harness in its own terms, with the Standalone rule and a two-case throwaway proof. `write-test-block.py fill` resolves `run_one` with `loop.py`'s own function (imported, not copied); `write` inserts the block as text with a re-parse check. |
+| **B5** | Wiring and docs | Three permission keys (cancel and install: read + shell only), five smokes in `test.py`, `black_sheep` structure smoke (skills exist, permissions, nothing in `routing.json` / `shinobu.md`), rule section + regenerated `.mdc`, docs. |
+
 ---
 
 # Nicki baseline — inherited at the fork

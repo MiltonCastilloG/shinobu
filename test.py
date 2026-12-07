@@ -15,10 +15,13 @@ if str(ROOT) not in sys.path:
 from tests.smoke import (  # noqa: E402
     agent_tools,
     archive_side_effects,
+    black_sheep,
     bootstrap_contract,
+    cancel_task,
     errors_append,
     git_tail,
     harness_failure,
+    install_project,
     jump_mode,
     loop_cursor,
     loop_routing,
@@ -31,6 +34,8 @@ from tests.smoke import (  # noqa: E402
     status_boundary,
     status_update,
     status_vocabulary,
+    teardown_project_repo,
+    test_block,
 )
 
 MODULES = [
@@ -52,6 +57,11 @@ MODULES = [
     ("loop_runner", loop_runner),
     ("rule_drift", rule_drift),
     ("path_resolution", path_resolution),
+    ("teardown_project_repo", teardown_project_repo),
+    ("install_project", install_project),
+    ("cancel_task", cancel_task),
+    ("test_block", test_block),
+    ("black_sheep", black_sheep),
 ]
 
 

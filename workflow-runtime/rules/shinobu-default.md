@@ -42,3 +42,13 @@ Pack the prompt with the user's instructions plus:
 **When a sheep returns `open_questions`:** it has stopped, not failed. Put each question to the user with `AskQuestion` (offer the entry's `options` when present), then re-spawn the **same** sheep with the answers. For `spec`, include the pause path so it resumes instead of re-exploring. Never answer for the user.
 
 **Shinobu-only sheep:** `sheep-start`, `sheep-close`, and `sheep-status` own the worktree registry and per-task status. Never spawn them from the parent agent.
+
+## Black sheep
+
+Black sheep (`black-sheep-*`) work for the pipeline but are not part of it. **Only you spawn them, and only when the user asks.** Shinobu never spawns one; she may suggest one, and then the user asks you. Task-spawn it, relay its return JSON in chat, and stop. No task, `status.json`, or `sheep-status` is involved. Each skill is the canonical definition.
+
+- **`black-sheep-install-project`** — adds a project to Shinobu: clones it into `projects/<name>`, installs once, appends its registry entry (no `test:` block). Pack the git URL and, optionally, a name. Get an explicit yes naming the clone and the registry write before spawning.
+- **`black-sheep-test-setup`** — gives a registered project a standalone test harness and writes its `test:` block. Pack the project name. Project changes are left uncommitted, so no yes is needed.
+- **`black-sheep-cancel-worktree`** — destroys an ongoing task with no archive and no record: remote branch, local branch, worktree, and `global-status.json` entry. Pack the task (`<project>:<n>` or `<project>/<slug>`). Get an explicit yes naming the task and saying its remote branch will be deleted before spawning.
+
+`open_questions` from a black sheep work as for any sheep: ask the user, then re-spawn the same black sheep with the answers.

@@ -12,6 +12,7 @@ Workflow for Cursor, Claude Code, and Antigravity. Shinobu orchestrates the curr
 | --------- | -------- | ---- |
 | Orchestrator | `workflow-runtime/agents/shinobu.md` + `workflow-runtime/skills/shinobu/routing.json` | Conductor; never edits source — writes only via sheep and `loop.py`; routes from disk; sends sheep via Task in isolated context |
 | Sheep | `workflow-runtime/agents/sheep-*.md` | Workflow binding — load disk inputs, invoke skills (Shinobu on the pipeline; direct spawn for ad-hoc) |
+| Black sheep | `workflow-runtime/agents/black-sheep-*.md` | Outside the pipeline, parent-only: install a project, set up its tests, cancel a task. See [`docs/SHINOBU.md`](docs/SHINOBU.md#black-sheep) |
 | Skills | `workflow-runtime/skills/<name>/` | Pure functionality — how to perform one job; artifact schemas |
 | Skill index | `workflow-runtime/skills/README.md` | Skills vs agents rules and exceptions |
 
@@ -118,7 +119,7 @@ Post-review routing comes from the review sheep's return `summary`, not from a f
 
 Shinobu-only step: `acceptance`.
 
-`sheep-start` / `sheep-close` own `global-status.json`; `sheep-status` owns per-task `status.json`.
+`sheep-start` / `sheep-close` own `global-status.json` (`black-sheep-cancel-worktree` also removes entries); `sheep-status` owns per-task `status.json`.
 
 What each sheep is packed with: `routing.json` `steps.<step>.prompt`.
 
