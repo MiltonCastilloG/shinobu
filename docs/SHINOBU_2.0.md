@@ -29,7 +29,7 @@ This redesign removes the middle tier and lets sheep work on every case at once.
 
 | Sheep | Job |
 |---|---|
-| **plan** | First runs `start.py <project> <slug>`: pull, worktree, registry. It is a script, not improvised git, and it reuses an existing worktree on a retry. Then, inside the worktree, one pass: spec, scenarios, short design notes (owning modules, changed contracts, affected callers and tests, UI/a11y pattern), and a coverage map from each spec requirement id to a scenario. Uses defaults first; stops only on irreversible product forks. |
+| **plan** | First runs the existing `start-task/scripts/create-worktree.py`: pull, worktree, registry. That is 1.0's script, kept as is; on a retry plan reuses the worktree if it already exists. Then, inside the worktree, one pass: spec, scenarios, short design notes (owning modules, changed contracts, affected callers and tests, UI/a11y pattern), and a coverage map from each spec requirement id to a scenario. Uses defaults first; stops only on irreversible product forks. |
 | *build* | **Variant A or B, below.** |
 | **review** | Fresh context, never the builder. Checks `run_all` + `check`, the coverage map, one user-visible path through the real entry point, and unjustified suppressions. Findings go back to the build side as reopened or new cases, not to the user. |
 | **ship** | See "Sync is the approval". |
@@ -99,7 +99,7 @@ Both drop TR2's worst cost centres: per-case cold starts, per-message Shinobu, s
 
 ## How to plan both
 
-1. **Build the shared core once:** flat Shinobu, `start.py`, `plan`, `review`, `ship`, status written by each sheep, `check` and flake retry.
+1. **Build the shared core once:** flat Shinobu, `plan` (calling `create-worktree.py`), `review`, `ship`, status written by each sheep, `check` and flake retry.
 2. **Add `build_mode: merged | split`** to the routing (per task, **default `split`**). Variant B reuses the existing red, green and refactor skills, rewritten for all cases at once. Variant A is a new `build` skill composed from the same instructions.
 3. **Test Run 3:** same jung task and model, three runs: direct session, Shinobu A, Shinobu B. Judge against the Stage 4 criteria in `NEXT_STEPS.md`.
 
@@ -140,7 +140,7 @@ From [`SHINOBU_NEXT_STEPS.md`](SHINOBU_NEXT_STEPS.md): Invocation, Consent, Red 
 4. **Default `build_mode`: `split` (Variant B).** Hypothesis: B gives better quality at a higher cost in tokens. Test Run 3 tests this once both are built.
 5. **Where Shinobu runs: in the host's instruction file, the same way on every host.** See below.
 6. **`loop.py` is retired.** With one red for all tests and one green for all implementation, there is no per-case loop to drive. Shinobu 1.0, `loop.py` included, stays on the `shinobu-1.0` branch.
-7. **`start` folds into `plan`.** Plan runs `start.py` first, so Shinobu needs no shell and the pipeline saves a spawn. If plan pauses, it resumes inside the worktree it made. If it fails early, the empty worktree is reused on retry, or removed by `black-sheep-cancel-worktree`.
+7. **`start` folds into `plan`.** Plan runs the existing `create-worktree.py` first, so Shinobu needs no shell and the pipeline saves a spawn. The saving is the spawn, not the script. If plan pauses, it resumes inside the worktree it made. If it fails early, the empty worktree is reused on retry, or removed by `black-sheep-cancel-worktree`.
 
 ## Where Shinobu runs
 
@@ -171,7 +171,7 @@ From [`SHINOBU_NEXT_STEPS.md`](SHINOBU_NEXT_STEPS.md): Invocation, Consent, Red 
 With `loop.py` gone, Shinobu only reads state, spawns sheep and asks the user:
 - **Her tools:** Read, Grep, Glob, the subagent tool, and the ask-the-user tool. No Edit, no Write, no shell.
 - **Everything that writes is a sheep.**
-  - plan runs `start.py` (pull, worktree, registry) before anything else.
+  - plan runs `create-worktree.py` (pull, worktree, registry) before anything else.
   - Each sheep writes its own status entry through `update-status.py` before it returns.
   - review records the tree hash it passed.
   - ship checks that hash before committing.
