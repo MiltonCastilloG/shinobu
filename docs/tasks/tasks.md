@@ -85,7 +85,7 @@ Nothing below blocks Stage 2. **22–25 are mutually independent — any or all 
 | [`OWNERSHIP.md`](../OWNERSHIP.md) | Per-file owner and fork action |
 | [`2026-09-19-runtime-extract-and-delivery-options.md`](2026-09-19-runtime-extract-and-delivery-options.md) | Extract, distribution, validation, and git-tail options |
 | [`tasks-done.md`](tasks-done.md) | Shipped tasks and archives |
-| [`TEST_RUN_1.md`](../TEST_RUN_1.md) | **First real-project case: a fail.** Shinobu vs a direct session on jung 2.13, same model: worse backend and UI, about 10× the active time, 16× the cost, 10 stops. Root causes and proposed follow-ups in §5 and §7. |
+| [`TEST_RUN_1.md`](../TEST_RUNS/TEST_RUN_1.md) | **First real-project case: a fail.** Shinobu vs a direct session on jung 2.13, same model: worse backend and UI, about 10× the active time, 16× the cost, 10 stops. Root causes and proposed follow-ups in §5 and §7. |
 | [`flexibility.md`](flexibility.md) | Flexibility model (shipped) |
 | [`RUNTIME.md`](../RUNTIME.md) | How Shinobu runs |
 | [`WORKFLOW-DIAGRAMS.md`](../WORKFLOW-DIAGRAMS.md) | Pipeline and loop diagrams |

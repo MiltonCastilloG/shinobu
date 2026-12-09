@@ -2,7 +2,7 @@
 
 Destination: [`SHINOBU.md`](SHINOBU.md). How it runs today: [`RUNTIME.md`](RUNTIME.md). Shinobu is a **separate repository**, forked with history from an earlier pipeline at a tagged baseline. `shinobu …` routes to the Shinobu agent.
 
-Strategy: **Stage 1 settled the baseline. Stage 2 built Shinobu on the fork. Stage 3 is black sheep.**
+Strategy: **Stage 1 settled the baseline. Stage 2 built Shinobu on the fork. Stage 3 is black sheep. Stage 4 is test and improve.**
 
 ---
 
@@ -67,6 +67,22 @@ Dogfood on a project that already has a runner.
 ## Stage 3 — black sheep
 
 Three black sheep, named by the owner (replacing the planned audit): install-project, test-setup, cancel-worktree. Design: [`2026-12-06-black-sheep-design.md`](future-tasks/2026-12-06-black-sheep-design.md). Jobs B1–B6: [`2026-12-07-black-sheep-plan.md`](tasks/2026-12-07-black-sheep-plan.md).
+
+---
+
+## Stage 4 — test and improve
+
+Real-project evaluation and structural improvement of Shinobu, driven by recorded test runs in [`TEST_RUNS/`](TEST_RUNS/).
+
+- **Test Run 1 (`jung` 2.13 `patient-list-sort`, A/B vs direct session):** [`TEST_RUNS/TEST_RUN_1.md`](TEST_RUNS/TEST_RUN_1.md) · Analysis: [`TEST_RUNS/TEST_RUN_1_ANALYSIS.md`](TEST_RUNS/TEST_RUN_1_ANALYSIS.md)
+- **Test Run 2 (`jung` 2.12 `analysis-queue-new`, full run to `main`):** [`TEST_RUNS/TEST_RUN_2.md`](TEST_RUNS/TEST_RUN_2.md) · Analysis: [`TEST_RUNS/TEST_RUN_2_ANALYSIS.md`](TEST_RUNS/TEST_RUN_2_ANALYSIS.md)
+- **Next steps (one step per problem):** [`TEST_RUNS/NEXT_STEPS.md`](TEST_RUNS/NEXT_STEPS.md)
+
+**Stage 4 completion criteria** (verified against Test Run 1 as the comparison baseline):
+
+1. **Code quality improved** — equal or better than a direct session (intact API contracts, clean lint/typecheck with no suppressions, accessible UI, real entry-point tests, green `main` after merge, zero outside-agent rescue).
+2. **Active time dropped by at least 50%** (target **75–90%**, from Test Run 1's ≈36 min down to ≤18 min minimum, ideally 3.6–9 min).
+3. **Money use lower on the pipeline itself than in a non-pipeline run** (total pipeline spend < direct-session spend; Test Run 1 direct baseline: \$0.64 vs pipeline \$10.27).
 
 ---
 
