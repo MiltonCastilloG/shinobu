@@ -125,33 +125,9 @@ Both drop TR2's worst cost centres: per-case cold starts, per-message Shinobu, s
 
 ---
 
-## Details carried over from Stage 4 NEXT_STEPS
-
-NEXT_STEPS solved one problem per step on 1.0's shape. Most steps dissolve into 2.0's shape (table above). These details survive, and each belongs to a 2.0 sheep:
-
-| Detail | From | Lands in |
-|---|---|---|
-| **Stale-task check:** before building, read the task source on `origin/<base>`. If the task is already Done there, stop. (TR1 rebuilt work that had already shipped.) | Step 13 | start |
-| **Spec defaults first:** take sensible, reversible defaults and record them under `assumptions`. Stop only on irreversible product forks. | Step 11 | plan |
-| **Every spec requirement id maps to a scenario** before build starts. | Step 5 | plan; checked by review |
-| **Design notes name the existing tests that will break** when a contract changes. (TR2: 19 backend tests broke on the async upload.) | Step 4, TR2 §2.1 | plan |
-| **Already passing is not a failure:** red reports it; green confirms it without code. | Speed report, decision 2 | red, green, build |
-| **Rough code is fine in green;** refactor tidies it. | Speed report, decision 5 | green, build |
-| **Up to 3 runs before stopping,** fixing in between, plus one automatic flake retry. Stop with `open_questions` only when blocked. | Speed report, decision 4; Step 10 | every build sheep |
-| **Visual clauses get visual assertions:** an ARIA attribute alone doesn't prove "visibly selected". Repeated controls get distinct accessible names (TR2: every Retry button was named "Retry"). | Step 8 | red; checked by review |
-| **Mocks must be shown to bind** (TR2: a bare-name mock opened a real port). | Step 8 | red |
-| **No unjustified lint suppressions** (`biome-ignore`, `eslint-disable`). | Step 8 | review |
-| **A `check` command** (lint + typecheck) in the project's `test:` block, written by `black-sheep-test-setup`. | Step 6 | test-setup; every build sheep |
-| **Review writes its verdict and the tree hash to disk;** ship refuses if the hash changed since. | Steps 9, 13 | review, ship |
-| **"Fixed elsewhere" means re-review, not resume.** When the user says something was fixed outside, Shinobu routes to review, which sees the new tree, instead of re-spawning the stopped sheep. (TR2 stop 5.) | Step 12 | Shinobu |
-| **Ship copies the spec into `docs/archive/<slug>/`, never deletes it,** and marks the task Done in the task source at integrate. | Step 13 | ship |
-| **`run_all` + `check` after merging `origin/<base>`,** before any push. | Step 9 | ship |
-| **Test Run 3 is measured with the `test-run` skill,** three ways: direct, A, B. The Stage 4 criteria (TR1: ≈36 min, $10.27; direct $0.64) are comparison points, not the goal. | Step 14 | evaluation |
-
 ## Moving from 1.0
 
-- 1.0 is frozen on the branch `shinobu-1.0`: code, docs and Test Runs 1–2.
-- 2.0 artifacts differ: no `done` flags, sheep write status, no `loop.py`. **There is no migration of in-flight tasks.** A task registered under 1.0 finishes on a `shinobu-1.0` checkout, or is cancelled with `black-sheep-cancel-worktree`. Registered at the time of writing: `castlemill-landing:1`, `project-jung:2`, `project-jung:3`.
+1.0 is frozen on the branch `shinobu-1.0`: code, docs and Test Runs 1–2. 2.0 artifacts differ (no `done` flags, sheep write status, no `loop.py`), and nothing is migrated.
 
 ## Settled rows this reopens
 
