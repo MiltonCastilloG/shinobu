@@ -77,6 +77,7 @@ Real-project evaluation and structural improvement of Shinobu, driven by recorde
 - **Test Run 1 (`jung` 2.13 `patient-list-sort`, A/B vs direct session):** [`TEST_RUNS/TEST_RUN_1.md`](TEST_RUNS/TEST_RUN_1.md) · Analysis: [`TEST_RUNS/TEST_RUN_1_ANALYSIS.md`](TEST_RUNS/TEST_RUN_1_ANALYSIS.md)
 - **Test Run 2 (`jung` 2.12 `analysis-queue-new`, full run to `main`):** [`TEST_RUNS/TEST_RUN_2.md`](TEST_RUNS/TEST_RUN_2.md) · Analysis: [`TEST_RUNS/TEST_RUN_2_ANALYSIS.md`](TEST_RUNS/TEST_RUN_2_ANALYSIS.md)
 - **Next steps (one step per problem):** [`TEST_RUNS/NEXT_STEPS.md`](TEST_RUNS/NEXT_STEPS.md)
+- **Shinobu 2.0 (the outcome):** [`SHINOBU_2.0.md`](SHINOBU_2.0.md). 1.0 is frozen on the branch `shinobu-1.0`.
 
 **Stage 4 completion criteria** (verified against Test Run 1 as the comparison baseline):
 

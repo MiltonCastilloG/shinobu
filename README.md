@@ -4,6 +4,14 @@
 
 Workflow for Cursor, Claude Code, and Antigravity. Shinobu orchestrates the current-task pipeline (start → close) in project-local worktrees with JSON handoffs on disk. How it runs: [`docs/RUNTIME.md`](docs/RUNTIME.md).
 
+> **Shinobu 2.0 is being built on `main`.** Plan: [`docs/SHINOBU_2.0.md`](docs/SHINOBU_2.0.md): a flat Shinobu, fewer sheep, and no `loop.py`. Parts of this README still describe 1.0 until 2.0 lands.
+>
+> **Shinobu 1.0**, the version Test Runs 1 and 2 measured, lives on the branch **`shinobu-1.0`**. To work with it:
+>
+> ```bash
+> git worktree add worktrees/shinobu-1.0 shinobu-1.0
+> ```
+
 ---
 
 ## What you get
