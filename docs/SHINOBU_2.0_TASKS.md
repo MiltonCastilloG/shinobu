@@ -8,15 +8,15 @@ Goal: a runnable 2.0 on Claude Code, in both build variants, then Test Run 3 on 
 
 - **Work on `main`**, in place.
 - **Dead code stays.** 1.0 files (`loop.py`, `routing.json`, `update-status.py`, `bootstrap-context.py`, `sheep-status`, `sheep-start`, `sheep-spec`, `sheep-scenarios`, `sheep-green-refactor`, `sheep-red-refactor`, `sheep-sync`, `sheep-archive`, `sheep-integrate`, `sheep-close`, `sheep-fallback`, old docs and smokes) are left untouched. 2.0 doesn't call them. If a 1.0 smoke in `test.py` breaks only because a skill it checks was rewritten, drop it from `MODULES` with a comment; don't fix it.
-- **Reuse by reference.** New skills point at existing ones ("follow `sync-task` steps 3–4") instead of copying their text. Where an old skill speaks JSON, the new one says "write it into `task.md` instead".
+- **Reuse by reference.** New skills point at existing ones ("follow `sync-task` steps 3–4") instead of copying their text. Where an old skill speaks JSON, the new one says "write it into `spec.md` / `log.md` instead".
 - **Claude only.** `install.py` renders all three hosts from one source, but only Claude is tested this round.
-- **No JSON anywhere new.** State is `task.md`. Sheep return short prose, ending with `Questions:` only when blocked.
+- **No JSON anywhere new.** State is `spec.md` (the contract) and `log.md` (the record). Sheep return short prose, ending with `Questions:` only when blocked.
 
 ## Contracts (shared by every chunk)
 
-- **`task.md`:** the shape, log lines and next-step rules in the design doc's "task.md" section. Path: `<worktree>/current-task/task.md`. Plan creates it; everyone else reads all of it and appends one log line.
+- **`spec.md` and `log.md`:** the shapes, log lines and next-step rules in the design doc's "spec.md and log.md" section. Paths: `<worktree>/current-task/spec.md` and `log.md`. Plan writes `spec.md`, and only red may append scenarios to it afterwards, in rework. Every sheep reads all of `spec.md` and appends one line to `log.md`. Only Shinobu, review and ship read `log.md`.
 - **Test commands:** `shinobu-workspace.yaml` `projects.<p>.test` gains two optional keys, `run_file` (the task's test file, all cases) and `check` (lint + typecheck). For jung: `run_file: pnpm test:task {test_file} --reporter=verbose`, `check: pnpm check && pnpm typecheck`. Without `run_file`, sheep fall back to `run_one` per case; without `check`, they skip it and say so.
-- **What Shinobu packs into every sheep:** workspace root, worktree (absolute path), the `task.md` path, and the test commands with `{slug}` filled in. On a re-spawn, also the user's answers. Plan instead gets the task in the user's words, the spec Shinobu settled in conversation, project, slug and build mode.
+- **What Shinobu packs into every sheep:** workspace root, worktree (absolute path), the `spec.md` and `log.md` paths, the test commands with `{slug}` filled in. In rework, the review findings routed to that sheep. On a re-spawn, the user's answers. Plan instead gets the task in the user's words, the spec Shinobu settled in conversation, project, slug and build mode.
 - **Frontmatter:** every new or edited sheep gets `omitClaudeMd: true`. Because that also hides the managed project's own `CLAUDE.md`, every sheep reads the project's `CLAUDE.md` / `AGENTS.md` itself if present.
 
 ## Chunks
@@ -43,19 +43,19 @@ Graph: `{1, 2, 3, 4} → 5 → 6`. File ownership keeps 1–4 apart (`skills/` =
 
 ### Chunk 1: Plan sheep and test keys
 
-**Goal:** one spawn that turns a settled spec into a worktree holding `task.md`.
+**Goal:** one spawn that turns a settled spec into a worktree holding `spec.md` and `log.md`.
 
-- `skills/plan-task/task-format.md` (new): the `task.md` template and log rules, copied from the design doc. Every other skill points here.
+- `skills/plan-task/task-format.md` (new): the `spec.md` and `log.md` templates and the log rules, copied from the design doc. Every other skill points here.
 - `skills/plan-task/SKILL.md` (new):
   1. **Worktree.** If `worktrees/<project>-<slug>` exists, reuse it. Otherwise run `start-task/scripts/create-worktree.py` from the workspace root, as `start-task` describes. Ignore the `status.json` it scaffolds; it's dead.
-  2. **Resume.** If `task.md` exists with a `plan: paused` line, continue from it with the answers.
+  2. **Resume.** If `log.md` ends with `plan: paused`, continue from it with the answers.
   3. **Read the code** enough to name real modules, entry points, callers and existing tests, plus the project's `CLAUDE.md` / `AGENTS.md`.
-  4. **Write `task.md`**: header, the spec as packed (filling small gaps with stated defaults), scenarios as one-sentence Gherkin lines tagged with requirement ids (use `scenario-maker`'s split rules for how many), and the design notes. Every requirement appears in at least one scenario.
-  5. **Log** `plan: done`, or `plan: paused | questions` and end with `Questions:`.
+  4. **Write `spec.md`**: header, the spec as packed (filling small gaps with stated defaults), scenarios as one-sentence Gherkin lines tagged with requirement ids (use `scenario-maker`'s split rules for how many), and the design notes. Every requirement appears in at least one scenario.
+  5. **Log** `plan: done` in `log.md`, or `plan: paused | questions` and end with `Questions:`.
 - `agents/sheep-plan.md` (new): 1.0 sheep shape plus `omitClaudeMd: true`; runs `plan-task`.
 - `shinobu-workspace.example.yaml`: document `run_file` and `check`. Add both to `project-jung` in the local `shinobu-workspace.yaml`.
 
-**Done when:** an ad-hoc `sheep-plan` spawn on a small task in a registered project (e.g. `tetris-clone-frp`) creates the worktree and a `task.md` that matches the format, every requirement covered, ending `plan: done`. A second spawn with the same slug reuses the worktree. Remove it afterwards with `black-sheep-cancel-worktree`.
+**Done when:** an ad-hoc `sheep-plan` spawn on a small task in a registered project (e.g. `tetris-clone-frp`) creates the worktree and a `spec.md` and `log.md` that match the format, every requirement covered, the log ending `plan: done`. A second spawn with the same slug reuses the worktree. Remove it afterwards with `black-sheep-cancel-worktree`.
 
 **Left undone:** `spec-maker`, `scenario-maker`, `sheep-start/spec/scenarios` stay as 1.0 (still usable ad-hoc). `test-setup` doesn't learn the new keys yet; they're added by hand.
 
@@ -65,17 +65,17 @@ Graph: `{1, 2, 3, 4} → 5 → 6`. File ownership keeps 1–4 apart (`skills/` =
 
 **Goal:** build sheep that work on all scenarios at once. B is three spawns; A is one spawn composed from B's skills.
 
-Every build sheep: reads all of `task.md` and the project's `CLAUDE.md` / `AGENTS.md`; tests through real entry points; re-runs a failure that looks like a flake once before calling it red; finishes with `run_all` + `check` passing (red excepted: its cases must fail); appends its log line.
+Every build sheep: reads all of `spec.md` (green and refactor too: the tests say what, the spec says why and what shape) and the project's `CLAUDE.md` / `AGENTS.md`; tests through real entry points; re-runs a failure that looks like a flake once before calling it red; finishes with `run_all` + `check` passing (red excepted: its cases must fail); appends its line to `log.md`.
 
-- `skills/red-implementation/SKILL.md`, rewritten for **all scenarios**: one case per scenario into the test file, grouped as red sees fit. Each must fail for the right reason, or be logged as already passing. Run with `run_file`. Never touch implementation. In rework, add or fix only the cases review named. Log `red: done | <n> cases, <k> already passing`.
-- `skills/green-implementation/SKILL.md`, rewritten: build toward `task.md`'s design until every case passes, then `run_all` + `check` until clean. Never edit tests or `task.md` above the log. Rough code is fine. In rework, fix the findings named. Log `green: done`.
+- `skills/red-implementation/SKILL.md`, rewritten for **all scenarios**: one case per scenario into the test file, grouped as red sees fit. Each must fail for the right reason, or be logged as already passing. Run with `run_file`. Never touch implementation. In rework, add or fix only the cases review named; a new scenario is appended at the end of `spec.md`'s Scenarios. Log `red: done | <n> cases, <k> already passing`.
+- `skills/green-implementation/SKILL.md`, rewritten: build toward `spec.md`'s design until every case passes, then `run_all` + `check` until clean. Never edit tests or `spec.md`. Rough code is fine. In rework, fix the findings named. Log `green: done`.
 - `skills/green-refactor/SKILL.md` and `skills/red-refactor/SKILL.md`: small edits so they read as pass 1 (implementation, behaviour frozen) and pass 2 (tests: cosmetic, abstraction, modularity; case strings, inputs and assertions keep their meaning) of one agent. Drop their JSON outputs and their "stop on any failure, no retry" rule in favour of the flake retry.
-- `agents/sheep-red.md`, `agents/sheep-green.md`: new inputs (whole `task.md`, not one scenario), prose return, `omitClaudeMd: true`.
+- `agents/sheep-red.md`, `agents/sheep-green.md`: new inputs (all of `spec.md`, not one scenario), prose return, `omitClaudeMd: true`.
 - `agents/sheep-refactor.md` (new): runs pass 1 then pass 2 in one context. Logs `refactor: done`.
 - `skills/build-task/SKILL.md` (new), Variant A: read everything, pick batches freely; per batch write cases (as red), make them pass (as green); after the last batch `run_all` + `check`, then the two refactor passes. In rework, fix all findings. Logs `build: done`.
 - `agents/sheep-build.md` (new): runs `build-task`, `omitClaudeMd: true`.
 
-**Done when:** on a worktree with a hand-written three-scenario `task.md` (or chunk 1's output): ad-hoc red → green → refactor ends green with `run_all` + `check` clean and three log lines; separately, `sheep-build` on a fresh copy reaches the same end.
+**Done when:** on a worktree with a hand-written three-scenario `spec.md` (or chunk 1's output): ad-hoc red → green → refactor ends green with `run_all` + `check` clean and three log lines; separately, `sheep-build` on a fresh copy reaches the same end.
 
 **Left undone:** `sheep-green-refactor.md`, `sheep-red-refactor.md` stay as dead agents.
 
@@ -87,13 +87,13 @@ Every build sheep: reads all of `task.md` and the project's `CLAUDE.md` / `AGENT
 
 - `skills/review-execution/SKILL.md`, rewritten:
   1. `run_all` + `check`, flake retry once.
-  2. The diff against `task.md`: every requirement built, every scenario has a passing case that really checks it.
+  2. The diff against `spec.md`: every requirement built, every scenario has a passing case that really checks it.
   3. One user-visible path through the real entry point (an existing UI or request test, or a throwaway script outside the diff).
-  4. Log `review: pass`, or `review: changes → red | green | build` followed by one indented line per finding. Red for a missing or wrong test, green for an implementation bug, build in A. Findings never go to the user.
+  4. Log, in `log.md`, `review: pass`, or `review: changes → red | green | build` followed by one indented line per finding. Red for a missing or wrong test, green for an implementation bug, build in A. Findings never go to the user.
 - `agents/sheep-review.md`: new inputs, prose return, `omitClaudeMd: true`.
 - `skills/ship-task/SKILL.md` (new), by reference to the 1.0 skills:
-  1. **Gate.** The last log line must be `review: pass`; otherwise stop and say so.
-  2. **Archive.** Copy `task.md` to `<project root>/docs/archive/<slug>/task.md`.
+  1. **Gate.** The last line of `log.md` must be `review: pass`; otherwise stop and say so.
+  2. **Archive.** Copy `spec.md` and `log.md` to `<project root>/docs/archive/<slug>/`.
   3. **Commit** the task's changes and the archive (`sync-task` step 3, single pass).
   4. **Merge** `origin/<base>` (`sync-task` step 4). On a conflict, stop with `Questions:` per `conflict-resolution`.
   5. **Test** `run_all` + `check`, flake retry once. If red, stop; don't push.
@@ -122,7 +122,7 @@ Every build sheep: reads all of `task.md` and the project's `CLAUDE.md` / `AGENT
 - `workflow-runtime/agents/shinobu.md`, rewritten as the **playbook**:
   - **Tools:** Read, Grep, Glob, Agent, AskUserQuestion. Never Edit, Write or Bash on pipeline work.
   - **Start:** take project, slug and build mode (default `split`; `merged` if the user says so) from the user's words. Settle the spec with the user in conversation, reading the code with Read/Grep if needed. Then spawn plan with the settled spec.
-  - **Continue:** find the worktree in `global-status.json`, read `task.md`, take the next step from the last log line (rules in the design doc), spawn that sheep.
+  - **Continue:** find the worktree in `global-status.json`, read `log.md`, take the next step from its last line (rules in the design doc), spawn that sheep.
   - **Loop:** keep spawning until review passes, with no prompts in between. After each sheep, one short line to the user.
   - **Questions:** a sheep ending in `Questions:` → ask with AskUserQuestion → re-spawn the same sheep with the answers.
   - **Acceptance:** on `review: pass`, give the review summary and say `sync` ships it. On `sync`, spawn ship only if the last line is a pass; if the user says something changed outside, run review first.

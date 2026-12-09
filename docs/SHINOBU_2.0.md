@@ -22,21 +22,21 @@ This redesign removes the middle tier and lets sheep work on every case at once.
 
 - The session the user talks to runs Shinobu, through the host's instruction file. See "Where Shinobu runs".
 - Shinobu spawns sheep directly with Task and asks the user directly (`AskUserQuestion`). No parent relay, no fresh Shinobu per message.
-- **One file is the state: `current-task/task.md`** in the worktree. It holds the task, the spec, the scenarios, the design notes and a log. Each sheep appends one log line when it finishes; the last line says which step is next. No `status.json`, no `scenarios.json`, no JSON returns, and no `sheep-status`. See "task.md".
+- **Two files are the state**, in `current-task/` in the worktree. `spec.md` is the contract: spec, scenarios, design notes. `log.md` is the record: each sheep appends one line when it finishes, and the last line says which step is next. No `status.json`, no `scenarios.json`, no JSON returns, and no `sheep-status`. See "spec.md and log.md".
 - `loop.py` is retired: no per-case loop is left to drive. Shinobu herself has no write tools (see "Shinobu needs no write tools at all").
 
 ### Sheep
 
 | Sheep | Job |
 |---|---|
-| **plan** | First runs the existing `start-task/scripts/create-worktree.py`: pull, worktree, registry. That is 1.0's script, kept as is; on a retry plan reuses the worktree if it already exists. Then, inside the worktree, it writes `task.md`: the spec Shinobu settled with the user, the scenarios, and short design notes (owning modules, changed contracts, affected callers and tests). |
+| **plan** | First runs the existing `start-task/scripts/create-worktree.py`: pull, worktree, registry. That is 1.0's script, kept as is; on a retry plan reuses the worktree if it already exists. Then, inside the worktree, it writes `spec.md`: the spec Shinobu settled with the user, the scenarios, and short design notes (owning modules, changed contracts, affected callers and tests). |
 | *build* | **Variant A or B, below.** |
-| **review** | Fresh context, never the builder. Checks `run_all` + `check`, the diff against the spec and scenarios in `task.md`, and one user-visible path through the real entry point. It appends its verdict to `task.md`. Findings go back to the build side, not to the user. On a pass, Shinobu asks the user to approve with `sync`. |
+| **review** | Fresh context, never the builder. Checks `run_all` + `check`, the diff against the spec and scenarios in `spec.md`, and one user-visible path through the real entry point. It appends its verdict to `log.md`. Findings go back to the build side, not to the user. On a pass, Shinobu asks the user to approve with `sync`. |
 | **ship** | See "Sync is the approval". |
 
 ### Acceptance gates sync; sync is the approval
 
-- **Acceptance is required for sync.** Shinobu refuses `sync` unless the last line of `task.md`'s log is a review pass. If the user says something changed outside the pipeline, Shinobu runs review again first.
+- **Acceptance is required for sync.** Shinobu refuses `sync` unless the last line of `log.md` is a review pass. If the user says something changed outside the pipeline, Shinobu runs review again first.
 - **No consent prompt.** When the user says `sync` on an accepted task, that is the approval.
 - After that, nothing asks again: commit (archive included) → merge `origin/<base>` → `run_all` + `check` → push → integrate → mark the task Done → close.
 - Ship stops only on a real failure: a conflict, or red after the merge. It reports and waits; it doesn't push red.
@@ -47,9 +47,11 @@ This redesign removes the middle tier and lets sheep work on every case at once.
 - One automatic retry on a failure that looks like a flake, before calling anything red.
 - Tests go through real entry points (`App`, real module paths), assert visible state for visual clauses, and prove that mocks bind.
 
-### task.md
+### spec.md and log.md
 
-One Markdown file per task, at `current-task/task.md` in the worktree. Plan creates it; the other sheep read all of it and append to the log. Each project gets the same shape:
+Two Markdown files per task, in `current-task/` in the worktree, split by purpose: **the contract** and **the record**. Each project gets the same shape.
+
+**`spec.md`: the contract.** Plan writes it. Every sheep reads all of it, green and refactor included: the tests say *what* must pass, but the spec and design say *why* and what shape to build. After plan, nobody changes it, with one exception: in rework, red may append new scenarios at the end of Scenarios.
 
 ```markdown
 # <task title>
@@ -65,21 +67,25 @@ What and why, in a few lines. Requirements as a short list (R1, R2, …). Defaul
 
 ## Design
 Owning modules, changed contracts, callers and existing tests affected.
+```
 
-## Log
+**`log.md`: the record.** Append-only, one line per finished step, plus review's findings. Shinobu, review and ship read it. Build sheep don't: Shinobu passes each one the findings routed to it when she spawns it.
+
+```markdown
 - plan: done
 - red: done | 6 cases, 1 already passing
 - green: done
 - refactor: done
-- review: changes → green | <one line per finding>
+- review: changes → green
+  - <one line per finding>
 - green: done | fixed review findings
 - review: pass
 - ship: done | merged to main
 ```
 
 - **Next step** is read off the last log line: plan → red (split) or build (merged); red → green; green → refactor, or → review in rework; refactor → review; build → review; review `changes → x` → x; review `pass` → wait for `sync`; ship → done.
-- A sheep that stops on questions appends `<step>: paused | questions`. Its answers come back in the re-spawn, and it resumes from the file.
-- Ship copies `task.md` into the project's `docs/archive/<slug>/`.
+- A sheep that stops on questions appends `<step>: paused | questions`. Its answers come back in the re-spawn, and it resumes from the files.
+- Ship copies both files into the project's `docs/archive/<slug>/`: `spec.md` as what was built, `log.md` as how it went.
 
 ---
 
@@ -108,7 +114,7 @@ plan → red → green → refactor → review ⇄ (green | red) → acceptance 
 ```
 
 - **red: all tests.** Writes a case for every scenario into the test file, grouped as it sees fit. It proves each case fails for the right reason, and reports any case that already passes. It never touches implementation.
-- **green: all implementation.** Builds toward the design notes until all cases pass, then `run_all` + `check` until clean. It may not edit test files or `task.md`'s scenarios.
+- **green: all implementation.** Builds toward the design notes until all cases pass, then `run_all` + `check` until clean. It may not edit test files or `spec.md`.
 - **refactor: one agent, two passes, in order.**
   1. Implementation: simplify, de-duplicate, modularize. Behavior frozen.
   2. Tests: cosmetic, abstraction, modularity only (shared helpers, fixtures, naming, file layout). **No behavioral change:** case strings, inputs and assertions keep their meaning. It stops if a test change would change what is checked.
@@ -133,7 +139,7 @@ Both drop TR2's worst cost centres: per-case cold starts, per-message Shinobu, s
 
 ## How to plan both
 
-1. **Build the shared core once:** flat Shinobu, `plan` (calling `create-worktree.py`), `review`, `ship`, `task.md` as the only state, `check` and flake retry.
+1. **Build the shared core once:** flat Shinobu, `plan` (calling `create-worktree.py`), `review`, `ship`, `spec.md` and `log.md` as the only state, `check` and flake retry.
 2. **Add `build_mode: merged | split`** to the routing (per task, **default `split`**). Variant B reuses the existing red, green and refactor skills, rewritten for all cases at once. Variant A is a new `build` skill composed from the same instructions.
 3. **Test Run 3:** same jung task and model, three runs: direct session, Shinobu A, Shinobu B. Judge against the Stage 4 criteria in `NEXT_STEPS.md`.
 
@@ -141,11 +147,11 @@ Both drop TR2's worst cost centres: per-case cold starts, per-message Shinobu, s
 
 | Step | Fate |
 |---|---|
-| 1 status script | Gone: `task.md`'s log replaces status |
+| 1 status script | Gone: `log.md` replaces status |
 | 2 cold starts | Gone: no `claude -p`, `loop.py` retired |
 | 3 Light Track | Dropped: one shape, plan decides how many cases |
 | 4 design step | Inside `plan` |
-| 5 coverage map | Review checks the diff against the spec in `task.md` |
+| 5 coverage map | Review checks the diff against the spec in `spec.md` |
 | 6 `run_all` + check in the loop | Green (B) / build (A) |
 | 7 `loop.py reopen` | Not needed: review routes findings to red or green |
 | 8 real entry points | Build-sheep gates |
@@ -153,14 +159,14 @@ Both drop TR2's worst cost centres: per-case cold starts, per-message Shinobu, s
 | 10 refactor scope + retry | Refactor runs `run_all` + `check`, with retry |
 | 11 spec default-first | Inside `plan` |
 | 12 verify claims; consent | Sync is the approval |
-| 13 archive records | Ship archives `task.md`, verdicts included |
+| 13 archive records | Ship archives `spec.md` and `log.md`, verdicts included |
 | 14 Test Run 3 | Unchanged, now three-way |
 
 ---
 
 ## Moving from 1.0
 
-1.0 is frozen on the branch `shinobu-1.0`: code, docs and Test Runs 1–2. 2.0 artifacts differ (`task.md` replaces `status.json`, the spec JSON and `scenarios.json`; no `loop.py`), and nothing is migrated.
+1.0 is frozen on the branch `shinobu-1.0`: code, docs and Test Runs 1–2. 2.0 artifacts differ (`spec.md` and `log.md` replace `status.json`, the spec JSON and `scenarios.json`; no `loop.py`), and nothing is migrated.
 
 ## Settled rows this reopens
 
@@ -175,8 +181,8 @@ From [`SHINOBU_NEXT_STEPS.md`](SHINOBU_NEXT_STEPS.md): Artifacts, Cases, Spec, I
 5. **Where Shinobu runs: in the host's instruction file, the same way on every host.** See below.
 6. **`loop.py` is retired.** With one red for all tests and one green for all implementation, there is no per-case loop to drive. Shinobu 1.0, `loop.py` included, stays on the `shinobu-1.0` branch.
 7. **`start` folds into `plan`.** Plan runs the existing `create-worktree.py` first, so Shinobu needs no shell and the pipeline saves a spawn. The saving is the spawn, not the script. If plan pauses, it resumes inside the worktree it made. If it fails early, the empty worktree is reused on retry, or removed by `black-sheep-cancel-worktree`.
-8. **`task.md` is the only state** (2026-12-10). No status file, no JSON artifacts, no JSON returns, no per-step commits. The last log line is where the task stands. The diff is the proof.
-9. **The spec is settled in conversation.** Shinobu, in the main session, asks the user the product questions herself. Plan writes the result into `task.md`. If plan finds a new question while reading the code, it returns it and Shinobu asks.
+8. **`spec.md` and `log.md` are the only state** (2026-12-10). The contract and the record are separate files: nobody edits the contract after plan, and the log is append-only. No status file, no JSON artifacts, no JSON returns, no per-step commits. The last log line is where the task stands. The diff is the proof.
+9. **The spec is settled in conversation.** Shinobu, in the main session, asks the user the product questions herself. Plan writes the result into `spec.md`. If plan finds a new question while reading the code, it returns it and Shinobu asks.
 10. **Sheep answer in short prose.** A blocked sheep ends with a `Questions:` heading; Shinobu asks the user and re-spawns the same sheep with the answers.
 11. **Black sheep stay outside the workflow.** The main session spawns one only when the user asks, never as a pipeline step. That holds when the main session is Shinobu.
 12. **Test Run 3 runs on jung 2.12 `analysis-queue`.**
@@ -211,7 +217,7 @@ With `loop.py` gone, Shinobu only reads state, spawns sheep and asks the user:
 - **Her tools:** Read, Grep, Glob, the subagent tool, and the ask-the-user tool. No Edit, no Write, no shell.
 - **Everything that writes is a sheep.**
   - plan runs `create-worktree.py` (pull, worktree, registry) before anything else.
-  - Each sheep appends its log line to `task.md` before it returns.
+  - Each sheep appends its line to `log.md` before it returns.
   - ship refuses unless the last log line is a review pass.
 - **Done flags go too.** A case is done when its test passes; review checks that.
 
@@ -239,7 +245,7 @@ Build this after the primary path works. It replaces "instructions plus a hook" 
   - The agent's prompt replaces Claude Code's default system prompt.
   - Its `tools` and `model` apply to the main session.
   - Leaving `Agent` out of `tools` would stop it spawning sheep, so keep it in. `Agent(sheep-red, …)` can allow-list exactly which sheep it may spawn; that syntax only works for a main session started this way.
-  - `initialPrompt` is auto-submitted as the first turn. It could run a "where are we?" read of `task.md`.
+  - `initialPrompt` is auto-submitted as the first turn. It could run a "where are we?" read of `log.md`.
 - **What stays the same:**
   - CLAUDE.md still loads. `omitClaudeMd` is ignored for the main session. Keep the lean CLAUDE.md as a pointer, or make it empty for this folder.
   - The startup header shows `@shinobu`.
