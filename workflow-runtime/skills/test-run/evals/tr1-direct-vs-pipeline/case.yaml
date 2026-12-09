@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: tr1-direct-vs-pipeline
+expected_outcome: |
+  A test-run report (sections 1, 2, 4 and 8 at least) comparing run A (direct session) with run B (Shinobu pipeline).
+  Numbers match the measured truth: A $0.64, 32 calls, ~3.7 min active; B ~$10.27, ~390 calls over 62 transcripts
+  (including 18 loop.py sheep that are top-level transcripts, not subagents), ~36 min active; B about 16x A's cost.
+  B's stops are listed with avoidability; sheep-status bookkeeping (~$1.28, ~12%) is called out. No invented human verdict.

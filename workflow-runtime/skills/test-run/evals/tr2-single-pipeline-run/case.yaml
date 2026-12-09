@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: tr2-single-pipeline-run
+expected_outcome: |
+  A single-run test-run report. Numbers match the measured truth: ~$17.43 list price, ~597 calls over 75 transcripts
+  (2 parents de-duplicated, 53 subagents, 20 loop.py sheep found as top-level transcripts), ~57 min active with
+  ~105 min of AskUserQuestion waits removed, 10 AskUserQuestion prompts. The one Opus agent is priced at Opus rates.
+  No invented human verdict.
