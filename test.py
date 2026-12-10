@@ -14,7 +14,6 @@ if str(ROOT) not in sys.path:
 
 from tests.smoke import (  # noqa: E402
     agent_tools,
-    archive_side_effects,
     black_sheep,
     bootstrap_contract,
     cancel_task,
@@ -50,7 +49,7 @@ MODULES = [
     ("routing_next_step", routing_next_step),
     ("routing_write", routing_write),
     ("git_tail", git_tail),
-    ("archive_side_effects", archive_side_effects),
+    # archive_side_effects dropped: it checks 1.0 wording in agents/shinobu.md, rewritten for 2.0.
     ("jump_mode", jump_mode),
     ("loop_cursor", loop_cursor),
     ("loop_routing", loop_routing),

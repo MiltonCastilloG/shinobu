@@ -2,6 +2,7 @@
 
 Date: 2026-12-10  
 Design: [`SHINOBU_2.0.md`](SHINOBU_2.0.md) (source of truth). This page only cuts it into work.  
+Status: chunks 1–4 built (2026-12-10); their live "done when" checks wait for chunk 5's sandbox.  
 Goal: a runnable 2.0 on Claude Code, in both build variants, then Test Run 3 on jung 2.12, as fast as possible.
 
 ## Ground rules
@@ -14,9 +15,9 @@ Goal: a runnable 2.0 on Claude Code, in both build variants, then Test Run 3 on 
 
 ## Contracts (shared by every chunk)
 
-- **`spec.md` and `log.md`:** the shapes, log lines and next-step rules in the design doc's "spec.md and log.md" section. Paths: `<worktree>/current-task/spec.md` and `log.md`. Plan writes `spec.md`, and only red may append scenarios to it afterwards, in rework. Every sheep reads all of `spec.md` and appends one line to `log.md`. Only Shinobu, review and ship read `log.md`.
+- **`spec.md` and `log.md`:** the shapes, log lines and next-step rules in the design doc's "spec.md and log.md" section. Paths: `<worktree>/current-task/spec.md` and `log.md`. Plan writes `spec.md`, and only red (or build, in variant A) may append scenarios to it afterwards, in rework. Every sheep reads all of `spec.md` and appends one line to `log.md`. Only Shinobu, review and ship read `log.md`.
 - **Test commands:** `shinobu-workspace.yaml` `projects.<p>.test` gains two optional keys, `run_file` (the task's test file, all cases) and `check` (lint + typecheck). For jung: `run_file: pnpm test:task {test_file} --reporter=verbose`, `check: pnpm check && pnpm typecheck`. Without `run_file`, sheep fall back to `run_one` per case; without `check`, they skip it and say so.
-- **What Shinobu packs into every sheep:** workspace root, worktree (absolute path), the `spec.md` and `log.md` paths, the test commands with `{slug}` filled in. In rework, the review findings routed to that sheep. On a re-spawn, the user's answers. Plan instead gets the task in the user's words, the spec Shinobu settled in conversation, project, slug and build mode.
+- **What Shinobu packs into every sheep:** workspace root, worktree (absolute path), the `spec.md` and `log.md` paths, the test commands with `{slug}` filled in. In rework, the review findings routed to that sheep; mixed findings route to red and go to both red and green. On a re-spawn, the user's answers. Plan instead gets the task in the user's words, the spec Shinobu settled in conversation, project, slug and build mode.
 - **Frontmatter:** every new or edited sheep gets `omitClaudeMd: true`. Because that also hides the managed project's own `CLAUDE.md`, every sheep reads the project's `CLAUDE.md` / `AGENTS.md` itself if present.
 
 ## Chunks
@@ -49,7 +50,7 @@ Graph: `{1, 2, 3, 4} → 7 → 5 → 6`. File ownership keeps 1–4 apart (`skil
 - `skills/start-task/scripts/create-worktree.py` (1-line fix): in `resolve_project()`, change `if not registry_ref_ok or registry_branch != detected:` to `if not registry_ref_ok:` so a valid `default_branch` in `shinobu-workspace.yaml` (such as `tr3/base-a` / `tr3/base-b`) is honoured instead of silently overridden by `origin/HEAD`.
 - `skills/plan-task/task-format.md` (new): the `spec.md` and `log.md` templates and the log rules, copied from the design doc. Every other skill points here.
 - `skills/plan-task/SKILL.md` (new):
-  1. **Worktree.** If `worktrees/<project>-<slug>` exists, reuse it. Otherwise run `start-task/scripts/create-worktree.py` from the workspace root, as `start-task` describes. Ignore the `status.json` it scaffolds; it's dead.
+  1. **Worktree.** If `worktrees/<project>-<slug>` exists, reuse it. Otherwise run `start-task/scripts/create-worktree.py` from the workspace root, as `start-task` describes. Ignore the `status.json` it scaffolds, except its `scope.base_branch`, which is `spec.md`'s `Base:` (the script's output doesn't carry it).
   2. **Resume.** If `log.md` ends with `plan: paused`, continue from it with the answers.
   3. **Read the code** enough to name real modules, entry points, callers and existing tests, plus the project's `CLAUDE.md` / `AGENTS.md`.
   4. **Write `spec.md`**: header, the spec as packed (filling small gaps with stated defaults), scenarios as one-sentence Gherkin lines tagged with requirement ids (use `scenario-maker`'s split rules for how many), and the design notes. Every requirement appears in at least one scenario. Never edit project source/tests or run git commits/pushes.
@@ -67,9 +68,9 @@ Graph: `{1, 2, 3, 4} → 7 → 5 → 6`. File ownership keeps 1–4 apart (`skil
 
 **Goal:** build sheep that work on all scenarios at once. B is three spawns; A is one spawn composed from B's skills.
 
-Every build sheep: reads all of `spec.md` (green and refactor too: the tests say what, the spec says why and what shape) and the project's `CLAUDE.md` / `AGENTS.md`; tests through real entry points; re-runs a failure that looks like a flake once before calling it red; finishes with `run_all` + `check` passing (red excepted: its cases must fail); never runs git commits, merges, or pushes (git belongs to `ship`); appends its line to `log.md`.
+Every build sheep: reads all of `spec.md` (green and refactor too: the tests say what, the spec says why and what shape) and the project's `CLAUDE.md` / `AGENTS.md`; tests through real entry points; re-runs a failure that looks like a flake once before calling it red; finishes with `run_all` + `check` passing (red excepted: its cases must fail); never runs git commits, merges, or pushes (git belongs to `ship`); appends its line to `log.md`. These shared rules live in `skills/build-task/build-rules.md`.
 
-- `skills/red-implementation/SKILL.md`, rewritten for **all scenarios**: one case per scenario into the test file, grouped as red sees fit. Each must fail for the right reason, or be logged as already passing. Run with `run_file`. Never touch implementation. In rework, add or fix only the cases review named; a new scenario is appended at the end of `spec.md`'s Scenarios. Log `red: done | <n> cases, <k> already passing`.
+- `skills/red-implementation/SKILL.md`, rewritten for **all scenarios**: one case per scenario into the test file, grouped as red sees fit. Each must fail for the right reason, or be logged as already passing. Run with `run_file`. Never touch implementation. Existing tests that a contract change breaks are red's to update, since green can't. In rework, add or fix only the cases review named; a new scenario is appended at the end of `spec.md`'s Scenarios. Log `red: done | <n> cases, <k> already passing`.
 - `skills/green-implementation/SKILL.md`, rewritten: build toward `spec.md`'s design until every case passes, then `run_all` + `check` until clean. Never edit tests or `spec.md`. Rough code is fine. In rework, fix the findings named. Log `green: done`.
 - `skills/green-refactor/SKILL.md` and `skills/red-refactor/SKILL.md`: small edits so they read as pass 1 (implementation, behaviour frozen) and pass 2 (tests: cosmetic, abstraction, modularity; case strings, inputs and assertions keep their meaning) of one agent. Drop their JSON outputs and their "stop on any failure, no retry" rule in favour of the flake retry.
 - `agents/sheep-red.md`, `agents/sheep-green.md`: new inputs (all of `spec.md`, not one scenario), prose return, `omitClaudeMd: true`.
@@ -97,12 +98,12 @@ Every build sheep: reads all of `spec.md` (green and refactor too: the tests say
      - Otherwise: `review: pass` (optionally followed by indented `[minor]` / `[nit]` non-blocking suggestions).
 - `agents/sheep-review.md`: new inputs, prose return, `omitClaudeMd: true`.
 - `skills/ship-task/SKILL.md` (new), by reference to the 1.0 skills (owns all git operations after acceptance):
-  1. **Gate.** The last non-indented verdict line of `log.md` must be `review: pass`; otherwise stop and say so.
+  1. **Gate.** The last non-indented verdict line of `log.md` must be `review: pass`, not counting `ship: paused` lines after it (so a stopped ship can resume); otherwise stop and say so.
   2. **Archive.** Copy `spec.md` and `log.md` to `<project root>/docs/archive/<slug>/`.
   3. **Mark Done.** If `spec.md` has a `Source:` task row, mark that row Done in the source file.
   4. **Commit** the task's changes, updated source doc, and the archive (`sync-task` step 3, single pass — never `current-task/`).
   5. **Merge** `origin/<base>` (`sync-task` step 4). On a conflict, stop with `Questions:` per `conflict-resolution`.
-  6. **Test** `run_all` + `check`, flake retry once. If red, stop; don't push.
+  6. **Test** `run_all` + `check`, flake retry once. If red, stop; don't push. Any stop after the gate logs `ship: paused | questions`; the re-spawn skips what git shows is done.
   7. **Push** the feature branch, then **integrate** into `<base>` (`integrate-task`).
   8. **Close:** remove the worktree and its `global-status.json` entry (`close-task` / `close-scope`, explicitly overriding `close-scope`'s 1.0 archive prereq of `report.json`/`report.md`/`scenarios.json` with 2.0's `spec.md` + `log.md`). Report `ship: done | merged to <base>` in the prose return (do not write a dead `ship: done` line to `current-task/log.md` right before deleting the worktree).
 
@@ -135,7 +136,7 @@ Every build sheep: reads all of `spec.md` (green and refactor too: the tests say
   - **Caps:** a sheep that returns nothing useful is re-spawned once, then reported. After 3 review rounds, ask the user.
 - `install_common.py`: adjust the substitutions for the new wording; run `python3 install.py` to regenerate `CLAUDE.md`, `GEMINI.md` and the Cursor rule.
 
-**Done when:** `python3 install.py` and `python3 test.py` run clean (update the `rule_drift` smoke if it pins old wording); a fresh session in the workspace root answers `shinobu what's next` as Shinobu using Read only; a real sheep's transcript shows no `CLAUDE.md` content.
+**Done when:** `python3 install.py` and `python3 test.py` run clean (update the `rule_drift` smoke if it pins old wording); a fresh session in the workspace root answers `shinobu what's next` as Shinobu using Read only; a real sheep's transcript shows no `CLAUDE.md` content. The `archive_side_effects` smoke is dropped: it checked 1.0 wording in `shinobu.md`.
 
 **Left undone:** the `agent`-setting Extra; Cursor and Antigravity checks. `README.md` and `docs/RUNTIME.md` still describe 1.0.
 
