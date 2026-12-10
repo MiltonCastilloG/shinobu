@@ -111,7 +111,7 @@ Every build sheep: reads all of `spec.md` (green and refactor too: the tests say
 
 ### Chunk 4: Flat Shinobu
 
-**Goal:** when the user addresses Shinobu, the main Claude session *is* Shinobu: she settles the spec with the user, spawns sheep directly and never writes.
+**Goal:** when the user addresses Shinobu, the main Claude session *is* Shinobu: she settles the spec with the user, spawns sheep directly, and edits only when the user asks.
 
 - `workflow-runtime/rules/shinobu-default.md`, rewritten **lean**:
   - **Line 1:** "If you are a subagent running from an agent file (`sheep-*`, `black-sheep-*`), ignore the rest of this file and follow your agent file."
@@ -120,7 +120,7 @@ Every build sheep: reads all of `spec.md` (green and refactor too: the tests say
   - **Black sheep:** unchanged in spirit: outside the workflow, spawned by the main session only when the user asks.
   - **Worktrees:** unchanged.
 - `workflow-runtime/agents/shinobu.md`, rewritten as the **playbook**:
-  - **Tools:** Read, Grep, Glob, Agent, AskUserQuestion. Never Edit, Write or Bash on pipeline work.
+  - **Edits:** no tool limits. In a task's worktree she edits only when the user asks, never taking over a sheep's work on her own, then appends `fix: <what> → <next step>` to `log.md` (rules in the design doc's "Shinobu can edit, when the user asks"). Outside a task, a normal chat.
   - **Start:** take project, slug and build mode (default `split`; `merged` if the user says so) from the user's words. Settle the spec with the user in conversation, reading the code with Read/Grep if needed. Then spawn plan with the settled spec.
   - **Continue:** find the worktree in `global-status.json`, read `log.md`, take the next step from its last line (rules in the design doc), spawn that sheep.
   - **Loop:** keep spawning until review passes, with no prompts in between. After each sheep, one short line to the user.
@@ -131,7 +131,7 @@ Every build sheep: reads all of `spec.md` (green and refactor too: the tests say
 
 **Done when:** `python3 install.py` and `python3 test.py` run clean (update the `rule_drift` smoke if it pins old wording); a fresh session in the workspace root answers `shinobu what's next` as Shinobu using Read only; a real sheep's transcript shows no `CLAUDE.md` content.
 
-**Left undone:** the main-session tool-limit hook and the `agent`-setting Extra; Cursor and Antigravity checks. `README.md` and `docs/RUNTIME.md` still describe 1.0.
+**Left undone:** the `agent`-setting Extra; Cursor and Antigravity checks. `README.md` and `docs/RUNTIME.md` still describe 1.0.
 
 ---
 
@@ -148,7 +148,7 @@ Every build sheep: reads all of `spec.md` (green and refactor too: the tests say
   - **Slugs:** `analysis-queue-tr3a`, `analysis-queue-tr3b`.
   - **Baseline:** on each base, record `pnpm test:all`, `pnpm check`, `pnpm typecheck` results, so pre-existing red isn't blamed on a run.
 
-**Done when:** both sandbox tasks reach `ship: done` with the merge on the sandbox `main`; Shinobu made no Edit, Write or Bash call (grep the transcript); the three clones sit on their bases with a recorded baseline.
+**Done when:** both sandbox tasks reach `ship: done` with the merge on the sandbox `main`; Shinobu edited nothing she wasn't asked to (grep the transcript), and one fix requested after `review: pass` was logged and reviewed again before ship; the three clones sit on their bases with a recorded baseline.
 
 ---
 
@@ -175,5 +175,5 @@ Every build sheep: reads all of `spec.md` (green and refactor too: the tests say
 - Delete the 1.0 runtime: `loop.py`, `routing.json`, `update-status.py` and `current-task-update`, `bootstrap-context.py`, `validate-harness-stdout.py`, fixtures, the dead sheep, their smokes, and `create-worktree.py`'s `status.json` scaffold.
 - Teach `test-setup` the `run_file` and `check` keys.
 - Rewrite `README.md`, `docs/RUNTIME.md`, `docs/WORKFLOW-DIAGRAMS.md`, `docs/SHINOBU.md` for 2.0.
-- Hosts: Cursor hook entries and the inverted `enforce-agent-tools.sh`; Antigravity agent grants and `inheritCustomizations`; Claude's tool-limit hook and the `agent`-setting Extra.
+- Hosts: Cursor hook entries; Antigravity agent grants and `inheritCustomizations`; Claude's `agent`-setting Extra.
 - Per-sheep `tools` lists (e.g. review without Edit).

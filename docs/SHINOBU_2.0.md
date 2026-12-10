@@ -23,7 +23,7 @@ This redesign removes the middle tier and lets sheep work on every case at once.
 - The session the user talks to runs Shinobu, through the host's instruction file. See "Where Shinobu runs".
 - Shinobu spawns sheep directly with Task and asks the user directly (`AskUserQuestion`). No parent relay, no fresh Shinobu per message.
 - **Two files are the state**, in `current-task/` in the worktree. `spec.md` is the contract: spec, scenarios, design notes. `log.md` is the record: each sheep appends one line when it finishes, and the last line says which step is next. No `status.json`, no `scenarios.json`, no JSON returns, and no `sheep-status`. See "spec.md and log.md".
-- `loop.py` is retired: no per-case loop is left to drive. Shinobu herself has no write tools (see "Shinobu needs no write tools at all").
+- `loop.py` is retired: no per-case loop is left to drive. Shinobu edits directly only when the user asks (see "Shinobu can edit, when the user asks").
 
 ### Sheep
 
@@ -83,7 +83,8 @@ Owning modules, changed contracts, callers and existing tests affected.
 - ship: done | merged to main
 ```
 
-- **Next step** is read off the last log line: plan → red (split) or build (merged); red → green; green → refactor, or → review in rework; refactor → review; build → review; review `changes → x` → x; review `pass` → wait for `sync`; ship → done.
+- **Next step** is read off the last log line: plan → red (split) or build (merged); red → green; green → refactor, or → review in rework; refactor → review; build → review; review `changes → x` → x; `fix: … → x` → x; review `pass` → wait for `sync`; ship → done.
+- A direct fix by Shinobu appends `fix: <what> → <next step>` (see "Shinobu can edit, when the user asks").
 - A sheep that stops on questions appends `<step>: paused | questions`. Its answers come back in the re-spawn, and it resumes from the files.
 - Ship copies both files into the project's `docs/archive/<slug>/`: `spec.md` as what was built, `log.md` as how it went.
 
@@ -180,12 +181,13 @@ From [`SHINOBU_NEXT_STEPS.md`](SHINOBU_NEXT_STEPS.md): Artifacts, Cases, Spec, I
 4. **Default `build_mode`: `split` (Variant B).** Hypothesis: B gives better quality at a higher cost in tokens. Test Run 3 tests this once both are built.
 5. **Where Shinobu runs: in the host's instruction file, the same way on every host.** See below.
 6. **`loop.py` is retired.** With one red for all tests and one green for all implementation, there is no per-case loop to drive. Shinobu 1.0, `loop.py` included, stays on the `shinobu-1.0` branch.
-7. **`start` folds into `plan`.** Plan runs the existing `create-worktree.py` first, so Shinobu needs no shell and the pipeline saves a spawn. The saving is the spawn, not the script. If plan pauses, it resumes inside the worktree it made. If it fails early, the empty worktree is reused on retry, or removed by `black-sheep-cancel-worktree`.
+7. **`start` folds into `plan`.** Plan runs the existing `create-worktree.py` first, so the pipeline saves a spawn. The saving is the spawn, not the script. If plan pauses, it resumes inside the worktree it made. If it fails early, the empty worktree is reused on retry, or removed by `black-sheep-cancel-worktree`.
 8. **`spec.md` and `log.md` are the only state** (2026-12-10). The contract and the record are separate files: nobody edits the contract after plan, and the log is append-only. No status file, no JSON artifacts, no JSON returns, no per-step commits. The last log line is where the task stands. The diff is the proof.
 9. **The spec is settled in conversation.** Shinobu, in the main session, asks the user the product questions herself. Plan writes the result into `spec.md`. If plan finds a new question while reading the code, it returns it and Shinobu asks.
 10. **Sheep answer in short prose.** A blocked sheep ends with a `Questions:` heading; Shinobu asks the user and re-spawns the same sheep with the answers.
 11. **Black sheep stay outside the workflow.** The main session spawns one only when the user asks, never as a pipeline step. That holds when the main session is Shinobu.
 12. **Test Run 3 runs on jung 2.12 `analysis-queue`.**
+13. **Shinobu may edit** (2026-12-10; replaces "Shinobu has no write tools"). Only when the user asks, and an edit in a task's worktree is logged so it goes through review.
 
 ## Where Shinobu runs
 
@@ -211,40 +213,26 @@ From [`SHINOBU_NEXT_STEPS.md`](SHINOBU_NEXT_STEPS.md): Artifacts, Cases, Spec, I
 | Main-agent mode (see Extra) | `agent` setting / `--agent` | `mainAgent: true` agent, picked in the CLI `/agents` panel or with `--agent`; the app's picker isn't documented | None known |
 | Headless | `claude -p` | `agy -p` (`--print`), with `--agent` and `--output-format` | `cursor-agent -p` |
 
-### Shinobu needs no write tools at all
+### Shinobu can edit, when the user asks
 
-With `loop.py` gone, Shinobu only reads state, spawns sheep and asks the user:
-- **Her tools:** Read, Grep, Glob, the subagent tool, and the ask-the-user tool. No Edit, no Write, no shell.
-- **Everything that writes is a sheep.**
-  - plan runs `create-worktree.py` (pull, worktree, registry) before anything else.
-  - Each sheep appends its line to `log.md` before it returns.
-  - ship refuses unless the last log line is a review pass.
-- **Done flags go too.** A case is done when its test passes; review checks that.
+Shinobu has no tool limits: no hook, no restricted tool list. A ban would make every one-line fix a cold start, and would block edits in ordinary chats in the same folder too.
 
-Without a shell, there is no Bash hole: limiting her tools closes the gap completely.
+- **Outside a task:** a normal chat, no extra rules.
+- **In a task's worktree:** she edits only when the user asks her to. She never takes over a sheep's work on her own; findings and failures still go to sheep.
+- **After an edit in a worktree:** she appends `fix: <what> → <next step>` to `log.md`. The next step is the one that was already due, or `review` if the last line was a review pass or the fix settles review's findings. Several small fixes can share one line and one review.
 
-### Gap: limiting Shinobu's tools
-
-An instruction file can't remove tools. Without a limit, Shinobu could do the repair work herself, as the parent and outside agents did unrecorded in TR2. Each host needs its own mechanism:
-
-| Host | Without the Extra | With the Extra |
-|---|---|---|
-| Claude | A `PreToolUse` hook that denies Edit, Write, NotebookEdit and Bash when `agent_type` is absent, i.e. in the main session. Docs-based, untested. | **Closed.** The agent's `tools` list holds only the tools above. |
-| Antigravity | A `PreToolUse` deny hook. It can't tell Shinobu from a sheep without an agent field, so it's unreliable. | **Likely closed**, through a `mainAgent` agent with a `tools` list. Documented for the CLI; to verify in the app. |
-| Cursor | **Open today.** `enforce-agent-tools.sh` only limits calls that carry a subagent name, and the main chat carries none, so it is allowed everything. Fix: invert it, so a call with no agent name gets Shinobu's limits. | No main-agent mode known; the inverted hook is the only route. |
-
-**Catch with any folder-wide limit:** it applies to every session in that folder, including sessions that develop Shinobu itself. Develop Shinobu in a worktree under `worktrees/shinobu-<branch>`, which then needs its own settings without the limit, or give the hook an explicit bypass (e.g. an environment variable).
+Ship refuses unless the last log line is a review pass, so a logged fix can't ship unreviewed. The gap is a fix she forgets to log after a pass. Accepted for now: Test Run 3's transcripts show whether it happens, and a hook is added only if it does.
 
 ### Extra: a main-agent mode
 
-Build this after the primary path works. It replaces "instructions plus a hook" with a real agent definition for the main session.
+Build this after the primary path works. It replaces the instruction file with a real agent definition for the main session. It is not needed to limit her tools.
 
 **Claude Code: the `agent` setting.**
 - **Turn it on:** `"agent": "shinobu"` in the folder's `.claude/settings.local.json`, so it stays personal and untracked. Use `.claude/settings.json` if the whole team should get it. `claude --agent shinobu` does the same for one session and overrides the setting.
 - **What changes:**
   - The agent's prompt replaces Claude Code's default system prompt.
   - Its `tools` and `model` apply to the main session.
-  - Leaving `Agent` out of `tools` would stop it spawning sheep, so keep it in. `Agent(sheep-red, …)` can allow-list exactly which sheep it may spawn; that syntax only works for a main session started this way.
+  - Leave `tools` out, so she keeps every tool. If a list is ever set, it must include `Agent`, or she can't spawn sheep. `Agent(sheep-red, …)` can allow-list exactly which sheep it may spawn; that syntax only works for a main session started this way.
   - `initialPrompt` is auto-submitted as the first turn. It could run a "where are we?" read of `log.md`.
 - **What stays the same:**
   - CLAUDE.md still loads. `omitClaudeMd` is ignored for the main session. Keep the lean CLAUDE.md as a pointer, or make it empty for this folder.
@@ -252,9 +240,8 @@ Build this after the primary path works. It replaces "instructions plus a hook" 
 - **Tested 2026-12-09/10** with a throwaway `probe` agent whose tools were Read and Glob, in the CLI and the desktop app. Both answered as the probe with only those tools. The probe folder has since been removed.
 
 **Antigravity: a `mainAgent` custom agent.**
-- **Turn it on:** `.agents/agents/shinobu.md` with `mainAgent: true` (the default), `subagent: false`, and a `tools` list without `edit_file`, `write_file` and `run_command`. Pick it in the CLI `/agents` panel, or with `agy --agent shinobu`.
+- **Turn it on:** `.agents/agents/shinobu.md` with `mainAgent: true` (the default), `subagent: false`, and no restrictive `tools` list. Pick it in the CLI `/agents` panel, or with `agy --agent shinobu`.
 - **Unknowns:**
   - Whether the app can pick a main agent. Not documented.
-  - Whether `invoke_subagent` must be listed in `tools` for it to spawn sheep. To verify.
 
-**Cursor:** no documented way to make a custom agent the main chat agent. Stay on the instruction file plus the inverted `enforce-agent-tools.sh`.
+**Cursor:** no documented way to make a custom agent the main chat agent. Stay on the instruction file.
