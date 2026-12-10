@@ -198,6 +198,8 @@ From [`SHINOBU_NEXT_STEPS.md`](SHINOBU_NEXT_STEPS.md): Artifacts, Cases, Spec, I
 12. **Test Run 3 runs on jung 2.12 `analysis-queue`.**
 13. **Shinobu may edit** (2026-12-10; replaces "Shinobu has no write tools"). Only when the user asks, and an edit in a task's worktree is logged so it goes through review.
 14. **Bypass permissions is the recommended way to run** (2026-12-10), and Shinobu adds no permission limits of her own. See "Permissions: run in bypass".
+15. **Fewer, fuller scenarios in `task-format.md`** (2026-12-10, after Test Run 3). Plan merges scenarios that share a `When` using `And` / `But`, writes scenarios for new user-visible behaviour only (existing coverage is named in Design), and targets 3–6 scenarios (8 at most). Red writes one case per scenario checking every `And` and `But` (with soft assertions where supported) and no extra cases; review rejects a case that skips one.
+16. **No questions between plan and acceptance, except refactor and review** (2026-12-10, after Test Run 3; refines 10). Red, green and build never ask the user; environment blockers log `<step>: stopped | <reason>`. Existing tests broken by the task's change are always in red's scope. When green finds a wrong or stale test, it logs `green: changes → red` once per task (and `green: done | disputed: <case>` for review to rule on if still wrong after red's reply). Refactor asks only if a cleanup would change behaviour, and review only on a spec contradiction or open product choice; Shinobu holds either until acceptance unless work cannot continue.
 
 ## Where Shinobu runs
 

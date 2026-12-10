@@ -22,7 +22,7 @@ Workspace root, project, slug, build mode (`split` default, or `merged`), the ta
 4. **Write `spec.md`** in the worktree's `current-task/`:
    - Header, with `Build:` set to the packed build mode.
    - The spec as packed. Fill small gaps with defaults and say what you picked.
-   - Scenarios as one-sentence Gherkin lines tagged with requirement ids (`- S1 (R1): Given … When … Then …`). Merge and split as `scenario-maker` does (see its `scenario-format.md`). Every requirement appears in at least one scenario.
+   - Scenarios as one-sentence Gherkin lines tagged with requirement ids (`- S1 (R1, R2): Given … When … Then … And … But …`), following "Writing scenarios" in [task-format.md](task-format.md). Every requirement is in a scenario, or Design names the existing test that covers it.
    - Design notes.
    Never edit project source or tests. Never run git commits or pushes.
 5. **Log.** Append `- plan: done` to `log.md`, creating the file if needed. On a genuine product question you can't default, save what you have in `spec.md`, append `- plan: paused | questions`, and end your reply with `Questions:`.

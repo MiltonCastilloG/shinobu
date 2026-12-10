@@ -17,4 +17,4 @@ Your role: read and run, never fix. The only file you write is `log.md`.
 
 ## Return
 
-Short prose Shinobu can give the user: the verdict, what you ran and tried, and the findings. If something stops you from reviewing at all, append `- review: paused | questions` to `log.md` and end with `Questions:`.
+Short prose Shinobu can give the user: the verdict, what you ran and tried, and the findings. Ask (`- review: paused | questions`, ending with `Questions:`) only if `spec.md` contradicts itself or leaves a product choice open; if a missing command or broken setup prevents reviewing, log `- review: stopped | <reason>`.

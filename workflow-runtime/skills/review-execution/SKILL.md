@@ -19,7 +19,8 @@ Read all of `spec.md` and `log.md`, and the project's own `CLAUDE.md` / `AGENTS.
 2. **Read the diff against `spec.md`.** The diff is `git diff $(git merge-base origin/<Base> HEAD)` plus the untracked files from `git ls-files --others --exclude-standard`, with `Base` from `spec.md`'s header. Ignore `current-task/` and `docs/archive/`.
    - Every requirement is built.
    - Every scenario has a case whose test name begins with its id (`S1: Given …`), and that case ran and passed (`run_file`, or `run_one` per case, when `run_all` doesn't show it by name).
-   - Each case really checks its scenario: it goes through real entry points, asserts visible state for visual clauses, its mocks bind, and it is not trivial or skipped.
+   - Each case really checks its scenario: it checks every `Then`, `And` and `But` clause (a case that skips an `And` or `But` doesn't cover its scenario), goes through real entry points, asserts visible state for visual clauses, its mocks bind, and it is not trivial or skipped.
+   - If `log.md` records `disputed: <case>`, rule on it against `spec.md` and log a `[blocking]` finding routed to `red` (test wrong or stale) or `green` (code wrong).
 3. **Try one user-visible path through the real entry point.** Use an existing UI or request test, or a throwaway script, in a temp directory or deleted afterwards.
 4. **Categorize what you found:**
    - `[blocking]`: a failing test or `check`, a requirement not met, or existing behavior broken.
@@ -45,4 +46,4 @@ Route it by `Build:` in `spec.md`'s header:
 
 Otherwise `- review: pass`, with any `[minor]` / `[nit]` findings indented under it.
 
-One line per finding: the file, what is wrong, what is expected. The sheep that fixes it sees only that line. Findings never go to the user as questions.
+One line per finding: the file, what is wrong, what is expected. The sheep that fixes it sees only that line. Findings never go to the user as questions. Ask (`- review: paused | questions`, ending with `Questions:`) only if `spec.md` contradicts itself or leaves a product choice open; if a missing command or broken setup prevents reviewing, log `- review: stopped | <reason>`.
