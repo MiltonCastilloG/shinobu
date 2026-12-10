@@ -23,7 +23,7 @@ Black sheep are outside the workflow. The main session, Shinobu included, spawns
 
 - **`black-sheep-install-project`** clones a project into `projects/<name>` and registers it. Pack the git URL and, optionally, a name. First get an explicit yes naming the clone and the registry write.
 - **`black-sheep-test-setup`** gives a registered project a test harness and its `test:` block. Pack the project name. No yes needed; project changes stay uncommitted.
-- **`black-sheep-cancel-worktree`** destroys a task with no record: remote and local branch, worktree, registry entry. Pack the task (`<project>:<n>` or `<project>/<slug>`). First get an explicit yes naming the task and saying its remote branch will be deleted.
+- **`black-sheep-cancel-worktree`** destroys a task with no record: remote and local branch, worktree, registry entry. Pack the task (`<project>:<n>` or `<project>/<slug>`). First get an explicit yes naming the task and saying its remote branch will be deleted. Asking to cancel, revert, undo or throw away a whole task is asking for this black sheep: never remove the worktree, branch or registry entry by hand, since its script needs the entry to find the task.
 
 ## Worktrees
 
