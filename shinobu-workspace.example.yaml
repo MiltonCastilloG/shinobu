@@ -34,6 +34,8 @@ projects:
     # test.run_one runs one case: loop.py fills {test_file} and {case} (the name regex
     # "(^| )<id>: Given "), both shell-quoted, so leave them unquoted here.
     # run_all runs the whole suite.
+    # Optional: test.run_file runs the task's whole test file ({test_file} filled in); without it
+    # sheep fall back to run_one per case. test.check is lint + typecheck; without it sheep skip it.
     # test:
     #   run_one: "python3 test.py {test_file} --case {case}"
     #   run_all: "python3 test.py"
@@ -99,6 +101,8 @@ projects:
     # test:
     #   run_one: "pnpm test {test_file} -t {case}"
     #   run_all: "pnpm test"
+    #   run_file: "pnpm test {test_file}"
+    #   check: "pnpm lint && pnpm typecheck"
     #   test_file: "tests/{slug}.test.ts"
 
   # some-other-project:
