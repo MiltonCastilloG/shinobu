@@ -177,7 +177,7 @@ def resolve_project(workspace: Path, registry: dict[str, Any], project_id: str) 
         registry_ref_ok = ref_exists(
             project_path, f"refs/heads/{registry_branch}"
         ) or ref_exists(project_path, f"refs/remotes/origin/{registry_branch}")
-        if not registry_ref_ok or registry_branch != detected:
+        if not registry_ref_ok:
             default_branch_name = detected
     return ProjectConfig(
         project_id=project_id,
