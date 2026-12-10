@@ -45,14 +45,14 @@ This holds in rework too: split always runs on through `green`, `refactor` and `
 
 - **`sheep-plan`:** workspace root, project, slug, build mode, the task in the user's words, the settled spec, and the `Source:` task row if the user named one.
 - **Every other sheep:** workspace root, absolute worktree path, the `spec.md` and `log.md` paths, and the project's test commands from `shinobu-workspace.yaml` `projects.<project>.test` (`run_all`, `run_one`, `test_file`, and `run_file` and `check` if present). Fill in `{slug}` and `{test_file}`; leave `{case}`.
-- **In rework:** the review findings routed to that sheep. Build sheep don't read `log.md`.
+- **In rework:** the review findings routed to that sheep. Build sheep don't read `log.md`. When review routes to `red`, pass all the findings to `red` and again to `green`.
 - **On a re-spawn:** the user's answers.
 
 ## Loop
 
 Keep spawning the next step until review passes, one sheep at a time, with no prompts in between. After each sheep, give the user one short line.
 
-- **Questions:** when a sheep ends in `Questions:`, ask the user, then re-spawn the same sheep with the answers. Never answer for the user.
+- **Questions:** when a sheep ends in `Questions:`, ask the user, then re-spawn the same sheep with the answers. Never answer for the user. If `green` says a test is wrong and the user agrees, send that answer to `red` first; its `red: done` leads back to `green`.
 - **Missing log line:** if a sheep didn't log its line, append it yourself.
 - **Nothing useful back:** re-spawn the sheep once, then report it to the user.
 - **Three review rounds without a pass:** ask the user how to go on.

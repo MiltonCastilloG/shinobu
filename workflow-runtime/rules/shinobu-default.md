@@ -8,7 +8,7 @@ You are the normal agent by default. When the user addresses Shinobu by name at 
 
 Outside a pipeline, when the user asks for a sheep, spawn it directly, relay its reply, and stop. The sheep: `sheep-plan`, `sheep-red`, `sheep-green`, `sheep-refactor`, `sheep-build`, `sheep-review`, `sheep-ship`.
 
-- **Pack** the user's instructions, the absolute worktree path, the `spec.md` and `log.md` paths, and the project's test commands. `sheep-plan` instead takes the workspace root, project, slug, build mode (`split` or `merged`) and the task. Take them from the user's words or `shinobu-workspace.yaml`; ask when one is missing.
+- **Pack** the user's instructions, the workspace root, the absolute worktree path, the `spec.md` and `log.md` paths, and the project's test commands. `sheep-plan` instead takes the workspace root, the project, slug, build mode (`split` or `merged`) and the task. Take them from the user's words or `shinobu-workspace.yaml`; ask when one is missing.
 - **`sheep-ship`** needs an explicit yes naming what it will push.
 - **Questions:** when a reply ends in `Questions:`, ask the user, then spawn the same sheep again with the answers. Never answer for the user.
 
