@@ -27,5 +27,4 @@ When paths or the feature branch are missing, return that as a question in `open
 
 ## Safety
 
-- Only when explicitly invoked.
 - Never resolve conflicts without user input; never force push; never destructive git without approval.

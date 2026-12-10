@@ -7,7 +7,7 @@ description: "Ship an accepted task: archive, commit, merge base, test, push, in
 
 Take a task from `review: pass` to merged and closed. The user's `sync` was the approval, so ask for no consent. Never force-push. Never destroy uncommitted work.
 
-Several steps point at 1.0 skills. Use their git steps only. Where they speak of JSON, `status.json`, `open_questions`, `summary` or handoffs, use `spec.md`, `log.md` and short prose instead. Ignore their "only when explicitly invoked" and "resolve with the user" lines, except for conflicts.
+Several steps point at 1.0 skills. Use their git steps only. Where they speak of JSON, `status.json`, `open_questions`, `summary` or handoffs, use `spec.md`, `log.md` and short prose instead. Their "resolve with the user" lines apply to conflicts only.
 
 ## Inputs
 

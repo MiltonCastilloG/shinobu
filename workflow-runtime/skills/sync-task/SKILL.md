@@ -27,5 +27,4 @@ When the worktree path is missing, return that as a question in `open_questions`
 
 ## Safety
 
-- Only when explicitly invoked.
 - Never force push, amend without explicit ask + git-safety rules, commit secrets, or update git config.

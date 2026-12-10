@@ -1,16 +1,11 @@
-"""Black sheep structure: each has its skill and permissions; Shinobu never spawns one."""
+"""Black sheep structure: each has its skill; Shinobu never spawns one."""
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
-from tests.smoke._helpers import run_hook
-
 AGENTS = "workflow-runtime/agents"
-PERMISSIONS = ".cursor/hooks/agent-permissions.json"
-HOOK = ".cursor/hooks/enforce-agent-tools.sh"
 # Shinobu's spawn surface: nothing here may name a black sheep.
 SHINOBU_SURFACE = ("workflow-runtime/skills/shinobu/routing.json", "workflow-runtime/agents/shinobu.md")
 
@@ -19,7 +14,6 @@ EXPECTED = {"black-sheep-test-setup", "black-sheep-cancel-worktree", "black-shee
 
 def run(root: Path) -> None:
     failures: list[str] = []
-    permissions = json.loads((root / PERMISSIONS).read_text(encoding="utf-8"))
 
     found = {p.stem for p in (root / AGENTS).glob("black-sheep-*.md")}
     if found != EXPECTED:
@@ -35,14 +29,10 @@ def run(root: Path) -> None:
             failures.append(f"fail: {name}.md names no existing skill")
         if "Parent-only" not in text:
             failures.append(f"fail: {name}.md description does not say Parent-only")
-        if name not in permissions:
-            failures.append(f"fail: {name} has no permissions entry")
-        else:
-            result = run_hook(root / HOOK, {"tool_name": "Shell", "subagent_type": name})
-            if result.get("permission") != "allow":
-                failures.append(f"fail: hook denies Shell to {name}: {result}")
-            if permissions[name].get("task") or permissions[name].get("ask_question"):
-                failures.append(f"fail: {name} must not spawn agents or ask the user")
+        # 2.0 chunk 7: the permissions-entry and hook-allows-Shell checks are gone;
+        # the preToolUse hook no longer applies, so black sheep carry no tool limits.
+        if re.search(r"^(tools|disallowedTools|permissionMode):", text, re.M):
+            failures.append(f"fail: {name}.md carries a tool or permission limit")
 
     for rel in SHINOBU_SURFACE:
         if "black-sheep" in (root / rel).read_text(encoding="utf-8"):

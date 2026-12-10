@@ -20,28 +20,6 @@ alwaysApply: true
 
 """
 
-ANTIGRAVITY_TOOLS_BY_AGENT: dict[str, list[str]] = {
-    "shinobu": [
-        "read_file",
-        "run_command",
-        "manage_task",
-        "invoke_subagent",
-        "ask_question",
-    ],
-    "sheep-start": [
-        "read_file",
-        "run_command",
-        "manage_task",
-    ],
-}
-ANTIGRAVITY_DEFAULT_SHEEP_TOOLS: list[str] = [
-    "read_file",
-    "edit_file",
-    "write_file",
-    "run_command",
-    "manage_task",
-]
-
 _COPY_FALLBACK = False
 
 
@@ -99,19 +77,16 @@ def _split_frontmatter(raw: str) -> tuple[dict[str, str], str]:
 
 
 def render_antigravity_agent(agent_path: Path) -> str:
-    """Render an Antigravity `.agents/agents/<name>.md` file with explicit subagent tools."""
+    """Render an Antigravity `.agents/agents/<name>.md` file; no `tools` grant (2.0: agents are unconstrained)."""
     meta, body = _split_frontmatter(agent_path.read_text(encoding="utf-8"))
     name = meta.get("name") or agent_path.stem
     description = meta.get("description") or f'"{name} subagent"'
-    tools = ANTIGRAVITY_TOOLS_BY_AGENT.get(name, ANTIGRAVITY_DEFAULT_SHEEP_TOOLS)
-    tools_inline = "[" + ", ".join(tools) + "]"
     frontmatter = (
         "---\n"
         f"name: {name}\n"
         f"description: {description}\n"
         "subagent: true\n"
         "mainAgent: false\n"
-        f"tools: {tools_inline}\n"
         "---\n\n"
     )
     return frontmatter + body

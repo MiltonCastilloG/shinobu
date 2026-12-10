@@ -1,22 +1,13 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
-
-from tests.smoke._helpers import run_hook, script
 
 
 def run(root: Path) -> None:
-    hook = script(root, ".cursor/hooks/enforce-agent-tools.sh")
-    cases = [
-        {"tool_name": "Shell", "agent_type": "shinobu"},
-        {"tool_name": "Read", "agent_type": "shinobu"},
-        {"tool_name": "Shell"},
-        {"tool_name": "Write", "description": "Update shinobu.md and routing.json"},
-        {"tool_name": "Grep", "description": "find references to shinobu in README"},
-        {"tool_name": "Write", "subagent_type": "sheep-spec"},
-    ]
-    for payload in cases:
-        result = run_hook(hook, payload)
-        if result.get("permission") != "allow":
-            raise AssertionError(f"fail: expected allow for {payload}, got {result}")
+    # 2.0 chunk 7: the enforce-agent-tools.sh allow/deny cases are gone (the hook is
+    # dead code, no longer wired). Check instead that no tool limit is wired in.
+    hooks = json.loads((root / ".cursor/hooks.json").read_text(encoding="utf-8"))
+    if "preToolUse" in hooks.get("hooks", {}):
+        raise AssertionError("fail: .cursor/hooks.json still wires a preToolUse hook")
     print("smoke-agent-tools: ok")

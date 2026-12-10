@@ -109,7 +109,7 @@ def write_claude_md() -> None:
 
 
 def install_antigravity_runtime() -> tuple[int, str]:
-    """Generate .agents/agents/*.md with native tool grants and link .agents/skills."""
+    """Generate .agents/agents/*.md and link .agents/skills."""
     agent_count = write_antigravity_agents(RUNTIME_ROOT / "agents", ANTIGRAVITY_AGENTS)
     skill_mode = link_dir(RUNTIME_ROOT / "skills", ANTIGRAVITY_SKILLS)
     return agent_count, skill_mode
@@ -164,11 +164,6 @@ def print_success(
     print("  2. Invoke Shinobu to start or continue a task:")
     print("       shinobu start <project> <task>")
     print("       shinobu continue")
-    print()
-    print(
-        "Note: Claude Code does not replicate Cursor hooks; Antigravity enforces "
-        "per-agent tool limits via generated .agents/agents/*.md frontmatter."
-    )
 
 
 def main() -> None:
