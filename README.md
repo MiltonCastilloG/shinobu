@@ -58,7 +58,19 @@ This writes a minimal `shinobu-workspace.yaml` (shinobu-only registry), ensures 
 
 Open the cloned repository folder in Cursor, Claude Code, or Antigravity.
 
-### 3. Run with Shinobu
+### 3. Turn on bypass permissions (recommended)
+
+**Shinobu is designed to run with permission prompts bypassed.** Otherwise a prompt or a denial can stop a sheep mid-step. Choose the mode before you start; sheep inherit it from the main session.
+
+- **Claude Code desktop:** turn on **Settings > Claude Code > Allow bypass permissions mode**, then pick **Bypass permissions** under the message box.
+- **Claude Code CLI:** `claude --permission-mode bypassPermissions`
+- **Antigravity CLI:** `agy --dangerously-skip-permissions`
+
+Shinobu never changes your permission settings; this is your choice. Deny and ask rules still apply in Claude Code, so remove any that block the pipeline.
+
+> **Know the risk.** In bypass, agents run commands on your machine without asking, and a worktree is not a sandbox. Claude Code's docs recommend bypass only in a container or VM. Wherever you run it, back up real data and keep production credentials out of reach.
+
+### 4. Run with Shinobu
 
 Address Shinobu by name:
 

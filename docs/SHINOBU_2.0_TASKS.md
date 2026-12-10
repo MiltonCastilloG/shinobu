@@ -27,17 +27,18 @@ Goal: a runnable 2.0 on Claude Code, in both build variants, then Test Run 3 on 
 | 2 | Build side: red, green, refactor (B) and build (A) | none | 1, 3, 4 |
 | 3 | Review and ship | none | 1, 2, 4 |
 | 4 | Flat Shinobu: instruction file and playbook | none | 1, 2, 3 |
-| 5 | Sandbox smoke and Test Run 3 setup | 1–4 | none |
+| 5 | Sandbox smoke and Test Run 3 setup | 1–4, 7 | none |
 | 6 | Test Run 3 | 5 | none |
+| 7 | Unconstrained agents (runs before 5) | 1–4 | none |
 
-Graph: `{1, 2, 3, 4} → 5 → 6`. File ownership keeps 1–4 apart (`skills/` = `workflow-runtime/skills/`, `agents/` = `workflow-runtime/agents/`):
+Graph: `{1, 2, 3, 4} → 7 → 5 → 6`. File ownership keeps 1–4 apart (`skills/` = `workflow-runtime/skills/`, `agents/` = `workflow-runtime/agents/`):
 
 | Chunk | Owns |
 |---|---|
-| 1 | `agents/sheep-plan.md`, `skills/plan-task/`, `skills/plan-task/task-format.md`, `shinobu-workspace.example.yaml`, local `shinobu-workspace.yaml` |
+| 1 | `agents/sheep-plan.md`, `skills/plan-task/`, `skills/plan-task/task-format.md`, `skills/start-task/scripts/create-worktree.py`, `shinobu-workspace.example.yaml`, local `shinobu-workspace.yaml` |
 | 2 | `skills/red-implementation/`, `skills/green-implementation/`, `skills/green-refactor/`, `skills/red-refactor/`, `skills/build-task/`, `agents/sheep-red.md`, `agents/sheep-green.md`, `agents/sheep-refactor.md`, `agents/sheep-build.md` |
 | 3 | `skills/review-execution/`, `agents/sheep-review.md`, `skills/ship-task/`, `agents/sheep-ship.md` |
-| 4 | `workflow-runtime/rules/shinobu-default.md`, `agents/shinobu.md`, `install_common.py` / `install.py`, generated `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/shinobu-default.mdc` |
+| 4 | `workflow-runtime/rules/shinobu-default.md`, `agents/shinobu.md`, `install_common.py` / `install.py`, `tests/smoke/rule_drift.py`, generated `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/shinobu-default.mdc` |
 
 ---
 
@@ -45,12 +46,13 @@ Graph: `{1, 2, 3, 4} → 5 → 6`. File ownership keeps 1–4 apart (`skills/` =
 
 **Goal:** one spawn that turns a settled spec into a worktree holding `spec.md` and `log.md`.
 
+- `skills/start-task/scripts/create-worktree.py` (1-line fix): in `resolve_project()`, change `if not registry_ref_ok or registry_branch != detected:` to `if not registry_ref_ok:` so a valid `default_branch` in `shinobu-workspace.yaml` (such as `tr3/base-a` / `tr3/base-b`) is honoured instead of silently overridden by `origin/HEAD`.
 - `skills/plan-task/task-format.md` (new): the `spec.md` and `log.md` templates and the log rules, copied from the design doc. Every other skill points here.
 - `skills/plan-task/SKILL.md` (new):
   1. **Worktree.** If `worktrees/<project>-<slug>` exists, reuse it. Otherwise run `start-task/scripts/create-worktree.py` from the workspace root, as `start-task` describes. Ignore the `status.json` it scaffolds; it's dead.
   2. **Resume.** If `log.md` ends with `plan: paused`, continue from it with the answers.
   3. **Read the code** enough to name real modules, entry points, callers and existing tests, plus the project's `CLAUDE.md` / `AGENTS.md`.
-  4. **Write `spec.md`**: header, the spec as packed (filling small gaps with stated defaults), scenarios as one-sentence Gherkin lines tagged with requirement ids (use `scenario-maker`'s split rules for how many), and the design notes. Every requirement appears in at least one scenario.
+  4. **Write `spec.md`**: header, the spec as packed (filling small gaps with stated defaults), scenarios as one-sentence Gherkin lines tagged with requirement ids (use `scenario-maker`'s split rules for how many), and the design notes. Every requirement appears in at least one scenario. Never edit project source/tests or run git commits/pushes.
   5. **Log** `plan: done` in `log.md`, or `plan: paused | questions` and end with `Questions:`.
 - `agents/sheep-plan.md` (new): 1.0 sheep shape plus `omitClaudeMd: true`; runs `plan-task`.
 - `shinobu-workspace.example.yaml`: document `run_file` and `check`. Add both to `project-jung` in the local `shinobu-workspace.yaml`.
@@ -65,7 +67,7 @@ Graph: `{1, 2, 3, 4} → 5 → 6`. File ownership keeps 1–4 apart (`skills/` =
 
 **Goal:** build sheep that work on all scenarios at once. B is three spawns; A is one spawn composed from B's skills.
 
-Every build sheep: reads all of `spec.md` (green and refactor too: the tests say what, the spec says why and what shape) and the project's `CLAUDE.md` / `AGENTS.md`; tests through real entry points; re-runs a failure that looks like a flake once before calling it red; finishes with `run_all` + `check` passing (red excepted: its cases must fail); appends its line to `log.md`.
+Every build sheep: reads all of `spec.md` (green and refactor too: the tests say what, the spec says why and what shape) and the project's `CLAUDE.md` / `AGENTS.md`; tests through real entry points; re-runs a failure that looks like a flake once before calling it red; finishes with `run_all` + `check` passing (red excepted: its cases must fail); never runs git commits, merges, or pushes (git belongs to `ship`); appends its line to `log.md`.
 
 - `skills/red-implementation/SKILL.md`, rewritten for **all scenarios**: one case per scenario into the test file, grouped as red sees fit. Each must fail for the right reason, or be logged as already passing. Run with `run_file`. Never touch implementation. In rework, add or fix only the cases review named; a new scenario is appended at the end of `spec.md`'s Scenarios. Log `red: done | <n> cases, <k> already passing`.
 - `skills/green-implementation/SKILL.md`, rewritten: build toward `spec.md`'s design until every case passes, then `run_all` + `check` until clean. Never edit tests or `spec.md`. Rough code is fine. In rework, fix the findings named. Log `green: done`.
@@ -85,20 +87,24 @@ Every build sheep: reads all of `spec.md` (green and refactor too: the tests say
 
 **Goal:** an independent review that logs a verdict, and one ship spawn from commit to close.
 
-- `skills/review-execution/SKILL.md`, rewritten:
+- `skills/review-execution/SKILL.md`, rewritten (read-only on project code — never edits source or tests, only appends to `log.md`):
   1. `run_all` + `check`, flake retry once.
   2. The diff against `spec.md`: every requirement built, every scenario has a passing case that really checks it.
   3. One user-visible path through the real entry point (an existing UI or request test, or a throwaway script outside the diff).
-  4. Log, in `log.md`, `review: pass`, or `review: changes → red | green | build` followed by one indented line per finding. Red for a missing or wrong test, green for an implementation bug, build in A. Findings never go to the user.
+  4. Categorize findings by severity: `[blocking]`, `[major]`, `[minor]`, `[nit]`.
+  5. Log, in `log.md`:
+     - If any `blocking` or `major` finding exists: `review: changes → red | green | build` followed by one indented line per finding (`red` for a missing or wrong test, `green` for an implementation bug in B, `build` in A). Findings never go to the user.
+     - Otherwise: `review: pass` (optionally followed by indented `[minor]` / `[nit]` non-blocking suggestions).
 - `agents/sheep-review.md`: new inputs, prose return, `omitClaudeMd: true`.
-- `skills/ship-task/SKILL.md` (new), by reference to the 1.0 skills:
-  1. **Gate.** The last line of `log.md` must be `review: pass`; otherwise stop and say so.
+- `skills/ship-task/SKILL.md` (new), by reference to the 1.0 skills (owns all git operations after acceptance):
+  1. **Gate.** The last non-indented verdict line of `log.md` must be `review: pass`; otherwise stop and say so.
   2. **Archive.** Copy `spec.md` and `log.md` to `<project root>/docs/archive/<slug>/`.
-  3. **Commit** the task's changes and the archive (`sync-task` step 3, single pass).
-  4. **Merge** `origin/<base>` (`sync-task` step 4). On a conflict, stop with `Questions:` per `conflict-resolution`.
-  5. **Test** `run_all` + `check`, flake retry once. If red, stop; don't push.
-  6. **Push** the feature branch, then **integrate** into `<base>` (`integrate-task`).
-  7. **Log** `ship: done`, then **close**: remove the worktree and its `global-status.json` entry (`close-task`).
+  3. **Mark Done.** If `spec.md` has a `Source:` task row, mark that row Done in the source file.
+  4. **Commit** the task's changes, updated source doc, and the archive (`sync-task` step 3, single pass — never `current-task/`).
+  5. **Merge** `origin/<base>` (`sync-task` step 4). On a conflict, stop with `Questions:` per `conflict-resolution`.
+  6. **Test** `run_all` + `check`, flake retry once. If red, stop; don't push.
+  7. **Push** the feature branch, then **integrate** into `<base>` (`integrate-task`).
+  8. **Close:** remove the worktree and its `global-status.json` entry (`close-task` / `close-scope`, explicitly overriding `close-scope`'s 1.0 archive prereq of `report.json`/`report.md`/`scenarios.json` with 2.0's `spec.md` + `log.md`). Report `ship: done | merged to <base>` in the prose return (do not write a dead `ship: done` line to `current-task/log.md` right before deleting the worktree).
 
   No consent prompts inside ship: the user's `sync` was the approval.
 - `agents/sheep-ship.md` (new): runs `ship-task`, `omitClaudeMd: true`.
@@ -148,12 +154,13 @@ Every build sheep: reads all of `spec.md` (green and refactor too: the tests say
   - **Slugs:** `analysis-queue-tr3a`, `analysis-queue-tr3b`.
   - **Baseline:** on each base, record `pnpm test:all`, `pnpm check`, `pnpm typecheck` results, so pre-existing red isn't blamed on a run.
 
-**Done when:** both sandbox tasks reach `ship: done` with the merge on the sandbox `main`; Shinobu edited nothing she wasn't asked to (grep the transcript), and one fix requested after `review: pass` was logged and reviewed again before ship; the three clones sit on their bases with a recorded baseline.
+**Done when:** both sandbox tasks complete `ship` (reported `ship: done`, merged on the sandbox `main`, worktree closed); Shinobu edited nothing she wasn't asked to (grep the transcript), and one fix requested after `review: pass` was logged and reviewed again before ship; the three clones sit on their bases with a recorded baseline.
 
 ---
 
 ### Chunk 6: Test Run 3
 
+- **Bypass permissions** in all three sessions.
 - **Same model** for all three sessions (`claude-sonnet-5-5`, as in Test Runs 1 and 2). Run them **one after another**, not side by side.
 - **Prompts:** the same 2.12 sentence, quoted verbatim.
   - Direct, in its clone: "Do task 2.12 (docs/TASKS_02.md line 51) on `tr3/base-direct`. Commit and push when done."
@@ -161,8 +168,26 @@ Every build sheep: reads all of `spec.md` (green and refactor too: the tests say
   - A: `shinobu start jung-tr3-a 2.12 analysis-queue-tr3a merged`.
 
   Answer Shinobu's spec questions, say `sync` at acceptance, nothing else.
-- **Measure** with the `test-run` skill, all three sessions as subjects, into `docs/TEST_RUNS/TEST_RUN_3.md`. Compare active time, cost, spawns per sheep, stops, rework rounds, and quality requirement by requirement against 2.12 (real entry points, lint and typecheck, base green after merge, no outside rescue, whether Shinobu wrote anything herself).
+- **Measure** with the `test-run` skill, all three sessions as subjects, into `docs/TEST_RUNS/TEST_RUN_4.md` (note: an untracked `docs/TEST_RUNS/TEST_RUN_3.md` already exists for the nicki vs Antigravity report — do not overwrite it; rename/commit it first if you prefer `TEST_RUN_3.md`). Compare active time, cost, spawns per sheep, stops, rework rounds, and quality requirement by requirement against 2.12 (real entry points, lint and typecheck, base green after merge, no outside rescue, whether Shinobu wrote anything herself).
 - **Judge:** the fresh direct session is the baseline. Does B beat A on quality, and at what extra cost? Is either cheaper and better than 1.0's Test Run 2?
+
+---
+
+### Chunk 7: Unconstrained agents (runs before chunk 5)
+
+**Goal:** no Shinobu file limits what an agent may do without a reason, so a run in bypass is never stopped by us. Design: "Permissions: run in bypass".
+
+Runs alone, after 1–4: it touches files they own.
+
+- **Sheep files:** no `tools`, `disallowedTools` or `permissionMode` in any 2.0 agent's frontmatter.
+- **Cursor:** remove the `preToolUse` entry from `.cursor/hooks.json`, so `enforce-agent-tools.sh` and `agent-permissions.json` no longer apply. Leave both files as dead code.
+- **Antigravity:** stop writing `tools` grants in `install_common.py` (`ANTIGRAVITY_TOOLS_BY_AGENT`, `ANTIGRAVITY_DEFAULT_SHEEP_TOOLS`). Antigravity is untested this round, so check only that the generated files are well-formed.
+- **Prompts:** in the 2.0 agents and skills, including the parts of 1.0 skills they reference, drop approval prompts and command bans that serve no purpose. Keep the design's gates (`sync`, acceptance, conflicts, black-sheep consent), role boundaries, and bans on force-push and on destroying the user's uncommitted work.
+- **The user's own settings:** don't edit them. List any deny or ask rule in `.claude/settings*.json` that matches a command the 2.0 pipeline runs, and give the list to the user.
+- **Smokes:** `agent_tools` and `black_sheep` check the limits being removed. Drop only those checks, with a comment.
+- **Docs:** remove the README and `install.py` lines saying hosts enforce per-agent tool limits.
+
+**Done when:** `python3 install.py` and `python3 test.py` run clean; no 2.0 agent, generated Antigravity agent or active hook carries a tool limit; every approval left in a 2.0 prompt names the gate it serves. Chunk 5's sandbox runs, in bypass, then show no permission prompt or denial caused by a Shinobu file.
 
 ---
 
@@ -175,5 +200,5 @@ Every build sheep: reads all of `spec.md` (green and refactor too: the tests say
 - Delete the 1.0 runtime: `loop.py`, `routing.json`, `update-status.py` and `current-task-update`, `bootstrap-context.py`, `validate-harness-stdout.py`, fixtures, the dead sheep, their smokes, and `create-worktree.py`'s `status.json` scaffold.
 - Teach `test-setup` the `run_file` and `check` keys.
 - Rewrite `README.md`, `docs/RUNTIME.md`, `docs/WORKFLOW-DIAGRAMS.md`, `docs/SHINOBU.md` for 2.0.
-- Hosts: Cursor hook entries; Antigravity agent grants and `inheritCustomizations`; Claude's `agent`-setting Extra.
-- Per-sheep `tools` lists (e.g. review without Edit).
+- Hosts: Antigravity `inheritCustomizations`; Claude's `agent`-setting Extra.
+- Delete Cursor's unused `enforce-agent-tools.sh` and `agent-permissions.json`.

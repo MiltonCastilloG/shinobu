@@ -29,16 +29,16 @@ This redesign removes the middle tier and lets sheep work on every case at once.
 
 | Sheep | Job |
 |---|---|
-| **plan** | First runs the existing `start-task/scripts/create-worktree.py`: pull, worktree, registry. That is 1.0's script, kept as is; on a retry plan reuses the worktree if it already exists. Then, inside the worktree, it writes `spec.md`: the spec Shinobu settled with the user, the scenarios, and short design notes (owning modules, changed contracts, affected callers and tests). |
-| *build* | **Variant A or B, below.** |
-| **review** | Fresh context, never the builder. Checks `run_all` + `check`, the diff against the spec and scenarios in `spec.md`, and one user-visible path through the real entry point. It appends its verdict to `log.md`. Findings go back to the build side, not to the user. On a pass, Shinobu asks the user to approve with `sync`. |
-| **ship** | See "Sync is the approval". |
+| **plan** | First runs `start-task/scripts/create-worktree.py` (pull, worktree, registry — honouring the registry's `default_branch` when that ref exists); on a retry plan reuses the worktree if it already exists. Then, inside that worktree, it yields `spec.md` (and `log.md`): the spec Shinobu settled with the user, the scenarios, and short design notes (owning modules, changed contracts, affected callers and tests). Never edits project code or runs git commits/pushes. |
+| *build* | **Variant A or B, below.** The only sheep that write project code or tests. No git commits, merges, or pushes. |
+| **review** | Fresh context, never the builder. Read-only on project code (never edits source or tests). Checks `run_all` + `check`, the diff against the spec and scenarios in `spec.md`, and one user-visible path through the real entry point. Categorizes findings by severity (`blocking`, `major`, `minor`, `nit`) and appends its verdict to `log.md`. `blocking` and `major` findings go back to the build side (`build` in A; `red` or `green` in B), not to the user; `minor` and `nit` are non-blocking suggestions. On a pass, Shinobu asks the user to approve with `sync`. |
+| **ship** | Owns all git operations after acceptance. See "Sync is the approval". |
 
 ### Acceptance gates sync; sync is the approval
 
 - **Acceptance is required for sync.** Shinobu refuses `sync` unless the last line of `log.md` is a review pass. If the user says something changed outside the pipeline, Shinobu runs review again first.
 - **No consent prompt.** When the user says `sync` on an accepted task, that is the approval.
-- After that, nothing asks again: commit (archive included) → merge `origin/<base>` → `run_all` + `check` → push → integrate → mark the task Done → close.
+- After that, nothing asks again: archive `spec.md` + `log.md` → mark the task Done (if `Source:` names a task row) → commit → merge `origin/<base>` → `run_all` + `check` → push → integrate → close.
 - Ship stops only on a real failure: a conflict, or red after the merge. It reports and waits; it doesn't push red.
 
 ### Gates every build sheep gets
@@ -77,16 +77,25 @@ Owning modules, changed contracts, callers and existing tests affected.
 - green: done
 - refactor: done
 - review: changes → green
-  - <one line per finding>
+  - [blocking] <one line per finding>
+  - [major] <one line per finding>
 - green: done | fixed review findings
+- refactor: done
 - review: pass
-- ship: done | merged to main
+  - [minor] <optional non-blocking suggestion>
+  - [nit] <optional non-blocking suggestion>
 ```
 
-- **Next step** is read off the last log line: plan → red (split) or build (merged); red → green; green → refactor, or → review in rework; refactor → review; build → review; review `changes → x` → x; `fix: … → x` → x; review `pass` → wait for `sync`; ship → done.
+- **Next step** is read off the last log line:
+  - `plan` → `red` (split) or `build` (merged)
+  - Variant B (`split`): `red` → `green` → `refactor` → `review` (always, including in rework)
+  - Variant A (`merged`): `build` → `review` (no `green` or separate `refactor` sheep)
+  - `review: changes → x` → `x` (`build` in A; `red` or `green` in B)
+  - `fix: … → x` → `x`
+  - `review: pass` → wait for `sync`
 - A direct fix by Shinobu appends `fix: <what> → <next step>` (see "Shinobu can edit, when the user asks").
 - A sheep that stops on questions appends `<step>: paused | questions`. Its answers come back in the re-spawn, and it resumes from the files.
-- Ship copies both files into the project's `docs/archive/<slug>/`: `spec.md` as what was built, `log.md` as how it went.
+- Ship copies both files (`spec.md` as what was built, `log.md` through `review: pass` as how it went) into the project's `docs/archive/<slug>/` before committing, and reports `ship: done | merged to <base>` in its prose return before closing the worktree.
 
 ---
 
@@ -120,7 +129,7 @@ plan → red → green → refactor → review ⇄ (green | red) → acceptance 
   1. Implementation: simplify, de-duplicate, modularize. Behavior frozen.
   2. Tests: cosmetic, abstraction, modularity only (shared helpers, fixtures, naming, file layout). **No behavioral change:** case strings, inputs and assertions keep their meaning. It stops if a test change would change what is checked.
   It runs `run_all` + `check` after each pass.
-- **Review findings:** a missing or wrong test goes to red. An implementation bug goes to green. Then refactor runs again only if green changed code.
+- **Review findings:** `blocking` and `major` findings trigger rework (`minor` and `nit` are non-blocking suggestions). A missing or wrong test goes to `red` (`red → green → refactor → review`). An implementation bug goes to `green` (`green → refactor → review`).
 - **Spawns per task:** about 6 (plan, red, green, refactor, review, ship), plus 1–2 per review round.
 - **Keeps:** tests written by an agent that hasn't seen the implementation.
 
@@ -188,6 +197,7 @@ From [`SHINOBU_NEXT_STEPS.md`](SHINOBU_NEXT_STEPS.md): Artifacts, Cases, Spec, I
 11. **Black sheep stay outside the workflow.** The main session spawns one only when the user asks, never as a pipeline step. That holds when the main session is Shinobu.
 12. **Test Run 3 runs on jung 2.12 `analysis-queue`.**
 13. **Shinobu may edit** (2026-12-10; replaces "Shinobu has no write tools"). Only when the user asks, and an edit in a task's worktree is logged so it goes through review.
+14. **Bypass permissions is the recommended way to run** (2026-12-10), and Shinobu adds no permission limits of her own. See "Permissions: run in bypass".
 
 ## Where Shinobu runs
 
@@ -206,7 +216,7 @@ From [`SHINOBU_NEXT_STEPS.md`](SHINOBU_NEXT_STEPS.md): Artifacts, Cases, Spec, I
 | Sheep definitions | `.claude/agents/*.md` | `.agents/agents/<name>.md` (global: `~/.gemini/config/agents/`) | `.cursor/agents/*.md` |
 | How sheep are spawned | Task / Agent tool | `invoke_subagent`, nested up to 10 levels | Task tool; the agent also delegates on its own |
 | Sheep frontmatter | `name`, `description`, `tools`, `model`, `omitClaudeMd`, … | `name`, `description`, `tools`, `mainAgent`, `subagent`, `model` (`inherit`, `flash`, `pro`), `commandExecutionPolicy`, `mcpServers`, `skills`, `plugins` | `name`, `description`, `model`, `readonly`, `is_background` |
-| Does the instruction file reach sheep? | **Yes** by default (docs) | **Yes**: workspace rules injected under `<user_rules>` (forum report, Nov 2026; the docs don't say) | **Unconfirmed**: the docs say subagents start clean; forum reports say rules often don't reach them |
+| Does the instruction file reach sheep? | **Yes** by default (docs) | **Yes**: workspace rules (`GEMINI.md`) injected under `<user_rules>` (undocumented in official docs; **empirically confirmed 2026-12-10** on a `research` subagent) | **Unconfirmed**: the docs say subagents start clean; forum reports say rules often don't reach them |
 | Keeping sheep clean | **`omitClaudeMd: true`**. Needs v2.1.271+ (installed: 2.1.337). **Tested 2026-12-10:** the main session and a plain subagent saw a CLAUDE.md marker, the `omitClaudeMd` subagent did not. | `inheritCustomizations: false` (forum; not in the official frontmatter table). It also strips the skills list and the subagent registry. Leaf sheep don't need the registry; whether they still find their skills by path is **to verify**. | **To verify** on a real run |
 | Sheep tool limits | `tools` list | `tools` list (e.g. `read_file`, `edit_file`, `write_file`, `run_command`). A misspelled name may hang the subagent. | `readonly: true` (no edits, no state-changing shell); reported broken for plugin-shipped agents, works in `.cursor/agents/` |
 | Hooks that can block a tool | `PreToolUse` (deny). Input carries `agent_type` inside a subagent or under `--agent`; it is absent in a plain main session. | `PreToolUse` with `decision: "deny"`, in `.agents/hooks.json`. Input has no agent field; `conversationId` *may* tell subagents apart (inference). | `preToolUse` in `.cursor/hooks.json` (today: `enforce-agent-tools.sh`, keyed on `subagent_type` / `agent_type`). Forum reports say some hooks stop firing between versions. |
@@ -222,6 +232,15 @@ Shinobu has no tool limits: no hook, no restricted tool list. A ban would make e
 - **After an edit in a worktree:** she appends `fix: <what> → <next step>` to `log.md`. The next step is the one that was already due, or `review` if the last line was a review pass or the fix settles review's findings. Several small fixes can share one line and one review.
 
 Ship refuses unless the last log line is a review pass, so a logged fix can't ship unreviewed. The gap is a fix she forgets to log after a pass. Accepted for now: Test Run 3's transcripts show whether it happens, and a hook is added only if it does.
+
+### Permissions: run in bypass
+
+**Shinobu 2.0 recommends bypass permissions, for Shinobu and every sheep.** Permission blocks stopped two of nicki's last three runs mid-step, while Test Runs 1–2, run in bypass, recorded none.
+
+- **The user turns it on.** On Claude Code, sheep inherit bypass from the main session, so no per-sheep setting is needed. Shinobu and `install.py` never change the user's permission settings. How to: `README.md`, "Turn on bypass permissions".
+- **Role boundaries (bare minimum, sheep only):** Shinobu stays unrestrained and self-limits as an orchestrator (she edits in a worktree only when the user asks, never taking over a sheep's job). Sheep stay in their lane by clear role boundaries — `plan` creates the worktree and writes `spec.md`/`log.md` only; `build` (A) or `red`/`green`/`refactor` (B) handle code and tests; `review` is read-only on project code and only logs categorized suggestions (`blocking`, `major`, `minor`, `nit`); `ship` owns git. No host-level tool hooks or permission walls that block the pipeline.
+- **What still stops a run:** the design's own gates (product questions, `sync`, conflicts), the user's deny and ask rules, and the host's own checks, such as Claude Code's on dangerous `rm`.
+- **The risk:** a worktree is not a sandbox. The README says so next to the recommendation: prefer a container or VM, and back up real data.
 
 ### Extra: a main-agent mode
 
