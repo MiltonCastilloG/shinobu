@@ -4,7 +4,7 @@ Two Markdown files per task, in `current-task/` in the worktree: `spec.md` is th
 
 ## `spec.md`: the contract
 
-Plan writes it. Every sheep reads all of it, green and refactor included: the tests say what must pass, the spec and design say why and what shape to build. After plan, nobody changes it, with one exception: in rework, red may append new scenarios at the end of Scenarios.
+Plan writes it. Every sheep reads all of it, green and refactor included: the tests say what must pass, the spec and design say why and what shape to build. After plan, nobody changes it, with one exception: in rework, red (or build, in variant A) may append new scenarios at the end of Scenarios.
 
 ```markdown
 # <task title>
@@ -70,6 +70,6 @@ A direct fix by Shinobu appends `fix: <what> → <next step>`.
 
 ## Who changes what
 
-- `spec.md`: plan writes it; only red may append scenarios, in rework. Nobody else edits it.
+- `spec.md`: plan writes it; only red (or build, in variant A) may append scenarios, in rework. Nobody else edits it.
 - `log.md`: every sheep appends one line when it finishes; review adds finding lines under its verdict; Shinobu appends `fix:` lines. Nothing is rewritten.
 - Ship copies both files (`spec.md` as what was built, `log.md` through `review: pass` as how it went) into the project's `docs/archive/<slug>/` before committing, and reports `ship: done | merged to <base>` in its prose return.
