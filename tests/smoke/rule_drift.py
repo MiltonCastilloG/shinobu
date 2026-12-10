@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 from install_common import (
+    CURSOR_RULE_FRONTMATTER,
     render_antigravity_agent,
     render_claude_md,
     render_cursor_rule,
@@ -16,6 +17,10 @@ CURSOR_RULE = ".cursor/rules/shinobu-default.mdc"
 CLAUDE_MD = "CLAUDE.md"
 GEMINI_MD = "GEMINI.md"
 ANTIGRAVITY_AGENTS_DIR = ".agents/agents"
+SUBAGENT_LINE = (
+    "If you are a subagent running from an agent file (`sheep-*`, `black-sheep-*`), "
+    "ignore the rest of this file and follow your agent file.\n"
+)
 
 
 def run(root: Path) -> None:
@@ -85,15 +90,15 @@ def run(root: Path) -> None:
     if agents_ok:
         print(f"ok: {ANTIGRAVITY_AGENTS_DIR}/*.md match render_antigravity_agent()")
 
-    for label, rendered, host_key in (
-        (CURSOR_RULE, expected_mdc, "cursor"),
-        (CLAUDE_MD, expected_claude, "claude"),
-        (GEMINI_MD, expected_gemini, "agy"),
+    for label, rendered in (
+        (CURSOR_RULE, expected_mdc.removeprefix(CURSOR_RULE_FRONTMATTER)),
+        (CLAUDE_MD, expected_claude),
+        (GEMINI_MD, expected_gemini),
     ):
-        if f"`Host: {host_key}`" not in rendered:
-            failures.append(f"fail: {label} missing `Host: {host_key}` header")
+        if not rendered.startswith(SUBAGENT_LINE):
+            failures.append(f"fail: {label} does not open with the subagent line")
         else:
-            print(f"ok: {label} carries `Host: {host_key}`")
+            print(f"ok: {label} opens with the subagent line")
 
     if failures:
         raise AssertionError("\n".join(failures))

@@ -6,10 +6,6 @@ import os
 import shutil
 import sys
 from pathlib import Path
-from typing import Literal, get_args
-
-HostKey = Literal["claude", "cursor", "agy"]
-VALID_HOSTS: tuple[HostKey, ...] = get_args(HostKey)
 
 REPO_ROOT = Path(__file__).resolve().parent
 RUNTIME_ROOT = REPO_ROOT / "workflow-runtime"
@@ -18,52 +14,11 @@ INVOCATION_RULE = RUNTIME_ROOT / "rules" / "shinobu-default.md"
 # Cursor frontmatter for the generated .mdc adapter (not stored in the canonical rule).
 CURSOR_RULE_FRONTMATTER = """\
 ---
-description: Route to Shinobu when user addresses Shinobu by name (e.g. shinobu fetch)
+description: Become Shinobu when the user addresses her by name (e.g. shinobu continue)
 alwaysApply: true
 ---
 
 """
-
-def _host_header(host: HostKey) -> str:
-    return f"`Host: {host}`"
-
-
-# Claude-only vocabulary swaps applied when generating CLAUDE.md from the canonical rule.
-CLAUDE_SUBSTITUTIONS: list[tuple[str, str]] = [
-    (
-        "invoke a **fresh** Task (`subagent_type: shinobu`) — never `resume`.",
-        "invoke a **fresh** `shinobu` subagent via the Agent tool — never resume a prior Shinobu session.",
-    ),
-    (
-        "keep invoking a fresh Task on every",
-        "keep invoking a fresh `shinobu` subagent on every",
-    ),
-    ("**Never Task-spawn sheep**", "**Never spawn sheep**"),
-    ("AskQuestion", "AskUserQuestion"),
-    (_host_header("cursor"), _host_header("claude")),
-]
-
-# Antigravity-only vocabulary swaps applied when generating GEMINI.md from the canonical rule.
-ANTIGRAVITY_SUBSTITUTIONS: list[tuple[str, str]] = [
-    (
-        "invoke a **fresh** Task (`subagent_type: shinobu`) — never `resume`.",
-        'invoke a **fresh** `shinobu` subagent via `invoke_subagent` (`TypeName: "shinobu"`) — never `send_message` to a prior Shinobu session.',
-    ),
-    (
-        "keep invoking a fresh Task on every",
-        "keep invoking a fresh `shinobu` subagent via `invoke_subagent` on every",
-    ),
-    ("**Never Task-spawn sheep**", "**Never spawn sheep**"),
-    ("Task-spawn the sheep directly", "Spawn the sheep directly via `invoke_subagent`"),
-    ("Task-spawn one sheep", "Spawn one sheep via `invoke_subagent`"),
-    ("AskQuestion", "ask_question"),
-    (_host_header("cursor"), _host_header("agy")),
-]
-
-ANTIGRAVITY_AGENT_SUBSTITUTIONS: list[tuple[str, str]] = [
-    ("Send sheep via Task;", "Send sheep via `invoke_subagent`;"),
-    ("(skip Task when null)", "(skip `invoke_subagent` when null)"),
-]
 
 ANTIGRAVITY_TOOLS_BY_AGENT: dict[str, list[str]] = {
     "shinobu": [
@@ -99,12 +54,6 @@ def reset_copy_fallback() -> None:
     _COPY_FALLBACK = False
 
 
-def apply_substitutions(body: str, table: list[tuple[str, str]]) -> str:
-    for old, new in table:
-        body = body.replace(old, new)
-    return body
-
-
 def read_invocation_rule_body() -> str:
     if not INVOCATION_RULE.is_file():
         print(
@@ -125,13 +74,13 @@ def render_cursor_rule() -> str:
 
 
 def render_claude_md() -> str:
-    """Claude `CLAUDE.md` adapter: canonical body with host substitutions."""
-    return apply_substitutions(read_invocation_rule_body(), CLAUDE_SUBSTITUTIONS)
+    """Claude `CLAUDE.md` adapter: the canonical rule body."""
+    return read_invocation_rule_body()
 
 
 def render_gemini_md() -> str:
-    """Antigravity `GEMINI.md` adapter: canonical body with host substitutions."""
-    return apply_substitutions(read_invocation_rule_body(), ANTIGRAVITY_SUBSTITUTIONS)
+    """Antigravity `GEMINI.md` adapter: the canonical rule body."""
+    return read_invocation_rule_body()
 
 
 def _split_frontmatter(raw: str) -> tuple[dict[str, str], str]:
@@ -165,7 +114,7 @@ def render_antigravity_agent(agent_path: Path) -> str:
         f"tools: {tools_inline}\n"
         "---\n\n"
     )
-    return frontmatter + apply_substitutions(body, ANTIGRAVITY_AGENT_SUBSTITUTIONS)
+    return frontmatter + body
 
 
 def write_antigravity_agents(src_dir: Path, dest_dir: Path) -> int:

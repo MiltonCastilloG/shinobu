@@ -104,7 +104,7 @@ def install_claude_runtime() -> tuple[int, str, str]:
 
 
 def write_claude_md() -> None:
-    """Generate CLAUDE.md from the canonical rule via the Claude substitution table."""
+    """Generate CLAUDE.md from the canonical rule."""
     CLAUDE_MD.write_text(render_claude_md(), encoding="utf-8")
 
 
@@ -116,7 +116,7 @@ def install_antigravity_runtime() -> tuple[int, str]:
 
 
 def write_gemini_md() -> None:
-    """Generate GEMINI.md from the canonical rule via the Antigravity substitution table."""
+    """Generate GEMINI.md from the canonical rule."""
     GEMINI_MD.write_text(render_gemini_md(), encoding="utf-8")
 
 
@@ -162,7 +162,7 @@ def print_success(
     print("Next steps:")
     print("  1. Open this repository in Cursor, Claude Code, or Antigravity.")
     print("  2. Invoke Shinobu to start or continue a task:")
-    print("       shinobu start my-task")
+    print("       shinobu start <project> <task>")
     print("       shinobu continue")
     print()
     print(
