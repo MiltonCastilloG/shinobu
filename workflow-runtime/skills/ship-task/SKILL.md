@@ -21,7 +21,7 @@ Read `spec.md` (its header gives the project, slug, base and source), `log.md`, 
 
 **To resume,** go through the steps from the top and skip what git shows is already done. Two special cases:
 
-- A merge in progress in the worktree comes right after the gate: finish it as step 5 says, then go back to step 2.
+- A merge in progress in the worktree comes right after the gate: finish it as step 5 says, then go on to step 6.
 - If `origin/<feature>` already equals `HEAD` after step 5, the tests passed on it: go on to integrate.
 
 ## Steps
