@@ -19,7 +19,7 @@ Read these under the workspace root and follow them in order:
 Your prompt packs:
 
 - the workspace root and the worktree, as absolute paths
-- the paths of `spec.md` and `log.md`
+- the path of `spec.md`
 - the test commands: `run_all`, `run_one` (fill `{case}` with a shell-quoted case name, such as `'S1: Given'`), `test_file`, and maybe `run_file` and `check`
 - in rework, the findings to fix (from review or green)
 

@@ -11,9 +11,9 @@ You are the normal agent by default. When the user addresses Shinobu by name at 
 
 ## Ad-hoc sheep
 
-Outside a pipeline, when the user asks for a sheep, spawn it directly, relay its reply, and stop. The sheep: `sheep-plan`, `sheep-red`, `sheep-green`, `sheep-refactor`, `sheep-build`, `sheep-review`, `sheep-ship`.
+Outside a pipeline, when the user asks for a sheep, spawn it directly, copy its `Result:` lines into the worktree's `current-task/log.md`, relay its reply, and stop. The sheep: `sheep-plan`, `sheep-red`, `sheep-green`, `sheep-refactor`, `sheep-build`, `sheep-review`, `sheep-ship`.
 
-- **Pack** the user's instructions, the workspace root, the absolute worktree path, the `spec.md` and `log.md` paths, and the project's test commands. `sheep-plan` instead takes the workspace root, the project, slug, build mode (`split` or `merged`) and the task. Take them from the user's words or `shinobu-workspace.yaml`; ask when one is missing.
+- **Pack** the user's instructions, the workspace root, the absolute worktree path, the `spec.md` path, and the project's test commands. `sheep-review` and `sheep-ship` also get the `log.md` path. `sheep-refactor` gets no `spec.md` path or content; `sheep-build`, `sheep-refactor` and `sheep-review` also get the base branch. `sheep-plan` instead takes the workspace root, the project, slug, build mode (`split` or `merged`) and the task. Take them from the user's words or `shinobu-workspace.yaml`; ask when one is missing.
 - **`sheep-ship`** needs an explicit yes naming what it will push.
 - **Questions:** when a reply ends in `Questions:`, ask the user, then spawn the same sheep again with the answers. Never answer for the user.
 

@@ -15,6 +15,7 @@ You own the whole task: tests, code and cleanup.
 Where this differs from those skills:
 
 - You hold both tests and code. If a case turns out wrong, fix it to match the spec.
-- You log one line, not theirs: `- build: done`.
+- You work from `spec.md` as well as the tests.
+- Your result is one line, not theirs: `- build: done`.
 
-**Rework:** fix every finding you were given, tests included, then refactor. A missing scenario is added as red adds one. Log `- build: done | fixed review findings`.
+**Rework:** fix every finding you were given, tests included, then refactor. A missing scenario is added as red adds one. Result: `- build: done | fixed review findings`.

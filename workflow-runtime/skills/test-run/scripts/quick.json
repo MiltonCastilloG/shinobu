@@ -1,0 +1,33 @@
+{
+ "project": "projects/jung-tr6-b",
+ "base": "tr4/base-b",
+ "commit": "e9c45f56de137dd91de4fa921b318d13be49e536",
+ "checkpoints": "~/repositories/shinobu-test-runs/tr6/checkpoints",
+ "before": {
+  "red": "01-plandone",
+  "green": "02-reddonecasesalreadyp",
+  "refactor": "05-greendone",
+  "review": "06-refactordone"
+ },
+ "out": "~/repositories/shinobu-test-runs/quick",
+ "model": "claude-sonnet-5-5",
+ "effort": "medium",
+ "max_usd_per_sheep": 3,
+ "max_min_per_sheep": 25,
+ "install": "pnpm install --frozen-lockfile",
+ "warm_up": "pnpm --filter backend test",
+ "test": {
+  "run_one": "pnpm test:task {test_file} -t {case} --reporter=verbose",
+  "run_all": "pnpm test:all",
+  "run_file": "pnpm test:task {test_file} --reporter=verbose",
+  "check": "pnpm check && pnpm typecheck",
+  "test_file": "tests/analysis-queue-tr6b.test.tsx"
+ },
+ "test_paths": "test|fakeApi",
+ "probes": {
+  "file": "~/repositories/shinobu-test-runs/tr3/probes/probe.test.tsx",
+  "replace": [["backend/src/queue/analysis-queue.ts", "backend/src/analysis/analysis-queue.ts"]],
+  "command": "IMPL=b pnpm -s test:task tests/quickprobe.test.tsx --reporter=verbose",
+  "ignore": ["P8"]
+ }
+}

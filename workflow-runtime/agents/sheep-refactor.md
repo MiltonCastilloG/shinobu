@@ -17,12 +17,12 @@ Read these under the workspace root and follow them in order:
 2. `workflow-runtime/skills/green-refactor/SKILL.md`
 3. `workflow-runtime/skills/red-refactor/SKILL.md`
 
-Finish pass 1 before you start pass 2. Log one line after both: `- refactor: done`.
+Read nothing in `current-task/`. The code and tests are all you need. Finish pass 1 before you start pass 2. Your result after both: `- refactor: done`.
 
 Your prompt packs:
 
 - the workspace root and the worktree, as absolute paths
-- the paths of `spec.md` and `log.md`
+- the base branch
 - the test commands: `run_all`, `run_one` (fill `{case}` with a shell-quoted case name, such as `'S1: Given'`), `test_file`, and maybe `run_file` and `check`
 - if you stopped to ask, the answers
 

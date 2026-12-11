@@ -5,7 +5,7 @@ description: "Write a test-run case report for an implementation that has alread
 
 # Test run
 
-A test run is an evidence-based case report on one finished implementation: what it built, how good the result is, and what it cost in time, tokens and user interruptions. Sometimes it sets the run against a second one. Reports like this decide whether a workflow is worth keeping, so the numbers have to be reproducible and the judgments have to cite evidence. Earlier examples are `docs/TEST_RUNS/TEST_RUN_1.md` (a comparison) and `TEST_RUN_2.md` (a single run). Skim one before writing your first.
+A test run is an evidence-based case report on one finished implementation: what it built, how good the result is, and what it cost in time, tokens and user interruptions. Sometimes it sets the run against a second one. Reports like this decide whether a workflow is worth keeping, so the numbers have to be reproducible and the judgments have to cite evidence. Earlier examples are `shinobu_test_runs/test-case-1/test_runs/test-run-1/TEST_RUN_1.md` (a comparison) and `TEST_RUN_2.md` (a single run). Skim one before writing your first.
 
 The output is one markdown report in the format of [references/report-format.md](references/report-format.md). An improvement plan (`*_ANALYSIS.md`) is a separate job: write one only when asked.
 
@@ -27,7 +27,7 @@ Work out from the prompt:
 | Code: commits / branch / base | `git log` in the project, matched to the run's time window. Confirm if more than one candidate fits |
 | Comparison run | Only if the prompt names one. A report with no comparison is normal: compare against the run's own output instead (how much of the merged code came from outside it) |
 | Task text | The project's task file. Quote it with file and line |
-| Output path | Default `docs/TEST_RUNS/TEST_RUN_<next N>.md` |
+| Output path | Default `shinobu_test_runs/test-case-<task>/test_runs/test-run-<next N>/TEST_RUN_<next N>.md` |
 
 ## Procedure
 
@@ -63,6 +63,7 @@ What the script measures, and what you still have to find:
 ### 3. Judge quality
 
 - Read the full diff (`base..feature`, or the merge). Sort it into feature code, tests, and unrelated changes. Watch for contract changes that affect other callers, and for compensating patches that fix side effects the change itself created.
+- **Run the dedicated LLM-as-a-Judge (`code-quality-judge`):** prepare anonymized diff bundles (tracked diff + new untracked files, stripped of arm names, `current-task/`, `log.md`, transcripts, and cost data) labeled `Candidate 1`, `Candidate 2`, … in randomized order, and invoke `workflow-runtime/agents/code-quality-judge.md` (which follows [references/llm-judge.md](references/llm-judge.md): 1–5 referenceless G-Eval across Code Quality and Readability; position-swapped pairwise is optional and off by default unless requested). De-anonymize the returned table into `§3.5` and copy the headline **Code Quality** and **Readability** averages into `§1` and `overview.md`. Always use one judge agent/model per report and record the judge model and rubric version in `§3.5` and `§8`.
 - In the throwaway worktree, run the project's tests, lint and typecheck on the final commit. Record pass counts and timings. A green suite in the transcript is a claim; your re-run is evidence.
 - When comparing two runs, also run each run's tests against the other run's code. That shows whether a test suite is an independent spec or just tied to its own implementation.
 - Benchmark only when the diff raises a real performance concern, such as a query shape or an N+1. Keep the scripts in your scratchpad and report medians.
@@ -78,6 +79,21 @@ Symptoms belong in §3 and §4. A root cause is the rule, step or missing check 
 Follow [references/report-format.md](references/report-format.md): keep the section numbers, put the method alongside every number, and say where the weaker side was better. Section 7's follow-ups are proposals ranked by how much of this run each would have saved, not decisions. Section 8 needs enough detail that someone else could reproduce the numbers: transcript paths, matching rules, the manifest, and limits.
 
 Before you finish, re-check the summary table against the script output and the git numbers. A wrong headline figure costs the report its credibility.
+
+## Quick runs
+
+For a small change to one sheep's rules, replay that stage instead of running the whole pipeline:
+
+```bash
+python3 <skill>/scripts/quick.py red        # or green, refactor, review
+```
+
+It restores the checkpoint saved just before that stage, runs the sheep on to review's first verdict, checks the result, and prints a short summary. `--to red` stops earlier; `--dry-run` spends nothing. Run it in the background: it takes 5–20 minutes. Answer one question from the summary: did the changed rule do its job? Read the sheep's reply (`<n>-<sheep>.reply.md`) and the diff only as far as that needs. No report unless asked.
+
+- **Compare replays only with replays** (`history.tsv`). Outside the app, prompts and prices differ a little.
+- **One replay shows whether a rule was followed,** not a small saving. Repeat it before believing a cost gap under about 20%.
+- **Do a full run instead** after a change to plan, Shinobu or the hand-offs, before choosing between variants, and after three or four kept changes.
+- The project, checkpoints and probes are set in `scripts/quick.json`. The checkpoints come from one saved run, so they carry its spec, and later stages carry its tests.
 
 ## Reply
 

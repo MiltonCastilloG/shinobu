@@ -1,13 +1,13 @@
 # Handoff: write `docs/TEST_RUN_2.md` — Shinobu on jung 2.12 `analysis-queue-new`
 
-**For:** a fresh agent. Turn the draft below into `docs/TEST_RUN_2.md`, in the shape and voice of [`docs/TEST_RUN_1.md`](../TEST_RUN_1.md). Read that file first.
+**For:** a fresh agent. Turn the draft below into `docs/TEST_RUN_2.md`, in the shape and voice of [`docs/TEST_RUN_1.md`](../test-run-1/TEST_RUN_1.md). Read that file first.
 
 How to use the draft:
 - Keep its section numbering.
 - Fill every `TODO` from the sources in §8.
 - Check every pre-filled fact against the transcripts, and correct it where it's wrong.
 - Leave `docs/TEST_RUN_2.md` uncommitted, for the user to review.
-- If time allows, write `docs/TEST_RUN_2_ANALYSIS.md` afterwards, in the shape of [`docs/TEST_RUN_1_ANALYSIS.md`](../TEST_RUN_1_ANALYSIS.md).
+- If time allows, write `docs/TEST_RUN_2_ANALYSIS.md` afterwards, in the shape of [`docs/TEST_RUN_1_ANALYSIS.md`](../test-run-1/TEST_RUN_1_ANALYSIS.md).
 
 **Constraints:**
 - Read-only on `projects/` and `worktrees/`. Benchmark or test only in throwaway `git worktree add --detach` copies, and remove them afterwards.

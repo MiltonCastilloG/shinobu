@@ -46,9 +46,14 @@ This holds in rework too: split always runs on through `green`, `refactor` and `
 ## What to pack
 
 - **`sheep-plan`:** workspace root, project, slug, build mode, the task in the user's words, the settled spec, and the `Source:` task row if the user named one.
-- **Every other sheep:** workspace root, absolute worktree path, the `spec.md` and `log.md` paths, and the project's test commands from `shinobu-workspace.yaml` `projects.<project>.test` (`run_all`, `run_one`, `test_file`, and `run_file` and `check` if present). Fill in `{slug}` and `{test_file}`; leave `{case}`.
-- **In rework or handback:** build sheep don't read `log.md`. Pass review's (or `green: changes → red`'s) indented findings to the sheep routed to, then continue as usual (`red` leads back to `green`). When review routes to `red`, pass all the findings to `red` and again to `green`. Whenever `log.md` already has `green: changes → red`, tell `green` that `red` already answered a handback. If `green` logged `disputed: <case>`, tell `refactor` that case is disputed.
+- **Every other sheep:** workspace root, absolute worktree path, the base branch (`Base:` in `spec.md`'s header), the `spec.md` path (and for `sheep-review` and `sheep-ship` the `log.md` path), and the project's test commands from `shinobu-workspace.yaml` `projects.<project>.test` (`run_all`, `run_one`, `test_file`, and `run_file` and `check` if present). Fill in `{slug}` and `{test_file}`; leave `{case}`. Exception: `sheep-refactor` gets no `spec.md` path and nothing of its content, since it works from the tests and the code.
+- **No opinions:** beyond the findings and disputed cases below, never tell a sheep that a failure is unrelated, known or already there, or what verdict you expect.
+- **In rework or handback:** build sheep don't read `log.md`. Pass review's (or `green: changes → red`'s) indented findings to the sheep routed to, then continue as usual (`red` leads back to `green`). When review routes to `red`, pass all the findings to `red` and again to `green`. Whenever `log.md` already has `green: changes → red`, tell `green` that `red` already answered a handback. If `green`'s result was `disputed: <case>`, tell `refactor` that case is disputed.
 - **On a re-spawn:** the user's answers.
+
+## The log
+
+Only you write `log.md`. When a sheep is done, copy its `Result:` lines to the end of `<worktree>/current-task/log.md` word for word, indented findings included, before you do anything else. Create the file after `plan`. Not for `ship: done`: the worktree is gone.
 
 ## Loop
 
@@ -56,7 +61,7 @@ Keep spawning the next step until review passes, one sheep at a time, with no pr
 
 - **Questions:** `red`, `green` and `build` never ask. When `plan` or `ship` ends in `Questions:`, ask the user, then re-spawn the same sheep with the answers. Hold a `refactor` or `review` question until acceptance, unless the work can't go on without it (`paused | questions`). Never answer for the user.
 - **Stopped:** on `<step>: stopped | <reason>`, fix what you can outside the task (a missing packed path or command, a broken install) and re-spawn `<step>` once; otherwise tell the user and stop.
-- **Missing log line:** if a sheep didn't log its line, append it yourself.
+- **No `Result:`:** if the reply makes the line plain, write it yourself. Never write a `review: pass` the reply doesn't state.
 - **Nothing useful back:** re-spawn the sheep once, then report it to the user.
 - **Three review rounds without a pass:** ask the user how to go on.
 

@@ -2,7 +2,7 @@
 
 Date: 2026-12-08  
 Source report: [`docs/TEST_RUNS/TEST_RUN_2.md`](./TEST_RUN_2.md)  
-Previous: [`docs/TEST_RUNS/TEST_RUN_1_ANALYSIS.md`](./TEST_RUN_1_ANALYSIS.md)
+Previous: [`docs/TEST_RUNS/TEST_RUN_1_ANALYSIS.md`](../test-run-1/TEST_RUN_1_ANALYSIS.md)
 
 ---
 

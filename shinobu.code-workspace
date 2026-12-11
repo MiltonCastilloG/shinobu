@@ -9,12 +9,24 @@
       "path": "worktrees/castlemill-landing-coming-soon-home-link"
     },
     {
-      "name": "project-jung-analysis-queue-new",
-      "path": "worktrees/project-jung-analysis-queue-new"
+      "name": "jung-tr4-b-analysis-queue-tr4b",
+      "path": "worktrees/jung-tr4-b-analysis-queue-tr4b"
     },
     {
-      "name": "project-jung-patient-list-sort",
-      "path": "worktrees/project-jung-patient-list-sort"
+      "name": "jung-tr5-a-analysis-queue-tr5a",
+      "path": "worktrees/jung-tr5-a-analysis-queue-tr5a"
+    },
+    {
+      "name": "jung-tr5-b-analysis-queue-tr5b",
+      "path": "worktrees/jung-tr5-b-analysis-queue-tr5b"
+    },
+    {
+      "name": "jung-tr6-b-analysis-queue-tr6b",
+      "path": "worktrees/jung-tr6-b-analysis-queue-tr6b"
+    },
+    {
+      "name": "jung-tr8-b-analysis-queue-tr8b",
+      "path": "worktrees/jung-tr8-b-analysis-queue-tr8b"
     }
   ],
   "settings": {

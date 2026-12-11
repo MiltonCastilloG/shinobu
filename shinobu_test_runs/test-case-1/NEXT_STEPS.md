@@ -1,14 +1,14 @@
 # Stage 4 — Test & Improve: Next Steps
 
 Date: 2026-12-08  
-Parent roadmap: [`../SHINOBU_NEXT_STEPS.md`](../SHINOBU_NEXT_STEPS.md)
+Parent roadmap: [`../SHINOBU_NEXT_STEPS.md`](../../docs/SHINOBU_NEXT_STEPS.md)
 
 ## Evidence Base
 
 | Run | Report | Analysis |
 | --- | --- | --- |
-| Test Run 1 (`jung` 2.13 `patient-list-sort`, A/B vs direct session) | [`TEST_RUN_1.md`](TEST_RUN_1.md) | [`TEST_RUN_1_ANALYSIS.md`](TEST_RUN_1_ANALYSIS.md) |
-| Test Run 2 (`jung` 2.12 `analysis-queue-new`, full run to `main`) | [`TEST_RUN_2.md`](TEST_RUN_2.md) | [`TEST_RUN_2_ANALYSIS.md`](TEST_RUN_2_ANALYSIS.md) |
+| Test Run 1 (`jung` 2.13 `patient-list-sort`, A/B vs direct session) | [`TEST_RUN_1.md`](test_runs/test-run-1/TEST_RUN_1.md) | [`TEST_RUN_1_ANALYSIS.md`](test_runs/test-run-1/TEST_RUN_1_ANALYSIS.md) |
+| Test Run 2 (`jung` 2.12 `analysis-queue-new`, full run to `main`) | [`TEST_RUN_2.md`](test_runs/test-run-2/TEST_RUN_2.md) | [`TEST_RUN_2_ANALYSIS.md`](test_runs/test-run-2/TEST_RUN_2_ANALYSIS.md) |
 
 ---
 

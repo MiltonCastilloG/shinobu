@@ -33,6 +33,9 @@ The right-hand column is Test Run 1's pipeline (a different, smaller task), for 
 | Work done outside the pipeline | The parent agent rewrote 19 backend tests (and routed Inbox assign through the queue), fixed the port mock and fixed the UI bug and 2 spec gaps. An ad-hoc green sheep fixed a retry bug. An Opus agent refactored the queue and the tests outside the pipeline. | *A side session moved `app-load` out of `test:all`* |
 | Feature code | +181 −43 in 7 files (backend +123 −36, UI +58 −7) | *+52 −4* |
 | Tests | +1,198 −134 in 18 files: 10 task cases in `tests/analysis-queue-new.test.tsx` (+912), 10 backend functional files (+205 −77, 2 new scheduler tests among them), `test/backendHelpers.ts` (+16), 5 UI test files (+65 −57) | *9 cases, +488 lines* |
+| LLM judge — Code Quality (1–5) | 3.0 | *2.5* |
+| LLM judge — Readability (1–5) | 3.5 | *3.5* |
+| LLM judge — Overall (1–5) | 3.3 | *3.0* |
 
 Diff counts are `git diff --numstat b3f8449..a61c9ac`: 25 files, +1,379 −177.
 
@@ -145,6 +148,27 @@ The spec's acceptance list also says "Backend and UI test suites and lint pass".
 - Sync merged `origin/main` "with no conflicts", but nothing ran the suite after that merge. Review 3 had passed at 21:49 on the pre-merge tree. So **integrate pushed a red `main`.**
 
 A side finding from the same check: the first `pnpm test:all` in a fresh copy of `1d3550c` crashed in `openDb` with the same `SQLITE_READONLY_DBMOVED` and disk I/O errors as stop 2, and later runs didn't. That is a race in jung's own tests, not load from another pipeline (§4.3 stop 2).
+
+### 3.5 Code quality & readability (LLM judge)
+
+Judge: `Gemini 4 Neon (Medium)` · Rubric: `v1` (`workflow-runtime/skills/test-run/references/llm-judge.md`) · Blind: yes · Scored retroactively on 2026-12-11 (judged on feature commit `a61c9ac`, base `b3f8449`)
+
+| Dimension | Shinobu 1.0 (`a61c9ac`) |
+|---|---:|
+| Architecture & Fit (1–5) | 3 |
+| Correctness & Robustness (1–5) | 3 |
+| **Code Quality (avg)** | **3.0** |
+| Clarity & Simplicity (1–5) | 4 |
+| Test Clarity & Maintainability (1–5) | 3 |
+| **Readability (avg)** | **3.5** |
+| **Overall (avg)** | **3.3** |
+
+**Reasoning & evidence:**
+- **Shinobu 1.0 (`a61c9ac`):**
+  - *Architecture & Fit (3):* `backend/src/routes/analysis-queue.ts` (59 lines) is a clean promise-chain queue, and per-card `retryErrors` in `ExpandableResultCard`'s `footer` (`PatientDetail.tsx`) is well-placed. However, it breaks repository layering by putting raw SQL in `analysis-queue.ts` (`recoverPendingAnalyses`) and in `sessions-route.ts` (`POST /api/sessions/:id/retry` instead of a helper in `db/db.ts`), and duplicates crash recovery across `routes/sync-route.ts` and `sync/sync-scheduler.ts` (adding an `afterRun` option) instead of hooking once into `runSessionSync` in `sync-operation.ts`.
+  - *Correctness & Robustness (3):* `queueAnalysis(id: number): void` in `analysis-queue.ts` does not refuse sessions without a patient at enqueue time — it silently accepts any ID into `queuedIds` and chains it onto `tail`, only skipping it later in `analyzeIfPending`. `PatientDetail.tsx` still renders `{uploading && <p ...>Uploading…</p>}` instead of dropping it, and calls `loadSessions()` without `await`/`.catch()` in `handleRetry` and `handleUpload`. `POST /api/sync` calls `recoverPendingAnalyses()` unguarded, and `POST /api/sessions/:id/retry` performs its check-and-update outside a transaction.
+  - *Clarity & Simplicity (4):* `analysis-queue.ts` (59 lines) is remarkably simple and easy to follow, and `PatientDetail.tsx` is clean; slightly offset by the unnecessary `afterRun` plumbing in `sync-scheduler.ts` and inline SQL in `sessions-route.ts`.
+  - *Test Clarity & Maintainability (3):* `tests/analysis-queue-new.test.tsx` (912 lines) uses a `cases` array of long 60–90 line monolithic scenarios and relies heavily on arbitrary sleeps (`sleep(150)` ~11 times, `sleep(500)` twice, plus `sleep(10)` polling loops). On the positive side, existing test updates (e.g., `session-delete.functional.test.ts` with `sendWithHeldAnalysis` and `settleAnalyses`) are clean and preserve assertions.
 
 ---
 
@@ -338,6 +362,7 @@ Outside Shinobu, for jung: fix the `openDb` race (set `JUNG_DB_PATH` for unit te
 | Code | `git -C projects/project-jung`: base `b3f8449`, feature `a61c9ac`, merge `660d267`, archive `02c3727`, `main` `1d3550c`, pre-merge `main` `5535804`. Read with `git show` / `git diff` only. |
 | Checks | Biome, typecheck and `pnpm test:all` (3 runs) on a throwaway `git worktree add --detach` copy of `1d3550c` under `worktrees/`, and the billing task file on `5535804` in the same copy. The copy was removed afterwards. |
 | Overlap with Test Run 1 | The 18 sheep in `project-jung-analysis-queue-new` at 16:34–16:44 UTC belong to this run. Test Run 1 excluded them, and this run includes them. |
+| LLM judge (retroactive, 2026-12-11) | Scored blind by dedicated `code-quality-judge` (`Gemini 4 Neon (Medium)`) under rubric `v1` (`workflow-runtime/skills/test-run/references/llm-judge.md`), single-output 1–5 referenceless G-Eval (no pairwise). Judged on `b3f8449..a61c9ac` (the feature branch commit, prior to merge `1d3550c`, which includes the outside-pipeline Opus refactor and parent fixes); anonymized and shuffled into the 2.12 batch (`Candidate 7`). Raw outputs under `~/repositories/shinobu-test-runs/retro-judge/outputs/`. |
 
 **Limits:**
 - There is no baseline: no direct session built 2.12 from the same start.

@@ -85,13 +85,15 @@ projects:
     url: git@github.com:your-org/project-jung.git
     path: projects/project-jung
     git:
-      default_branch: main
+      default_branch: dev
       remote: origin
     copy:
       - .env
       - .env.*
       - backend/.env
       - backend/.env.*
+      - booking-api/.env
+      - booking-api/.env.*
       - node_modules
     post_create:
       - pnpm install

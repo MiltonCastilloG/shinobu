@@ -1,6 +1,6 @@
 # Test-run report format
 
-The shape of `docs/TEST_RUNS/TEST_RUN_1.md` and `TEST_RUN_2.md`. Keep the section numbers even when a section is short, because readers compare reports section by section. With one run, tables have a single column. With two runs, label them A and B and say in one line what each one is.
+The shape of `shinobu_test_runs/test-case-1/test_runs/test-run-1/TEST_RUN_1.md` and `TEST_RUN_2.md`. Keep the section numbers even when a section is short, because readers compare reports section by section. With one run, tables have a single column. With two runs, label them A and B and say in one line what each one is.
 
 ```markdown
 # <Nth> case report: <what ran> on <project> <task id> `<slug>`
@@ -17,6 +17,7 @@ The task (<source file:line>): *"<quoted task text>"*
 ## 1. Summary
 Table: result (where the code ended up, with commits) · active time · cost (list price) · API calls / transcripts ·
 questions put to the user · user messages needed · rework loops · feature code (+/−) · tests (cases, lines) ·
+LLM judge (Code Quality /5 · Readability /5 · Overall /5, judge model) ·
 any domain-specific row that decided the outcome (accessibility, performance, …).
 Then "Where <the weaker one> is better, for balance:" bullets. Then one paragraph on *why*, pointing to §5.
 
@@ -36,6 +37,11 @@ Cases · size · style/convention · level (unit, functional, real backend) · c
 (re-run, with timings) · gaps · (when comparing) each suite run against the other build.
 ### 3.4 Correctness against the task text (and the spec, if any)
 Requirement by requirement: met, partial or missed, with evidence.
+### 3.5 Code quality & readability (LLM judge)
+Output of the dedicated `code-quality-judge` agent ([llm-judge.md](llm-judge.md)): judge model, rubric version,
+blind 1–5 G-Eval table (Architecture & Fit, Correctness & Robustness → **Code Quality**; Clarity & Simplicity,
+Test Clarity & Maintainability → **Readability**; **Overall**), and file/line evidence (plus optional
+position-swapped pairwise verdicts only if requested).
 
 ## 4. Time, tokens and stops
 ### 4.1 Active time
@@ -62,10 +68,10 @@ Ranked by how much of this run each would have saved, each tagged with the root 
 
 ## 8. Method and sources
 Table or bullets: transcripts (full paths, how they were matched, de-duplication), code (hashes; read with
-`git show` / `git diff` only), checks (what ran where; throwaway worktree, since removed), overlap with
-other runs, the manifest path. **Limits:** one task is one data point · costs are list-price equivalents ·
-active time includes tool runtime (and load from concurrent runs) · any asymmetry in briefs · anything you
-estimated rather than measured.
+`git show` / `git diff` only), checks (what ran where; throwaway worktree, since removed), LLM judge (model,
+rubric version, anonymization mapping), overlap with other runs, the manifest path. **Limits:** one task is
+one data point · costs are list-price equivalents · active time includes tool runtime (and load from concurrent
+runs) · any asymmetry in briefs · anything you estimated rather than measured.
 ```
 
 ## Voice

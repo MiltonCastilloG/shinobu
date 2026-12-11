@@ -22,6 +22,9 @@ The task (jung `docs/TASKS_02.md` 2.13): *"the patient list gets a switch betwee
 | Feature code | +66 −11 | +52 −4, plus an API-order change for every caller |
 | Tests | 8 cases, +222 lines | 9 cases, +488 lines |
 | Accessibility | One toggle button whose label shows the current order | radiogroup with no arrow-key support; the lint error is suppressed |
+| LLM judge — Code Quality (1–5) | **5.0** | 2.5 |
+| LLM judge — Readability (1–5) | **4.5** | 3.5 |
+| LLM judge — Overall (1–5) | **4.8** | 3.0 |
 
 Where B is better, for balance:
 - the selected option is visibly highlighted;
@@ -110,6 +113,32 @@ Both builds meet the task.
   - no persistence;
   - patients with no sessions at the bottom.
 - The user's answers to B's three spec questions matched those defaults exactly.
+
+### 3.5 Code quality & readability (LLM judge)
+
+Judge: `Gemini 4 Neon (Medium)` · Rubric: `v1` (`workflow-runtime/skills/test-run/references/llm-judge.md`) · Blind: yes · Scored retroactively on 2026-12-11
+
+| Dimension | A: direct session | B: Shinobu pipeline |
+|---|---:|---:|
+| Architecture & Fit (1–5) | 5 | 2 |
+| Correctness & Robustness (1–5) | 5 | 3 |
+| **Code Quality (avg)** | **5.0** | **2.5** |
+| Clarity & Simplicity (1–5) | 5 | 4 |
+| Test Clarity & Maintainability (1–5) | 4 | 3 |
+| **Readability (avg)** | **4.5** | **3.5** |
+| **Overall (avg)** | **4.8** | **3.0** |
+
+**Reasoning & evidence:**
+- **A: direct session:**
+  - *Architecture & Fit (5):* Preserves the existing `ORDER BY id` contract of `listPatients` in `backend/src/db/db.ts` (lines 56–73) while adding `last_session_date: string | null` via `PatientListItem extends Patient` (mirrored in `ui/src/types.ts`, lines 395–398), so other callers need zero compensating edits. Presentation sorting lives cleanly in `ui/src/pages/PatientList.tsx` (`sortPatients`, lines 313–327) and reuses the existing `Button` component (lines 374–382).
+  - *Correctness & Robustness (5):* The correlated subquery in `backend/src/db/db.ts` (lines 62–66) filters `sessions.patient_id = patients.id AND deleted_at IS NULL`, safely ignoring both soft-deleted sessions and unassigned Inbox sessions (`patient_id IS NULL`). `sortPatients` in `ui/src/pages/PatientList.tsx` (lines 313–327) handles `null` dates (`?? ""` sorting last), breaks ties with case- and accent-insensitive `localeCompare(..., { sensitivity: "base" })`, and composes cleanly with `filterPatients` and editing-row preservation (`visiblePatients`, lines 356–366).
+  - *Clarity & Simplicity (5):* Very concise, flat control flow, and crisp naming (`PatientListItem`, `PatientSort`, `sortPatients`, `last_session_date`). Every production change is immediately clear on first read.
+  - *Test Clarity & Maintainability (4):* Individual tests in `backend/src/db/db.test.ts` (lines 9–37), `ui/src/pages/PatientList.test.tsx` (lines 238–294), and `tests/patient-list-sort.test.tsx` (lines 94–228) are short, spec-like, and assert real behavior without sleeps. Docked 1 point because the three UI sort tests in `tests/patient-list-sort.test.tsx` (lines 182–228) duplicate the three tests in `ui/src/pages/PatientList.test.tsx` (lines 252–294) nearly verbatim, and `tests/patient-list-sort.test.tsx` calls `vi.stubGlobal("fetch", ...)` (line 167) without unstubbing globals in `afterEach`.
+- **B: Shinobu pipeline:**
+  - *Architecture & Fit (2):* Changes `listPatients` in `backend/src/db/db.ts` (lines 5–23) to return patients in last-session order instead of `id` order, breaking the existing API ordering contract and requiring a compensating patch in `ui/src/pages/Inbox.tsx` (lines 529–532: `.sort((a, b) => a.id - b.id)`). Sorting responsibility is split awkwardly across backend (`"last"`) and frontend (`"name"` in `ui/src/pages/PatientList.tsx`, lines 562–567), and the sort switch uses raw `<button role="radio">` elements with a `biome-ignore lint/a11y/useSemanticElements` suppression (lines 584–602).
+  - *Correctness & Robustness (3):* Main sorting flows, session-status/deleted/Inbox filtering (`WHERE patient_id IS NOT NULL AND deleted_at IS NULL`, `backend/src/db/db.ts` line 13), search grouping, and reload behavior work. However, tie-breaking in `backend/src/db/db.ts` (line 21) uses `a.name.localeCompare(b.name)` without `{ sensitivity: "base" }`, contradicting the case- and accent-insensitive `localeCompare(..., { sensitivity: "base" })` used in `ui/src/pages/PatientList.tsx` (line 565) for `"by name"` order. Additionally, the custom ARIA `radiogroup` in `PatientList.tsx` (lines 584–602) omits keyboard arrow-key navigation / roving `tabindex`.
+  - *Clarity & Simplicity (4):* Production code is concise and easy to read (`db.ts`, `Inbox.tsx`, `PatientList.tsx`), with minor friction from having to trace both backend and frontend to see how the two orders work (`sortBy === "last"` relies implicitly on server order) and the inline lint suppression.
+  - *Test Clarity & Maintainability (3):* `tests/patient-list-sort.test.tsx` exercises real end-to-end UI+backend behavior without sleeps and leaves existing test files untouched, but is overly verbose (488 lines) with ~165 lines of speculative probing helpers (`findOption` scanning 5 ARIA roles at lines 151–157; `isSelected` checking 4 attributes at lines 142–149), giant single-sentence Gherkin titles (lines 231, 293, 347, 478), a brittle `classList`/`style` JSON comparison (`selected-sort-option-visibly-distinct`, lines 485–512), and `vi.stubGlobal("fetch", ...)` without `vi.unstubAllGlobals()` cleanup.
 
 ---
 
@@ -294,3 +323,4 @@ These are candidates for discussion, ranked by how much of this run they would h
   - Costs are list-price equivalents.
   - One task is one data point.
 - **Scripts:** session scratchpad `/tmp/claude-1000/s/036919994057/scratchpad/` (`scan.py`, `turns.py`, `phases.py`, `bench/`). It isn't durable; the method above is enough to reproduce.
+- **LLM judge (retroactive, 2026-12-11):** scored blind by dedicated `code-quality-judge` (`Gemini 4 Neon (Medium)`) under rubric `v1` (`workflow-runtime/skills/test-run/references/llm-judge.md`), single-output 1–5 referenceless G-Eval (no pairwise). Diffs (`9e7f6d9..871fab5` and `94e55df..5e71dc2`) were extracted read-only, anonymized, and randomized (`Candidate 1` = A direct, `Candidate 2` = B Shinobu 1.0); raw outputs saved under `~/repositories/shinobu-test-runs/retro-judge/outputs/`.

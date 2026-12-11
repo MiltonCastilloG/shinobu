@@ -17,7 +17,7 @@ Read `spec.md` (its header gives the project, slug, base and source), `log.md`, 
 
 ## Stopping and resuming
 
-**To stop** after the gate (a conflict, red tests, or a git command that fails): append `- ship: paused | questions` to `log.md`, leave the trees as they are, and end your reply with `Questions:`.
+**To stop** after the gate (a conflict, red tests, or a git command that fails): leave the trees as they are, and end your reply with `Result:` and `- ship: paused | questions`, then `Questions:`. Never write `log.md`; Shinobu does.
 
 **To resume,** go through the steps from the top and skip what git shows is already done. Two special cases:
 
@@ -26,7 +26,7 @@ Read `spec.md` (its header gives the project, slug, base and source), `log.md`, 
 
 ## Steps
 
-1. **Gate.** The last non-indented line of `log.md` must be `review: pass`, not counting `ship: paused` lines after it. Otherwise stop and say so, without logging.
+1. **Gate.** The last non-indented line of `log.md` must be `review: pass`, not counting `ship: paused` lines after it. Otherwise stop and say so, with no `Result:`.
 2. **Archive.** In the worktree, copy `spec.md` and `log.md` to `docs/archive/<slug>/`. Cut the copied log after the last `review: pass` and its indented lines.
 3. **Mark Done.** If `spec.md` has a `Source:` task row, mark that row Done in the worktree's copy of the file, the way the file marks other rows.
 4. **Commit** as in [sync-task](../sync-task/SKILL.md) steps 2–3, in a single pass: every modified, deleted and untracked file of the task, the source file, and the archive (`git add -f` it if the project ignores it). Never `current-task/`.
@@ -41,4 +41,4 @@ Read `spec.md` (its header gives the project, slug, base and source), `log.md`, 
    - `repo_root` is the project's `path` in `shinobu-workspace.yaml`.
    - `task_id` is the key of the `global-status.json` entry whose `worktree_path` is this worktree. No such entry → skip the unregister.
 
-Then reply `ship: done | merged to <base>`. Don't write that line to `log.md`: it's gone with the worktree.
+Then reply `ship: done | merged to <base>`. There is no log left to add it to: it's gone with the worktree.

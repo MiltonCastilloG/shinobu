@@ -10,7 +10,7 @@ Test Run 4's report will be `docs/TEST_RUNS/TEST_RUN_5.md`, because Test Run 3's
 
 Test Run 3 built jung 2.12 three ways. Variant B (split) cost $3.97 against $0.95 for a direct session. The user calls 2.0 a big improvement over Test Runs 1 and 2, and wants B improved and run again on the same task, next to a new "direct plus a gate" arm.
 
-Four changes, from [`TEST_RUN_4.md`](../TEST_RUNS/TEST_RUN_4.md) §7:
+Four changes, from [`TEST_RUN_4.md`](../test-run-3/TEST_RUN_3.md) §7:
 
 | Change | §7 item |
 |---|---|

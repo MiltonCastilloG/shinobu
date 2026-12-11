@@ -1,6 +1,8 @@
 # Fourth case report: Test Run 3, Shinobu 2.0 (A merged, B split) vs a direct session on jung 2.12 `analysis-queue`
 
-Date: 2026-12-10, 12:28 → 15:09 UTC. This is the report on **Test Run 3**, the three-way run planned in [`SHINOBU_2.0_TASKS.md`](../SHINOBU_2.0_TASKS.md) chunk 6. The file is number 4 because that plan reserved the number. The same task was built three times from the same commit (`5535804`) with the same model (`claude-sonnet-5-5`): once in a plain session (**Direct**), once by Shinobu 2.0 with one build sheep (**A**), and once by Shinobu 2.0 with separate red, green and refactor sheep (**B**).
+> **File name:** this report was written as `TEST_RUN_4.md` and is renamed after the run it reports (Test Run 3). Where the text below says `TEST_RUN_4.md` or "file number 4", it means this file. Text is otherwise unchanged; only relative links were fixed.
+
+Date: 2026-12-10, 12:28 → 15:09 UTC. This is the report on **Test Run 3**, the three-way run planned in [`SHINOBU_2.0_TASKS.md`](../../../../docs/SHINOBU_2.0_TASKS.md) chunk 6. The file is number 4 because that plan reserved the number. The same task was built three times from the same commit (`5535804`) with the same model (`claude-sonnet-5-5`): once in a plain session (**Direct**), once by Shinobu 2.0 with one build sheep (**A**), and once by Shinobu 2.0 with separate red, green and refactor sheep (**B**).
 
 **Human verdict (2026-12-10): "a big improvement from test run 1 and 2".** Headline: both variants are far cheaper than 1.0, but both still cost more than doing the work directly: **A 2.4×, B 4.2×**. Direct pushed a red `pnpm test:all` and did not say so. A and B are green, but both reviews passed a test that opens a real port.
 
@@ -33,6 +35,9 @@ The task (jung `docs/TASKS_02.md:51` at `5535804`):
 | `pnpm check` / `pnpm typecheck` | clean / clean | clean (1 new warning) / clean | clean / clean |
 | Shows a finished analysis without a reload | patient page yes, session page no | **no, neither page** | yes, both pages |
 | Task tests pass while jung is running on port 8008 | yes | **no** | **no** |
+| LLM judge — Code Quality (1–5) | **4.0** | **4.0** | 3.5 |
+| LLM judge — Readability (1–5) | **4.0** | 3.5 | **4.0** |
+| LLM judge — Overall (1–5) | **4.0** | 3.8 | 3.8 |
 
 Where Direct is better, for balance:
 - It is the cheapest and fastest by a wide margin, on about the same amount of feature code.
@@ -191,7 +196,38 @@ A sixteenth break (recovery also queues failed sessions) is left out: the job-st
 | Retry button on any failed session's card | Met | Met | Met |
 | *Not in the text:* existing suite still green | **Missed** | Met | Met |
 
-### 3.5 Did review earn its cost?
+### 3.5 Code quality & readability (LLM judge)
+
+Judge: `Gemini 4 Neon (Medium)` · Rubric: `v1` (`workflow-runtime/skills/test-run/references/llm-judge.md`) · Blind: yes · Scored retroactively on 2026-12-11
+
+| Dimension | Direct | A (merged) | B (split) |
+|---|---:|---:|---:|
+| Architecture & Fit (1–5) | 4 | 4 | 4 |
+| Correctness & Robustness (1–5) | 4 | 4 | 3 |
+| **Code Quality (avg)** | **4.0** | **4.0** | **3.5** |
+| Clarity & Simplicity (1–5) | 5 | 5 | 5 |
+| Test Clarity & Maintainability (1–5) | 3 | 2 | 3 |
+| **Readability (avg)** | **4.0** | **3.5** | **4.0** |
+| **Overall (avg)** | **4.0** | **3.8** | **3.8** |
+
+**Reasoning & evidence:**
+- **Direct:**
+  - *Architecture & Fit (4):* Very clean, minimal change across backend and UI. Places `listPendingSessionIds` and transactional `resetFailedSession` in `backend/src/db/db.ts`, wires `requeuePendingSessions` in `index.ts` and `sync-operation.ts`, and adds `POST /api/sessions/:id/retry` in `sessions-route.ts`. Minor blemishes: places `analysis-queue.ts` under `backend/src/routes/` (forcing `sync/sync-operation.ts` to import from `../routes/analysis-queue.js`); keeps `onSessionUploaded?` as an optional prop on `PatientDetail.tsx` solely to avoid updating existing prop call sites; does not add polling or Retry to `SessionDetail.tsx` (though `task.md` specifies Retry on failed session cards).
+  - *Correctness & Robustness (4):* `resetFailedSession` in `db.ts` is atomic inside `database.transaction(...)`; `analysis-queue.ts` has a race-free drain loop and `analysisQueueIdle()` helper; `PatientDetail.tsx` tracks `retrying` state to prevent double-submit, catches polling rejections (`loadSessions().catch(() => {})`), and keeps `uploading` to disable inputs during the POST while dropping `"Uploading…"` and showing the status notice. Minor rough edges: `enqueueAnalysis` does not refuse non-pending sessions at enqueue time (returns `ok: true` and skips them in `drain()`), and `PatientDetail.tsx` renders retry errors in the upload card's `error` slot.
+  - *Clarity & Simplicity (5):* Effortless to read and remarkably concise (~1,095 lines total); `analysis-queue.ts` (74 lines), `db.ts` helpers, and `PatientDetail.tsx` edits have high signal-to-noise and zero bloat.
+  - *Test Clarity & Maintainability (3):* Existing backend tests are updated cleanly with `await analysisQueueIdle()` (no sleeps or polling loops), and `PatientDetail.test.tsx` adds a clean Retry test. However, `backend/src/routes/__tests__/analysis-queue.functional.test.ts` (136 lines) has weak behavioral assertions in its first test (never verifies `maxConcurrent === 1` or call count `1` per session), includes a stray `expect(FAKE_ANALYSIS_ERROR).toBeTruthy()`, and omits tests for non-blocking upload/assign, sync/startup crash recovery, and UI polling.
+- **A (merged):**
+  - *Architecture & Fit (4):* `backend/src/queue/analysis-queue.ts` (93 lines) provides a clean, testable `createAnalysisQueue` factory + default exports; `db.ts` adds an atomic conditional-UPDATE `retryFailedSession` and `listPendingSessionIdsWithPatient`; `sessions-route.ts`, `index.ts`, and `sync-operation.ts` follow existing patterns; `Inbox.tsx` updates `"Assigning and analyzing…"` to `"Assigning…"`; `PatientDetail.tsx` places Retry and per-card errors cleanly in `footer`. Minor blemishes: out-of-scope edits to `docs/TASKS_02.md`, `requeuePendingSessions(source)` reading from `source` while `enqueueAnalysis` reads from `database`, and keeping `{uploading && ...Uploading…}` in `PatientDetail.tsx`.
+  - *Correctness & Robustness (4):* Transactional conditional `UPDATE` in `retryFailedSession` (`db.ts`) is very solid; `enqueueAnalysis` refuses missing/patient-less sessions with typed reasons and deduplicates queued/running IDs; `runJob` re-reads fresh from DB. Minor rough edges: `enqueueAnalysis` accepts non-pending sessions with a patient (only skipping them in `runJob`), `requeuePendingSessions(source)` ignores `source` inside `enqueueAnalysis`, `PatientDetail.tsx` still renders `"Uploading…"` during the upload request, and Retry has no double-click guard.
+  - *Clarity & Simplicity (5):* Production code across `analysis-queue.ts`, `db.ts`, `sessions-route.ts`, `Inbox.tsx`, and `PatientDetail.tsx` is concise, cleanly decomposed, and effortless to read.
+  - *Test Clarity & Maintainability (2):* Although `tests/analysis-queue-tr3a.test.tsx` (936 lines) has well-scoped `S1`–`S23` behavioral cases, it weakens/removes assertions in multiple existing tests (`backend/src/__tests__/app.functional.test.ts` drops `analysisResult.patterns` and `complete` checks; `sessions-route.functional.test.ts` drops the patient session-list check; `ui/src/__tests__/App.functional.test.tsx` drops `analysisResult.patterns[0]` checks; `ui/src/pages/__tests__/PatientDetail.functional.test.tsx` deletes the existing failed-analysis-on-SessionDetail test), relies on a brittle 5ms `setTimeout` (`tick`) in 6 tests, and adds an out-of-scope `S24` test asserting on `docs/TASKS_02.md` prose.
+- **B (split):**
+  - *Architecture & Fit (4):* Clean module layout (`backend/src/analysis/analysis-queue.ts`, `db.ts` helpers, `sessions-route.ts`, `ui/src/lib/usePolling.ts`, black-box `awaitAnalysis(app, id)` in `test/backendHelpers.ts`, and cleanup of unused `therapyType` in `sessions-route.ts`). Minor blemish: `requeuePendingSessions(database)` accepts a `DB` parameter but delegates to `enqueueAnalysis(id)` which hardcodes the module-level `db`.
+  - *Correctness & Robustness (3):* Two concrete defects: (1) in `backend/src/analysis/analysis-queue.ts`, `requeuePendingSessions(database)` reads IDs from `database` but calls `enqueueAnalysis(id)` against the global `db`, breaking any caller passing a non-default DB; (2) `ui/src/lib/usePolling.ts` invokes `latest.current()` with no error handling, and `SessionDetail.tsx`'s `load` callback has no `try/catch` and no `!res.ok` check (only checks 404), so a network error or 500 during polling causes an unhandled rejection or overwrites `session` state with an error object. Otherwise `retryFailedSession` (transactional) and `drain()` are sound.
+  - *Clarity & Simplicity (5):* Production code in `analysis-queue.ts` (75 lines), `db.ts`, `sessions-route.ts`, `usePolling.ts` (14 lines), `PatientDetail.tsx`, and `SessionDetail.tsx` is concise, well-named, and effortless to read.
+  - *Test Clarity & Maintainability (3):* Well-split individual `it` cases (S1–S29), clean fake-timer polling tests, and clean `@hono/node-server` mocking. Held back by extreme verbosity (`tests/analysis-queue-tr3b.test.tsx` is 1,188 lines, including S29 duplicating existing 2.5 upload tests), repeated `tick(25)`/`tick(40)`/`tick(100)` sleeps (including two `tick(40)` calls in `afterEach` and `settleQueue(50)` in `session-delete.functional.test.ts` despite exporting `whenAnalysisQueueIdle()`), stale `onSessionUploaded` props in test helpers, and `import(/* @vite-ignore */ queuePath)` scaffolding.
+
+### 3.6 Did review earn its cost?
 
 Review cost $0.20 in A and $0.25 in B, and passed both first time.
 
@@ -277,7 +313,7 @@ Test Run 2 recorded no direct run. The only earlier direct-run figure is Test Ru
 | Stops (avoidable) | 11 (9) | 0 | 1 (1) |
 | Work done outside the pipeline | 27% of cost | none | none |
 
-**Stage 4 criteria** ([`NEXT_STEPS.md`](NEXT_STEPS.md)):
+**Stage 4 criteria** ([`NEXT_STEPS.md`](../../NEXT_STEPS.md)):
 
 | Criterion | A | B |
 |---|---|---|
@@ -335,6 +371,7 @@ If A, B or Direct is kept, first fix: **Direct**, the billing test and the `drai
 | Code | Direct: `2d7ebe7`. A and B: `git diff HEAD` plus untracked files, read from their worktrees. Nothing was written to the worktrees, the clones or `project-jung`. |
 | Checks | `git clone` copies in the session scratchpad, at a path without "worktrees" so that `pnpm check` works, with A's and B's patches applied. No `.env` was copied and no live model or network call was made. `test:all` ran twice on each. All copies have since been deleted. |
 | Manifest, scripts, logs, backups | `/tmp/claude-1000/s/381881890904/scratchpad/tr4/`: `manifest.json`, `indep.py`, `probes/`, `cross.py`, `cross2.py`, `mut.py`, their output, the `test:all` logs, and `backup/` (both worktrees' patches, untracked files and `current-task/`, plus every transcript). A reboot can clear this folder. |
+| LLM judge (retroactive, 2026-12-11) | Scored blind by dedicated `code-quality-judge` (`Gemini 4 Neon (Medium)`) under rubric `v1` (`workflow-runtime/skills/test-run/references/llm-judge.md`), single-output 1–5 referenceless G-Eval (no pairwise). Diffs from `tr3/backup/` (excluding `current-task/` and commit headers) were anonymized and shuffled into the 2.12 batch (`Candidate 2` = Direct, `Candidate 8` = A, `Candidate 4` = B); raw outputs under `~/repositories/shinobu-test-runs/retro-judge/outputs/`. |
 
 **Limits:**
 - One task, one run per variant. None of the quality differences is known to repeat.

@@ -35,7 +35,7 @@ Find the base commit with `git merge-base`. It should be `5535804` plus one comm
 | `test:all` | – | red (1 failure) | green | green |
 | Deliberate breaks caught | – | 8 of 15 | 13 of 13 | 12 of 15 |
 
-Full detail: [`TEST_RUN_4.md`](../TEST_RUNS/TEST_RUN_4.md) and [`TEST_RUN_2_ANALYSIS.md`](../TEST_RUNS/TEST_RUN_2_ANALYSIS.md). Test Run 3's scripts, patches and transcripts: `~/repositories/shinobu-test-runs/tr3/` (`manifest.json`, `probes/`, `mut.py`, `cross.py`, `backup/`). Their paths point at an old scratch folder, and `mut.py`'s patterns fit only Test Run 3's code, so adapt them.
+Full detail: [`TEST_RUN_4.md`](../test-run-3/TEST_RUN_3.md) and [`TEST_RUN_2_ANALYSIS.md`](../test-run-2/TEST_RUN_2_ANALYSIS.md). Test Run 3's scripts, patches and transcripts: `~/repositories/shinobu-test-runs/tr3/` (`manifest.json`, `probes/`, `mut.py`, `cross.py`, `backup/`). Their paths point at an old scratch folder, and `mut.py`'s patterns fit only Test Run 3's code, so adapt them.
 
 ## Rules
 

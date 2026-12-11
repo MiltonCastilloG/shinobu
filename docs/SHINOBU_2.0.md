@@ -3,7 +3,7 @@
 Date: 2026-12-09  
 Status: **plan**. 2.0 is built on `main`. Nothing here is built yet.  
 Shinobu 1.0, the version Test Runs 1 and 2 measured, lives on the branch **`shinobu-1.0`**.  
-Evidence: [`TEST_RUN_1_ANALYSIS.md`](TEST_RUNS/TEST_RUN_1_ANALYSIS.md), [`TEST_RUN_2_ANALYSIS.md`](TEST_RUNS/TEST_RUN_2_ANALYSIS.md). Step list it reshapes: [`NEXT_STEPS.md`](TEST_RUNS/NEXT_STEPS.md).
+Evidence: [`TEST_RUN_1_ANALYSIS.md`](../shinobu_test_runs/test-case-1/test_runs/test-run-1/TEST_RUN_1_ANALYSIS.md), [`TEST_RUN_2_ANALYSIS.md`](../shinobu_test_runs/test-case-1/test_runs/test-run-2/TEST_RUN_2_ANALYSIS.md). Step list it reshapes: [`NEXT_STEPS.md`](../shinobu_test_runs/test-case-1/NEXT_STEPS.md).
 
 ## Why
 
@@ -22,16 +22,16 @@ This redesign removes the middle tier and lets sheep work on every case at once.
 
 - The session the user talks to runs Shinobu, through the host's instruction file. See "Where Shinobu runs".
 - Shinobu spawns sheep directly with Task and asks the user directly (`AskUserQuestion`). No parent relay, no fresh Shinobu per message.
-- **Two files are the state**, in `current-task/` in the worktree. `spec.md` is the contract: spec, scenarios, design notes. `log.md` is the record: each sheep appends one line when it finishes, and the last line says which step is next. No `status.json`, no `scenarios.json`, no JSON returns, and no `sheep-status`. See "spec.md and log.md".
+- **Two files are the state**, in `current-task/` in the worktree. `spec.md` is the contract: spec, scenarios, design notes. `log.md` is the record: Shinobu adds one line when each sheep finishes, and the last line says which step is next. No `status.json`, no `scenarios.json`, no JSON returns, and no `sheep-status`. See "spec.md and log.md".
 - `loop.py` is retired: no per-case loop is left to drive. Shinobu edits directly only when the user asks (see "Shinobu can edit, when the user asks").
 
 ### Sheep
 
 | Sheep | Job |
 |---|---|
-| **plan** | First runs `start-task/scripts/create-worktree.py` (pull, worktree, registry — honouring the registry's `default_branch` when that ref exists); on a retry plan reuses the worktree if it already exists. Then, inside that worktree, it yields `spec.md` (and `log.md`): the spec Shinobu settled with the user, the scenarios, and short design notes (owning modules, changed contracts, affected callers and tests). Never edits project code or runs git commits/pushes. |
+| **plan** | First runs `start-task/scripts/create-worktree.py` (pull, worktree, registry — honouring the registry's `default_branch` when that ref exists); on a retry plan reuses the worktree if it already exists. Then, inside that worktree, it yields `spec.md`: the spec Shinobu settled with the user, the scenarios, and short design notes (owning modules, changed contracts, affected callers and tests). Never edits project code or runs git commits/pushes. |
 | *build* | **Variant A or B, below.** The only sheep that write project code or tests. No git commits, merges, or pushes. |
-| **review** | Fresh context, never the builder. Read-only on project code (never edits source or tests). Checks `run_all` + `check`, the diff against the spec and scenarios in `spec.md`, and one user-visible path through the real entry point. Categorizes findings by severity (`blocking`, `major`, `minor`, `nit`) and appends its verdict to `log.md`. `blocking` and `major` findings go back to the build side (`build` in A; `red` or `green` in B), not to the user; `minor` and `nit` are non-blocking suggestions. On a pass, Shinobu asks the user to approve with `sync`. |
+| **review** | Fresh context, never the builder. Read-only on project code (never edits source or tests). Checks `run_all` + `check`, the diff against the spec and scenarios in `spec.md`, and one user-visible path through the real entry point. Categorizes findings by severity (`blocking`, `major`, `minor`, `nit`) and returns its verdict, which Shinobu logs. `blocking` and `major` findings go back to the build side (`build` in A; `red` or `green` in B), not to the user; `minor` and `nit` are non-blocking suggestions. On a pass, Shinobu asks the user to approve with `sync`. |
 | **ship** | Owns all git operations after acceptance. See "Sync is the approval". |
 
 ### Acceptance gates sync; sync is the approval
@@ -51,25 +51,27 @@ This redesign removes the middle tier and lets sheep work on every case at once.
 
 Two Markdown files per task, in `current-task/` in the worktree, split by purpose: **the contract** and **the record**. Each project gets the same shape.
 
-**`spec.md`: the contract.** Plan writes it. Every sheep reads all of it, green and refactor included: the tests say *what* must pass, but the spec and design say *why* and what shape to build. After plan, nobody changes it, with one exception: in rework, red may append new scenarios at the end of Scenarios.
+**`spec.md`: the contract.** Plan writes it. Red, green, build and review read all of it (green as context: it still builds what the tests ask for; review after a first look at the code). Refactor never does: it works from the tests and the code. After plan, nobody changes it, with one exception: red may append a missing scenario at the end of Scenarios.
 
 ```markdown
 # <task title>
 Project: <project> · Slug: <slug> · Base: <branch> · Build: split | merged
 Source: <task row, if the user named one>
 
-## Spec
-What and why, in a few lines. Requirements as a short list (R1, R2, …). Defaults plan picked.
+## Overview
+What changes for the user and why. What stays the same. Defaults plan picked.
 
 ## Scenarios
-- S1 (R1): Given … When … Then …
-- S2 (R1, R2): …
-
-## Design
-Owning modules, changed contracts, callers and existing tests affected.
+- S1: Given … When … Then …
+  - <edge case> → <what happens>
+  - Tests to update: <test file>: <what changes>; …
+- S2: …
+  - Tests to update: none found
 ```
 
-**`log.md`: the record.** Append-only, one line per finished step, plus review's findings. Shinobu, review and ship read it. Build sheep don't: Shinobu passes each one the findings routed to it when she spawns it.
+It says what the app does, not how to build it: no file names outside `Tests to update`.
+
+**`log.md`: the record.** Append-only, one line per finished step, plus review's findings. Only Shinobu writes it, from the `Result:` line each sheep ends its reply with. Review and ship read it. Build sheep don't: Shinobu passes each one the findings routed to it when she spawns it.
 
 ```markdown
 - plan: done
@@ -94,14 +96,14 @@ Owning modules, changed contracts, callers and existing tests affected.
   - `fix: … → x` → `x`
   - `review: pass` → wait for `sync`
 - A direct fix by Shinobu appends `fix: <what> → <next step>` (see "Shinobu can edit, when the user asks").
-- A sheep that stops on questions appends `<step>: paused | questions`. Its answers come back in the re-spawn, and it resumes from the files.
+- A sheep that stops on questions returns `<step>: paused | questions`. Its answers come back in the re-spawn, and it resumes from the files.
 - Ship copies both files (`spec.md` as what was built, `log.md` through `review: pass` as how it went) into the project's `docs/archive/<slug>/` before committing, and reports `ship: done | merged to <base>` in its prose return before closing the worktree.
 
 ---
 
 ### Context every build sheep gets
 
-In both variants, every build-side sheep (red, green, refactor, build) gets the **full spec, all scenarios and the design notes**. No sheep sees only its own case.
+In both variants, red, green and build get the **whole `spec.md`**; for green that is context, and the tests decide what it builds. Refactor gets only the code and tests. No sheep sees only its own case.
 
 ## Variant A: one build sheep
 
@@ -111,7 +113,7 @@ Identical to Variant B except for the build: same plan, same review, same accept
 plan → build → review ⇄ build → acceptance → (user: sync) → ship
 ```
 
-- **build** reads the design notes and all scenarios, and **picks its own batches**, with the same freedom red has in B (no size or `When` guardrail).
+- **build** reads all of `spec.md`, and **picks its own batches**, with the same freedom red has in B (no size or `When` guardrail).
 - Per batch: write the cases, show each one failing for the right reason, implement, run the batch.
 - After the last batch: `run_all` + `check`, fix regressions, then tidy (implementation first, then tests cosmetically).
 - **Spawns per task:** about 4 (plan, build, review, ship), plus one build per review round.
@@ -123,8 +125,8 @@ plan → build → review ⇄ build → acceptance → (user: sync) → ship
 plan → red → green → refactor → review ⇄ (green | red) → acceptance → (user: sync) → ship
 ```
 
-- **red: all tests.** Writes a case for every scenario into the test file, grouped as it sees fit. It proves each case fails for the right reason, and reports any case that already passes. It never touches implementation.
-- **green: all implementation.** Builds toward the design notes until all cases pass, then `run_all` + `check` until clean. It may not edit test files or `spec.md`.
+- **red: all tests.** Writes one lean functional case per scenario, titled with its Gherkin sentence, with edge cases as rows inside. It proves each case fails for the right reason, reports any case that already passes, and lists which test checks each requirement and which existing tests the change affects. It never touches implementation.
+- **green: all implementation.** Makes all cases pass with the simplest code, working from the tests with `spec.md` as context, then `run_all` + `check` until clean. It may not edit test files.
 - **refactor: one agent, two passes, in order.**
   1. Implementation: simplify, de-duplicate, modularize. Behavior frozen.
   2. Tests: cosmetic, abstraction, modularity only (shared helpers, fixtures, naming, file layout). **No behavioral change:** case strings, inputs and assertions keep their meaning. It stops if a test change would change what is checked.
@@ -184,7 +186,7 @@ From [`SHINOBU_NEXT_STEPS.md`](SHINOBU_NEXT_STEPS.md): Artifacts, Cases, Spec, I
 
 ## Decisions (2026-12-09/10)
 
-1. **Build context:** red, green and refactor (and build in A) get the full spec, all scenarios and the design notes.
+1. **Build context:** red and green (and build in A) get the whole `spec.md`; green uses it as context and builds what the tests ask for. Refactor gets only the code and tests (2026-12-11, after Test Run 5).
 2. **Variant A** differs from B only in the build. Review stays, batching has B's freedom, and acceptance is required before sync.
 3. **Cost target:** the direct-session figure is a comparison point, not the goal. The goal is to cut cost while raising quality as far as possible. Today the workflow fails on both.
 4. **Default `build_mode`: `split` (Variant B).** Hypothesis: B gives better quality at a higher cost in tokens. Test Run 3 tests this once both are built.
@@ -200,6 +202,7 @@ From [`SHINOBU_NEXT_STEPS.md`](SHINOBU_NEXT_STEPS.md): Artifacts, Cases, Spec, I
 14. **Bypass permissions is the recommended way to run** (2026-12-10), and Shinobu adds no permission limits of her own. See "Permissions: run in bypass".
 15. **Fewer, fuller scenarios in `task-format.md`** (2026-12-10, after Test Run 3). Plan merges scenarios that share a `When` using `And` / `But`, writes scenarios for new user-visible behaviour only (existing coverage is named in Design), and targets 3–6 scenarios (8 at most). Red writes one case per scenario checking every `And` and `But` (with soft assertions where supported) and no extra cases; review rejects a case that skips one.
 16. **No questions between plan and acceptance, except refactor and review** (2026-12-10, after Test Run 3; refines 10). Red, green and build never ask the user; environment blockers log `<step>: stopped | <reason>`. Existing tests broken by the task's change are always in red's scope. When green finds a wrong or stale test, it logs `green: changes → red` once per task (and `green: done | disputed: <case>` for review to rule on if still wrong after red's reply). Refactor asks only if a cleanup would change behaviour, and review only on a spec contradiction or open product choice; Shinobu holds either until acceptance unless work cannot continue.
+17. **Short plan with tests to update** (2026-12-11, after the short-plan red replay). `spec.md` is an Overview and Gherkin scenarios, with no requirement ids, Design section or implementation notes. Each scenario ends with a `Tests to update` row, or `none found`, from plan's search of every test. Red treats that row as a start and searches again. Review checks every changed old test against the scenarios. See [SHORT_PLAN_REPLAY.md](../shinobu_test_runs/test-case-1/test_runs/test-run-6/SHORT_PLAN_REPLAY.md).
 
 ## Where Shinobu runs
 

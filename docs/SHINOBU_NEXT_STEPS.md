@@ -72,11 +72,11 @@ Three black sheep, named by the owner (replacing the planned audit): install-pro
 
 ## Stage 4 — test and improve
 
-Real-project evaluation and structural improvement of Shinobu, driven by recorded test runs in [`TEST_RUNS/`](TEST_RUNS/).
+Real-project evaluation and structural improvement of Shinobu, driven by recorded test runs in [`shinobu_test_runs/`](../shinobu_test_runs/).
 
-- **Test Run 1 (`jung` 2.13 `patient-list-sort`, A/B vs direct session):** [`TEST_RUNS/TEST_RUN_1.md`](TEST_RUNS/TEST_RUN_1.md) · Analysis: [`TEST_RUNS/TEST_RUN_1_ANALYSIS.md`](TEST_RUNS/TEST_RUN_1_ANALYSIS.md)
-- **Test Run 2 (`jung` 2.12 `analysis-queue-new`, full run to `main`):** [`TEST_RUNS/TEST_RUN_2.md`](TEST_RUNS/TEST_RUN_2.md) · Analysis: [`TEST_RUNS/TEST_RUN_2_ANALYSIS.md`](TEST_RUNS/TEST_RUN_2_ANALYSIS.md)
-- **Next steps (one step per problem):** [`TEST_RUNS/NEXT_STEPS.md`](TEST_RUNS/NEXT_STEPS.md)
+- **Test Run 1 (`jung` 2.13 `patient-list-sort`, A/B vs direct session):** [`TEST_RUN_1.md`](../shinobu_test_runs/test-case-1/test_runs/test-run-1/TEST_RUN_1.md) · Analysis: [`TEST_RUN_1_ANALYSIS.md`](../shinobu_test_runs/test-case-1/test_runs/test-run-1/TEST_RUN_1_ANALYSIS.md)
+- **Test Run 2 (`jung` 2.12 `analysis-queue-new`, full run to `main`):** [`TEST_RUN_2.md`](../shinobu_test_runs/test-case-1/test_runs/test-run-2/TEST_RUN_2.md) · Analysis: [`TEST_RUN_2_ANALYSIS.md`](../shinobu_test_runs/test-case-1/test_runs/test-run-2/TEST_RUN_2_ANALYSIS.md)
+- **Next steps (one step per problem):** [`NEXT_STEPS.md`](../shinobu_test_runs/test-case-1/NEXT_STEPS.md)
 - **Shinobu 2.0 (the outcome):** [`SHINOBU_2.0.md`](SHINOBU_2.0.md). 1.0 is frozen on the branch `shinobu-1.0`.
 
 **Stage 4 completion criteria** (verified against Test Run 1 as the comparison baseline):
