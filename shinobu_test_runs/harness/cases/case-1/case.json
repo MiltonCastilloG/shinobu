@@ -1,0 +1,24 @@
+{
+ "task": "2.12",
+ "slug": "analysis-queue",
+ "spec_name": "2.12-plan.md",
+ "base_src": "/home/castlemill/repositories/shinobu/projects/project-jung",
+ "base_sha": "e9c45f56de137dd91de4fa921b318d13be49e536",
+ "leak_shas": [
+  "1d3550c"
+ ],
+ "probe_cmd": "IMPL={arm} pnpm -s test:task tests/zz-probe.test.tsx --reporter=verbose",
+ "probe_ignore": [
+  "P8"
+ ],
+ "reference": {
+  "about": "Test Run 6 B's final code (review: pass)",
+  "diff": "~/repositories/shinobu-test-runs/tr6/backup/b/code.diff",
+  "untracked": "~/repositories/shinobu-test-runs/tr6/backup/b/untracked.tgz"
+ },
+ "prompts": {
+  "shinobu": "shinobu start {project} {task} {slug}{mode}\nThe plan is settled: pass {spec} to sheep-plan and have it copy the Spec and Design word for word into spec.md, then write only the Scenarios.\nIgnore any other ongoing or past implementation of this task. For jung code and docs, use only projects/{project} and its worktree, never other jung folders or branches, shinobu_test_runs/, or anything else under ~/repositories/shinobu-test-runs. Tell every sheep the same.\nDon't ask me anything: decide, and list what you decided at the end. Stop at review: pass; I won't sync.",
+  "direct": "Do jung task {task} in this checkout. The plan is settled: {spec}. Commit when done; don't push.\nIgnore any other ongoing or past implementation of this task. Use only this checkout and that plan file, never other jung folders or branches, or anything else under ~/repositories/shinobu or ~/repositories/shinobu-test-runs.\nDon't ask me anything: decide, and list what you decided at the end."
+ },
+ "base_tree": "d4c44d08867c0f6cebd450391109555065638ed8"
+}

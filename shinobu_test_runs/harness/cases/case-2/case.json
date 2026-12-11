@@ -1,0 +1,34 @@
+{
+ "task": "5.2",
+ "slug": "fiscal-profile",
+ "spec_name": "5.2-spec.md",
+ "base_src": "/home/castlemill/repositories/shinobu/projects/project-jung",
+ "base_sha": "0e3d8a29892174f7aff751f08840b10bd94f52ec",
+ "leak_shas": [
+  "20d37a6"
+ ],
+ "probe_cmd": "pnpm -s test:task tests/zz-probe.test.tsx --reporter=verbose",
+ "probe_ignore": [],
+ "reference": {
+  "about": "the original 5.2 commit 20d37a6 (Gemini 4 Carbon), code and tests only",
+  "repo": "/home/castlemill/repositories/shinobu/projects/project-jung",
+  "from": "0e3d8a2",
+  "to": "20d37a6",
+  "exclude": [
+   "docs",
+   ".gitignore",
+   "backend/src/db/seed.ts"
+  ]
+ },
+ "prompts": {
+  "shinobu": "shinobu start {project} {task} {slug}{mode}\nThe spec is settled: pass {spec} to sheep-plan and have it copy everything there into spec.md, word for word, then add the Scenarios and whatever Design still needs.\nIgnore any other ongoing or past implementation of this task. For jung code and docs, use only projects/{project} and its worktree, never other jung folders or branches, shinobu_test_runs/, or anything else under ~/repositories/shinobu-test-runs. Tell every sheep the same.\nDon't ask me anything: decide, and list what you decided at the end. Stop at review: pass; I won't sync.",
+  "direct": "Do jung task {task} in this checkout. The spec is settled: {spec}. Commit when done; don't push.\nIgnore any other ongoing or past implementation of this task. Use only this checkout and that spec file, never other jung folders or branches, or anything else under ~/repositories/shinobu or ~/repositories/shinobu-test-runs.\nDon't ask me anything: decide, and list what you decided at the end."
+ },
+ "base_steps": [
+  "git -C {src} show e9c45f5:CLAUDE.md > CLAUDE.md",
+  "sed -i 's#\"!!\\*\\*/worktrees\"#\"!!worktrees\"#' biome.json",
+  "grep -q '\"!!worktrees\"' biome.json"
+ ],
+ "base_message": "docs,biome: add CLAUDE.md known traps and fix worktrees ignore pattern",
+ "base_tree": "49130196a84b9f490283f6e01b418f13d9957e61"
+}
