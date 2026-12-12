@@ -30,24 +30,33 @@ BREAKS = {
         [(r'if \(!active\.has\(sessionId\)\)', 'if (true as boolean)'), (START_CHECK, '!session?.therapy_type')],
         [(r'if \(active\.has\(sessionId\)\) return \{ ok: true \};', ''), (START_A5, '\t\tsession.therapy_type === null')],
         [(r'if \(isKnown\(database, id\)\) return \{ ok: true \};', ''), (START_B5, 'true')],
+        [(r'if \(active\.has\(sessionId\)\) return \{ ok: true, queued: false \};', '', "analysis-queue"), (r'\t\tsession\.patient_id === null \|\|\n\t\tsession\.status !== "pending" \|\|\n', '', "analysis-queue")],
     ]),
     "M3": ("no re-check when a job starts", [
         [(START_CHECK, '!session?.therapy_type')],
         [(START_A5, '\t\tsession.therapy_type === null')],
         [(START_B5, 'true')],
+        [(r'\t\tsession\.patient_id === null \|\|\n\t\tsession\.status !== "pending" \|\|\n', '', "analysis-queue")],
     ]),
     "M4": ("a session without a patient accepted", [
         [(r'session\.patient_id === null \|\|\n\t\tsession\.status !== "pending"\n', 'session.status !== "pending"\n')],
         [(r'if \(!session \|\| session\.patient_id === null \|\| session\.status !== "pending"\)', 'if (!session || session.status !== "pending")')],
         [(r'!session \|\| session\.patient_id === null \|\| session\.status', '!session || session.status')],
+        [(r'if \(session\.patient_id === null\) return \{ ok: false, reason: "no_patient" \};', '', "analysis-queue")],
     ]),
     "M5": ("sync no longer recovers", [[(r'\n\t+requeuePendingSessions\(\w*\);', '\n', "sync")]]),
-    "M6": ("startup no longer recovers", [[(r'\nrequeuePendingSessions\(\w*\);', '\n', "index.ts")]]),
+    "M6": ("startup no longer recovers", [
+        [(r'\nrequeuePendingSessions\(\w*\);', '\n', "index.ts")],
+        [(r'\nstartAnalysisQueue\(\);', '\n', "index.ts")],
+    ]),
     "M7": ("retry accepts a non-failed session", [
         [(r'if \(session\.status !== "failed"\) return \{ ok: false, reason: "not_failed" \};', '')],
         [(r" AND status = 'failed' AND deleted_at IS NULL\"", ' AND deleted_at IS NULL"')],
     ]),
-    "M8": ("retry accepts no patient", [[(r'if \(session\.patient_id === null\) return \{ ok: false, reason: "no_patient" \};', '')]]),
+    "M8": ("retry accepts no patient", [
+        [(r'if \(session\.patient_id === null\) return \{ ok: false, reason: "no_patient" \};', '')],
+        [(r'if \(session\.patient_id === null\) return \{ ok: false, reason: "no_patient" \};', '', "db.ts")],
+    ]),
     "M9": ("retry never queues", [[(r'enqueueAnalysis\((?:\w+, )?retried\.session\.id\);', '')]]),
     "M10": ("upload waits for the analysis", [[WAIT]]),
     "M11": ("assign never queues", [

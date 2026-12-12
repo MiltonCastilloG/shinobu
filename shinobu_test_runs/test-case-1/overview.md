@@ -206,3 +206,28 @@ A's build sheep skipped test-first and refactor, so TR5 A did not run as designe
 | Label | "Not better and cost more money" | "This run is good enough, I think." |
 
 Success bar vs TR8 B: Test Clarity ≥ 4 (3: not met), Overall ≥ 4.3 (4.0: not met), no `sleep` waits (met), no old test file missed (1 missed: not met). The new rules changed the test file's shape, and the judge noticed, but its score did not move. Red cost $0.57 more, mostly for writing 31 cases instead of 8.
+
+## 9. Test Run 10: task 2.12, B only, with `refactor` skill v2 (Phase 1) ([R10](test_runs/test-run-10/TEST_RUN_10.md) §1)
+
+| | TR10 B | TR9 B | TR8 B |
+|---|---:|---:|---:|
+| Cost, without start and plan | $2.23 | $3.28 | $2.64 |
+| Active time, without start and plan (min) | 12.9 | 17.9 | 13.6 |
+| Cost / active time, whole run | $2.55 / 13.7 | $3.72 / 18.8 | $3.09 / 14.5 |
+| API calls | 103 | 127 | 107 |
+| Sheep / review rounds | 5 / 1 | 7 / 1 | 7 / 1 |
+| Scenarios / red's cases | 8 / 9 | 8 / 31 | 8 / 8 |
+| Old test files red missed | 0 | 1 (`ui/src/App.test.tsx`) | 1 (`tests/referral-partners.test.tsx`) |
+| Handback cost / time | $0.00 / 0.0 min | $0.30 / 2.6 min | $0.24 / 1.5 min |
+| Refactor phase cost / time | $0.17 / 1.4 min ($0.14 sheep) | $0.17 / – | $0.19 / ~1.1 min |
+| `sleep` waits in the task test file / longest `it` (lines) | 0 / 75 | 0 / 32 | 4 / 110 |
+| Deliberate breaks caught, of 15 | 13 | 13 | 12 |
+| Probe failures, of 18 (P8 not counted) | 7 | 6 | 5 |
+| `pnpm test:all` | green ×2 | green ×2 | green |
+| LLM judge — Code Quality (1–5) | 4.5 | 4.0 | 4.0 |
+| LLM judge — Readability (1–5) | 4.0 | 4.0 | 4.0 |
+| LLM judge — Test Clarity & Maintainability (1–5) | 3 | 4 | 3 |
+| LLM judge — Overall (1–5) | 4.3 | 4.0 | 4.0 |
+| Label | "Great, we will keep this change then" | "Not better and cost more money" | "This run is good enough, I think." |
+
+Decision gate vs TR9 B: Overall ≥ +0.3 (+0.3: met), Code Quality ≥ 4.5 (4.5: met), 0 regressions (met: `test:all` ×2 green, 13/15 breaks), refactor cost ≤ $0.35 ($0.14 sheep / $0.17 phase: met). `refactor` v2 produced a full 8-item Smell Audit and removed two dead-code smells (`stopAnalysisQueue` + `stopped` flag; unused `POLL_INTERVAL_MS` export). Attribution caveat: `green` also wrote cleaner code in TR10 B (`usePolling.ts`, SQL in `db.ts`, separate `retryError`), and `a3245f7` reverted `red` from 31 cases back to 9.
