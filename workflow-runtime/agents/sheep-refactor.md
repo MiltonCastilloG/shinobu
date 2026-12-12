@@ -17,7 +17,9 @@ Read these under the workspace root and follow them in order:
 2. `workflow-runtime/skills/green-refactor/SKILL.md`
 3. `workflow-runtime/skills/red-refactor/SKILL.md`
 
-Read nothing in `current-task/`. The code and tests are all you need. Finish pass 1 before you start pass 2. Your result after both: `- refactor: done`.
+Read nothing in `current-task/`. The code and tests are all you need. Finish pass 1 before you start pass 2.
+
+Before `Result:`, include a brief **Smell Audit** covering every checklist item across pass 1 (5 items) and pass 2 (3 items) as `Checked` (clean), `Fixed` (what changed), or `Skipped: <reason>`. Your result after both: `- refactor: done`.
 
 Your prompt packs:
 
