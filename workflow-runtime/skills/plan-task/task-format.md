@@ -29,7 +29,7 @@ What changes for the user and why, in a short paragraph or two. What stays the s
 A scenario is one user flow. Its sentence becomes the test's title, and the titles are the documentation of what the app does, so write it to be read.
 
 - **One flow, one scenario, one `When`.** The sentence is the main outcome, in plain words: rarely more than one `And` or `But`.
-- **Edge cases are rows** under it: `<what's different> → <what happens>`. If two scenarios share a `When`, one becomes a row of the other. Keep only edge cases this task creates and a user could hit. In the test file, a scenario with rows becomes a `describe` block with small, focused `it` cases inside (main flow + edge cases/pages) rather than one giant `it` block.
+- **Edge cases are rows** under it: `<what's different> → <what happens>`. If two scenarios share a `When`, one becomes a row of the other. Keep only edge cases this task creates and a user could hit. Rows are checked inside the scenario's one test case, not as cases of their own.
 - **From the outside.** Drive and check it through a page, a request or a real run, never an internal function. A rule like "one at a time" is a result the outside can see.
 - **New behaviour only.** What already works gets no scenario; say in Overview that it stays the same.
 - **Say what goes away.** A behaviour the task removes (a page no longer opens, a message no longer shows) is a clause or a row, so the tests that expect it get updated.

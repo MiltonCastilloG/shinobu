@@ -182,3 +182,27 @@ A's build sheep skipped test-first and refactor, so TR5 A did not run as designe
 | LLM judge — Overall (1–5) | 4.0 | 3.8 |
 | Label | "This run is good enough, I think." | TODO: ask the user |
 
+
+## 8. Test Run 9: task 2.12, B only, with the new `red` and task-format rules ([R9](test_runs/test-run-9/TEST_RUN_9.md) §1)
+
+| | TR9 B | TR8 B |
+|---|---:|---:|
+| Cost, without start and plan | $3.28 | $2.64 |
+| Active time, without start and plan (min) | 17.9 | 13.6 |
+| Cost / active time, whole run | $3.72 / 18.8 | $3.09 / 14.5 |
+| API calls | 127 | 107 |
+| Sheep / review rounds | 7 / 1 | 7 / 1 |
+| Scenarios / red's cases | 8 / 31 | 8 / 8 |
+| Old test files red missed | 1 (`ui/src/App.test.tsx`) | 1 (`tests/referral-partners.test.tsx`) |
+| Handback cost / time | $0.30 / 2.6 min | $0.24 / 1.5 min |
+| `sleep` waits in the task test file / longest `it` (lines) | 0 / 32 | 4 / 110 |
+| Deliberate breaks caught, of 15 | 13 | 12 |
+| Probe failures, of 18 (P8 not counted) | 6 | 5 |
+| `pnpm test:all` | green | green |
+| LLM judge — Code Quality (1–5) | 4.0 | 4.0 |
+| LLM judge — Readability (1–5) | 4.0 | 4.0 |
+| LLM judge — Test Clarity & Maintainability (1–5) | 3 | 3 |
+| LLM judge — Overall (1–5) | 4.0 | 4.0 |
+| Label | "Not better and cost more money" | "This run is good enough, I think." |
+
+Success bar vs TR8 B: Test Clarity ≥ 4 (3: not met), Overall ≥ 4.3 (4.0: not met), no `sleep` waits (met), no old test file missed (1 missed: not met). The new rules changed the test file's shape, and the judge noticed, but its score did not move. Red cost $0.57 more, mostly for writing 31 cases instead of 8.

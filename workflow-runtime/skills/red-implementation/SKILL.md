@@ -1,21 +1,20 @@
 ---
 name: red-implementation
-description: "Write the tests for a whole task: lean, focused functional tests for every scenario in spec.md, each failing for the right reason. Never touches implementation."
+description: "Write the tests for a whole task: one lean functional case per scenario in spec.md, each failing for the right reason. Never touches implementation."
 ---
 
 # Red Implementation
 
-Read all of `spec.md` first (format: [task-format.md](../plan-task/task-format.md)). Write tests for every scenario into the task's test file, and prove each one fails for the right reason. Never touch implementation.
+Read all of `spec.md` first (format: [task-format.md](../plan-task/task-format.md)). Write one case for every scenario into the task's test file, and prove each one fails for the right reason. Never touch implementation.
 
-Keep tests lean, clean, and readable on the first pass: the shortest tests that would fail if the behaviour were wrong. Don't leave monolithic `it` blocks or sloppy setup for refactor.
+Keep it lean: the shortest tests that would fail if the behaviour were wrong. Rough is fine; refactor tidies later.
 
 ## Write the cases
 
-- **One focused `describe` per scenario (or one `it` if it has no edge-case rows).** Drive each flow from outside (a page, a request, a command). Give the main flow and each distinct edge-case row or page its own short `it` block inside `describe("<id>: <Gherkin sentence>")` — never pack multiple renders, manual `cleanup()` calls, or unrelated edge cases into one giant `it` block. (Pure input/output rows with identical setup may use a short `it.each` table.)
-- **Titles are the documentation.** Each scenario's `describe` (or standalone `it`) title is `<id>: ` plus the scenario's Gherkin sentence, copied from `spec.md`: `S1: Given … When … Then …`. Write it as a plain string, not through the runner's name interpolation. `run_one` selects the scenario by it, and review traces it.
-- **Check every clause and row, and nothing more.** A clause that holds in several places (a list and a detail page, upload and Inbox) is checked in each one. Prefer separate, focused `it` blocks over long chains of `expect.soft`.
-- **No real-time sleeps or internal `node_modules` paths.** Never use `setTimeout`/`sleep` to wait for background work or polling — use fake timers or a deterministic condition/idle wait. Never import from `../.../node_modules/...` unless the project's `CLAUDE.md` explicitly names that path for a mock.
-- **Match existing UI controls and avoid selector clashes.** Before choosing labels or form selectors on a page you touch, read that page and its existing tests: reuse existing shared inputs/components and avoid button/label names that collide with existing test queries unless `spec.md` requires the exact label.
+- **One functional case per scenario.** Drive the whole flow from outside (a page, a request, a command). The scenario's edge-case rows go in the same case, as a short table of input and expected result.
+- **Titles are the documentation.** Each test title is `<id>: ` plus the scenario's Gherkin sentence, copied from `spec.md`: `S1: Given … When … Then …`. Write it as a plain string, not through the runner's name interpolation. `run_one` selects a case by it, and review traces it.
+- **Check every clause and row, and nothing more.** A clause that holds in several places (a list and a detail page, upload and Inbox) is checked in each one. Use soft assertions where the runner has them, so one failure doesn't hide the rest.
+- **No real-time sleeps.** Never use `setTimeout`/`sleep` to wait for background work or polling — use fake timers or a deterministic condition/idle wait.
 - **Don't re-test what already works.** Skip a clause or row an existing test already checks, and name that test in your reply.
 - **Cover everything the task changes.** Green builds only what tests ask for. If something Overview says changes has neither a scenario nor an existing test that checks it, append a scenario at the end of `spec.md`'s Scenarios and test it.
 - **Little setup.** Use the project's test helpers. Add one of your own only when two cases need it.
