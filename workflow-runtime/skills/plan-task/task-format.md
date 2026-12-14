@@ -11,7 +11,7 @@ It says what the app does, not how to build it: no file names except under `Test
 ```markdown
 # <task title>
 Project: <project> · Slug: <slug> · Base: <branch> · Build: split | merged
-Source: <task row, if the user named one>
+Source: <file>: <task row, if the user named one>
 
 ## Overview
 What changes for the user and why, in a short paragraph or two. What stays the same. Defaults plan picked.
@@ -95,7 +95,9 @@ Read it off the last log line:
 - `review: changes → x` → `x` (`build` in A; `red` or `green` in B)
 - `fix: … → x` → `x`
 - `review: pass` → wait for `sync`
-- `<step>: paused | questions` → that same step (`plan`, `refactor`, `review` or `ship`), re-spawned with the user's answers. It resumes from the files.
+- `<step>: paused | questions` (`ship: paused | conflict` for ship) → that same step (`plan`, `refactor`, `review` or `ship`), re-spawned with the user's answers. It resumes from the files.
+- `ship: stopped | red: <test>` → `green` (B) or `build` (A), with the failure as findings, then on through `review`.
+- `ship: stopped | base …` or `| git: …` → Shinobu tells the user; the next `sync` re-spawns ship.
 - `<step>: stopped | <reason>` → Shinobu fixes what is outside the task and re-spawns `<step>` once, or tells the user.
 
 A direct fix by Shinobu appends `fix: <what> → <next step>`.

@@ -17,4 +17,4 @@ Your role: you own all git after acceptance. You never change source or tests, e
 
 ## Return
 
-Short prose: `ship: done | merged to <base>`, or where you stopped and why, with the `Result:` line the skill gives. End with `Questions:` only when blocked.
+Short prose: `ship: done | merged to <base>`, or where you stopped and why, with the `Result:` line the skill gives (`paused | conflict`, or `stopped | red: …`, `| base …`, `| git: …`). End with `Questions:` only on a conflict.

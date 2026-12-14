@@ -8,6 +8,17 @@ The running arms are told never to read `shinobu_test_runs/`, which keeps the pr
 H=/home/castlemill/repositories/shinobu/shinobu_test_runs/harness/harness.py
 ```
 
+## Canonical models and tools (decided 2026-12-14)
+
+| Role | Model | Tool | Why |
+|---|---|---|---|
+| **Implementation** (every arm: Direct, A, B) | `claude-sonnet-5-5` | **Claude Code only** | One model and one harness for every arm, so a difference between arms comes from the workflow, not from the tool. |
+| **LLM judge** (`code-quality-judge`) | **Gemini 4 Neon (Medium)** | Antigravity (the agent's model is `inherit`, so the calling session's model is the judge) | Every earlier score already comes from Neon, so keeping it keeps all reports comparable. |
+
+- An implementation built anywhere else (Antigravity, another model) can serve as a **reference or baseline** only, never as a scored arm. Example: test case 3's Direct (`c61403c5`, Gemini 4 Neon in Antigravity).
+- Judge scores from any other model are not recorded in reports. The Opus judgings of 2026-12-14 (test cases 2 and 3) were not adopted: see `test-case-3/HANDOFF_NEON_JUDGE.md`.
+- Every report states the implementation model and tool, and the judge model, in its summary.
+
 ## A run, start to finish
 
 The orchestrator (an Opus session with bypass permissions, in `/home/castlemill/repositories/shinobu`) does this:
@@ -27,6 +38,7 @@ The orchestrator (an Opus session with bypass permissions, in `/home/castlemill/
 |---|---|---|---|---|
 | `case-1` | jung 2.12 `analysis-queue` | `2.12-plan.md` (Spec and Design; arms write only the Scenarios) | Test Run 6 B's final code, from its backup in `~/repositories/shinobu-test-runs/tr6/backup/b/` | 11 of 18 probe cases (P8 ignored; the 7 failing are hardening probes beyond the plan) · breaks 13 of 15 (M3, M4 survive) |
 | `case-2` | jung 5.2 `fiscal-profile` | `5.2-spec.md` (the user's settled spec) | the original commit `20d37a6` from the jung checkout, code and tests only (its seed data is left out) | 9 of 9 probes + P7/P9 migration · breaks 14 of 15 (M7 survives) |
+| `case-3` | jung 1.9 + 1.10 `three-scope-chat` | `1.9-1.10-spec.md` (the brief from `test-case-3/brief.md`) | `42cac52..797e9d7` without `docs/` (Direct + two polish passes; Direct alone ends at `f3c51a3`) | 26 of 26 probes · breaks 16 of 19 (M6, M12, M15 survive); Direct 23 of 26 · 9 of 18 run |
 
 Check the reference any time: `python3 $H new case-1 hxtest`, `python3 $H check hxtest ref base`, `python3 $H breaks hxtest ref`, then `python3 $H teardown hxtest --purge`.
 

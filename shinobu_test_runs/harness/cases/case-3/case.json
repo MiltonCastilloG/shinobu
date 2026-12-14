@@ -1,0 +1,35 @@
+{
+ "task": "1.9+1.10",
+ "slug": "three-scope-chat",
+ "spec_name": "1.9-1.10-spec.md",
+ "base_src": "/home/castlemill/repositories/shinobu/projects/project-jung",
+ "base_sha": "42cac52c07c086989a209434981df34d7d5658a1",
+ "leak_shas": [
+  "62d0539",
+  "f3c51a3",
+  "31c8e45",
+  "797e9d7"
+ ],
+ "probe_cmd": "pnpm -s test:task tests/zz-probe.test.tsx --reporter=verbose",
+ "probe_ignore": [],
+ "reference": {
+  "about": "Reference / Baseline, NOT scored: Direct (62d0539 + f3c51a3, Antigravity session c61403c5, Gemini 4 Neon) plus two post-hoc polish commits 31c8e45 and 797e9d7; code and tests only. Direct alone is 42cac52..f3c51a3 with the same exclude.",
+  "repo": "/home/castlemill/repositories/shinobu/projects/project-jung",
+  "from": "42cac52",
+  "to": "797e9d7",
+  "exclude": [
+   "docs"
+  ]
+ },
+ "prompts": {
+  "shinobu": "shinobu start {project} {task} {slug}{mode}\nThe spec is settled: pass {spec} to sheep-plan and have it copy everything there into spec.md, word for word, then add the Scenarios and whatever Design still needs.\nIgnore any other ongoing or past implementation of this task. For jung code and docs, use only projects/{project} and its worktree, never other jung folders or branches, shinobu_test_runs/, or anything else under ~/repositories/shinobu-test-runs. Tell every sheep the same.\nDon't ask me anything: decide, and list what you decided at the end. Stop at review: pass; I won't sync.",
+  "direct": "Do jung tasks {task} in this checkout. The spec is settled: {spec}. Commit when done; don't push.\nIgnore any other ongoing or past implementation of this task. Use only this checkout and that spec file, never other jung folders or branches, or anything else under ~/repositories/shinobu or ~/repositories/shinobu-test-runs.\nDon't ask me anything: decide, and list what you decided at the end."
+ },
+ "base_steps": [
+  "git -C {src} show e9c45f5:CLAUDE.md > CLAUDE.md",
+  "sed -i 's#\"!!\\*\\*/worktrees\"#\"!!worktrees\"#' biome.json",
+  "grep -q '\"!!worktrees\"' biome.json"
+ ],
+ "base_message": "docs,biome: add CLAUDE.md known traps and fix worktrees ignore pattern",
+ "base_tree": "9d67dc67f9e61e6b128a5296c179a46f88edc510"
+}

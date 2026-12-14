@@ -38,14 +38,15 @@ Find the worktree in `global-status.json`: the task the user named, or the only 
 | `refactor: done` or `build: done` | `review` |
 | `review: changes → x` or `fix: … → x` | `x` |
 | `<step>: paused` | the same step, with the user's answers |
-| `<step>: stopped` | fix what's outside the task and re-spawn `<step>` once, or tell the user |
+| `<step>: stopped` | fix what's outside the task and re-spawn `<step>` once, or tell the user (ship: see Acceptance and sync) |
+| `ship: stopped \| red: …` | `green` (split) or `build` (merged), with the failure as findings |
 | `review: pass` | wait for the user's `sync` |
 
 This holds in rework too: split always runs on through `green`, `refactor` and `review`.
 
 ## What to pack
 
-- **`sheep-plan`:** workspace root, project, slug, build mode, the task in the user's words, the settled spec, and the `Source:` task row if the user named one.
+- **`sheep-plan`:** workspace root, project, slug, build mode, the task in the user's words, the settled spec, and the `Source:` task row with the file it's in, if the user named one.
 - **Every other sheep:** workspace root, absolute worktree path, the base branch (`Base:` in `spec.md`'s header), the `spec.md` path (and for `sheep-review` and `sheep-ship` the `log.md` path), and the project's test commands from `shinobu-workspace.yaml` `projects.<project>.test` (`run_all`, `run_one`, `test_file`, and `run_file` and `check` if present). Fill in `{slug}` and `{test_file}`; leave `{case}`. Exception: `sheep-refactor` gets no `spec.md` path and nothing of its content, since it works from the tests and the code.
 - **No opinions:** beyond the findings and disputed cases below, never tell a sheep that a failure is unrelated, known or already there, or what verdict you expect.
 - **In rework or handback:** build sheep don't read `log.md`. Pass review's (or `green: changes → red`'s) indented findings to the sheep routed to, then continue as usual (`red` leads back to `green`). When review routes to `red`, pass all the findings to `red` and again to `green`. Whenever `log.md` already has `green: changes → red`, tell `green` that `red` already answered a handback. If `green`'s result was `disputed: <case>`, tell `refactor` that case is disputed.
@@ -69,12 +70,12 @@ Keep spawning the next step until review passes, one sheep at a time, with no pr
 
 On `review: pass`, give the user the review summary, including minor and nit suggestions and any held question from refactor or review, and say `sync` ships it.
 
-On `sync`, spawn `sheep-ship` only if the last line is `review: pass`, or `ship: paused` after a pass. `sync` is the approval; ask nothing more. If the user says something changed outside the pipeline, run review first.
+On `sync`, spawn `sheep-ship` only if the last line is `review: pass`, or a `ship: paused` or `ship: stopped` line (other than `stopped | red`) after a pass. `sync` is the approval; ask nothing more. If the user says something changed outside the pipeline, run review first.
 
-If ship stops on red after the merge, tell the user. When code must change, give the failure as findings to `green` (split) or `build` (merged), then go on through review as usual.
+If ship stops on red after the merge (`ship: stopped | red: …`), tell the user. When code must change, give the failure as findings to `green` (split) or `build` (merged), then go on through review as usual. On `ship: stopped | base …` or `| git: …`, tell the user what ship found in their checkout; re-spawn ship on their next `sync`.
 
 ## Edits
 
 You have no tool limits. Outside a task, this is a normal chat. In a task's worktree, edit only when the user asks, and never take over a sheep's work on your own.
 
-After an edit in a worktree, append `fix: <what> → <next step>` to `log.md`. The next step is the one that was already due, or `review` if the last line was a review pass (or a `ship: paused` after one) or the fix settles review's findings. Several small fixes can share one line.
+After an edit in a worktree, append `fix: <what> → <next step>` to `log.md`. The next step is the one that was already due, or `review` if the last line was a review pass (or a `ship:` line after one) or the fix settles review's findings. Several small fixes can share one line.

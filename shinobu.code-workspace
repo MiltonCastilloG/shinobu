@@ -9,6 +9,10 @@
       "path": "worktrees/castlemill-landing-coming-soon-home-link"
     },
     {
+      "name": "jung-tr10-b-analysis-queue-tr10b",
+      "path": "worktrees/jung-tr10-b-analysis-queue-tr10b"
+    },
+    {
       "name": "jung-tr4-b-analysis-queue-tr4b",
       "path": "worktrees/jung-tr4-b-analysis-queue-tr4b"
     },
@@ -27,6 +31,10 @@
     {
       "name": "jung-tr8-b-analysis-queue-tr8b",
       "path": "worktrees/jung-tr8-b-analysis-queue-tr8b"
+    },
+    {
+      "name": "jung-tr9-b-analysis-queue-tr9b",
+      "path": "worktrees/jung-tr9-b-analysis-queue-tr9b"
     }
   ],
   "settings": {
