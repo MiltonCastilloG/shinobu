@@ -92,5 +92,79 @@ def run():
     return f"unknown break {mid}"
 
 
+# Variants for other arms, tried in order when the Direct pattern does not fit.
+# c3t1 A: chat context in backend/src/chat/context.ts, routing in agent-connection.ts, UI state in ChatPanel.tsx (useChat).
+# c3t1 B: context in backend/src/agent/chat/context.ts, routing in openrouter-options.ts + chat-agent.ts, UI state in lib/useChat.ts.
+CTX_A, OPTS_B, AGENT_B = P("backend/src/chat/context.ts"), P("backend/src/agent/openrouter-options.ts"), P("backend/src/agent/chat/chat-agent.ts")
+USECHAT_B = P("ui/src/lib/useChat.ts")
+
+
+def seq(*steps):
+    for step in steps:
+        e = step()
+        if e:
+            return e
+    return None
+
+
+ALT = {
+    "M2": [lambda: sub(ROUTE, '(m.role === "user" || m.role === "assistant") &&',
+                       '(m.role === "user" || m.role === "assistant" || m.role === "system") &&')],
+    "M3": [lambda: sub(ROUTE, 'if (session.status !== "complete") {', "if (false) {"),
+           lambda: sub(ROUTE, 'if (session.status !== "complete" || !session.results_json) {', "if (false) {")],
+    "M4": [lambda: sub(CTX_A, "Session date: ${session.session_date}\\n", "Session date: ${session.session_date}\\nPatient: ${patient.name}\\n"),
+           lambda: sub(CTX, "`Session date: ${session.session_date}`,", "`Session date: ${session.session_date}`,\n\t\t`Patient: ${patient?.name ?? \"\"}`,")],
+    "M5": [lambda: sub(CTX_A, "return `### Session ${s.session_date}\\n${body}`;", "return `### Session ${s.session_date}\\n${body}\\n${s.transcript}`;"),
+           lambda: seq(lambda: sub(DB, '"SELECT session_date, results_json FROM sessions WHERE patient_id = ?',
+                                   '"SELECT session_date, results_json, transcript FROM sessions WHERE patient_id = ?'),
+                       lambda: sub(DB, "analysis: JSON.parse(decryptField(row.results_json) as string),",
+                                   "analysis: { ...JSON.parse(decryptField(row.results_json) as string), raw_transcript: decryptField((row as { transcript: string }).transcript) },"))],
+    "M6": [lambda: sub(DB, "WHERE patient_id = ? AND status = 'complete' AND deleted_at IS NULL ORDER BY id\"",
+                       "WHERE (patient_id = ? OR 1) AND status = 'complete' AND deleted_at IS NULL ORDER BY id\""),
+           lambda: sub(DB, "WHERE patient_id = ? AND status = 'complete' AND deleted_at IS NULL AND results_json IS NOT NULL ORDER BY session_date, id",
+                       "WHERE (patient_id = ? OR 1) AND status = 'complete' AND deleted_at IS NULL AND results_json IS NOT NULL ORDER BY session_date, id")],
+    "M7": [lambda: sub(CTX_A, "const FULL_ANALYSIS_SESSIONS = 4;", "const FULL_ANALYSIS_SESSIONS = 1000;"),
+           lambda: sub(CTX, "const FULL_ANALYSIS_SESSIONS = 4;", "const FULL_ANALYSIS_SESSIONS = 1000;")],
+    "M8": [lambda: seq(lambda: sub(CTX_A, '"# Therapist context",', '"# Therapist context",\n\t\t`Therapist: ${getTherapist(database)?.full_name ?? ""}`,'),
+                       lambda: sub(CTX_A, "\tlistTherapistProfile,\n", "\tgetTherapist,\n\tlistTherapistProfile,\n")),
+           lambda: seq(lambda: sub(CTX, "\t\tTHERAPIST_CHAT_PROMPT,\n", "\t\tTHERAPIST_CHAT_PROMPT,\n\t\t`Therapist: ${getTherapist(db)?.full_name ?? \"\"}`,\n"),
+                       lambda: sub(CTX, "\tgetPracticeCounts,\n", "\tgetPracticeCounts,\n\tgetTherapist,\n"))],
+    "M9": [lambda: sub(CTX_A, "FROM sessions WHERE status = 'complete' AND deleted_at IS NULL`,", "FROM sessions WHERE deleted_at IS NULL`,"),
+           lambda: sub(DB, "FROM sessions WHERE status = 'complete' AND deleted_at IS NULL`,", "FROM sessions WHERE deleted_at IS NULL`,")],
+    "M10": [lambda: sub(CONN, "models: fallback === model ? [model] : [model, fallback],", "models: [model, fallback],"),
+            lambda: sub(OPTS_B, "return fallback === primary ? [primary] : [primary, fallback];", "return [primary, fallback];")],
+    "M11": [lambda: sub(CONN, "process.env.OPENROUTER_CHAT_API_KEY || process.env.OPENROUTER_API_KEY,", "process.env.OPENROUTER_API_KEY,"),
+            lambda: sub(AGENT_B, "process.env.OPENROUTER_CHAT_API_KEY || process.env.OPENROUTER_API_KEY;", "process.env.OPENROUTER_API_KEY;")],
+    "M12": [lambda: sub(JSONA, "zdr: true,", "zdr: false,"), lambda: sub(OPTS_B, "zdr: true,", "zdr: false,")],
+    "M13": [lambda: sub(JSONA, "\t\tmodels,\n\t\tprovider: OPENROUTER_PROVIDER,", "\t\tmodels: models.slice(0, 1),\n\t\tprovider: OPENROUTER_PROVIDER,"),
+            lambda: sub(JSONA, "models: modelList(model),", "models: [model],")],
+    "M14": [lambda: sub(AGENT, "...windowMessages(messages),", "...messages,"),
+            lambda: sub(AGENT_B, "...windowHistory(messages)]", "...messages]")],
+    "M15": [lambda: sub(ROUTE, 'return c.json({ error: "The chat is unavailable right now" }, 502);',
+                        'return c.json({ error: `The chat is unavailable right now: ${err instanceof Error ? err.message : String(err)}` }, 502);'),
+            lambda: sub(ROUTE, 'return c.json({ error: "The chat could not answer. Try again." }, 502);',
+                        'return c.json({ error: `The chat could not answer: ${err instanceof Error ? err.message : String(err)}` }, 502);')],
+    "M16": [lambda: sub(PANEL, "if (epoch.current !== myEpoch) return;", "if (false) return;", 2),
+            lambda: sub(USECHAT_B, "if (!alive.current || turn !== generation.current) return;", "if (false) return;", 2)],
+    "M17": [lambda: sub(PANEL, "const reply = await askModel(target, sent);", "const reply = await askModel(target, sent.slice(-1));"),
+            lambda: sub(USECHAT_B, "const res = await sendChat(target, history);", "const res = await sendChat(target, history.slice(-1));")],
+    "M18": [lambda: seq(lambda: sub(SESSION_PAGE, '{session.status === "complete" && chat.toggle}', "{chat.toggle}"),
+                        lambda: sub(SESSION_PAGE, '{session.status === "complete" && chat.panel}', "{chat.panel}")),
+            lambda: seq(lambda: sub(SESSION_PAGE, r'session\.status === "complete" &&\s*chat\.open', "chat.open", regex=True),
+                        lambda: sub(SESSION_PAGE, r'\{session\.status === "complete" && \(\s*<ChatToggle', "{true && (\n<ChatToggle", regex=True))],
+    "M19": [lambda: sub(PANEL, "\t\t\t\tdraft: text,\n", ""),
+            lambda: sub(USECHAT_B, "\t\t\tsetDraft(text);\n", "")],
+}
+
 err = run()
+if err and mid in ALT:
+    errs = [err]
+    for alt in ALT[mid]:
+        e = alt()
+        if not e:
+            err = None
+            break
+        errs.append(e)
+    else:
+        err = " | ".join(errs)
 print(f"NOFIT {err}" if err else "APPLIED")

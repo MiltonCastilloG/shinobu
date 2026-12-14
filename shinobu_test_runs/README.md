@@ -13,17 +13,23 @@ shinobu_test_runs/
       test-run-2/                    Shinobu 1.0 on 2.12
       test-run-3/                    Direct, A, B on 2.12
       test-run-4/                    B again on 2.12, with its inputs and handoffs
-  test-case-2/                       jung 5.2 fiscal-profile-and-recipient-fields: Test Run 7
+  test-case-2/                       jung 5.2 fiscal-profile-and-recipient-fields: Test Run 7–10
     definition.md                    task, base, arms, setup steps, what each result would tell us
     brief.md                         the task as the arms get it (nothing else is handed over)
     evaluator.md                     NOT for the arms: checklist, probes, breaks, how the solution looks
     overview.md                      numbers only
     test_runs/                       one folder per run
+  test-case-3/                       jung 1.9 + 1.10 three-scope-chat: Direct baseline + C3T1 (final A vs B baseline; Mode A retired after C3T1)
+    definition.md                    task, base, arms, setup steps, what each result would tell us
+    brief.md                         the task as the arms get it
+    evaluator.md                     NOT for the arms: checklist, probes, breaks
+    overview.md                      numbers only
+    test_runs/                       direct-baseline/ and case-3-test-1/
   docs/
     running-a-test.md                how to rerun a test case with the harness
   harness/
     harness.py                       one CLI: new, prompts, wait, backup, measure, check, breaks, teardown
-    cases/case-1/, cases/case-2/     per case: case.json, spec, probes, deliberate breaks (no project code)
+    cases/case-1/, case-2/, case-3/  per case: case.json, spec, probes, deliberate breaks (no project code)
 ```
 
 Raw data (transcripts, scripts, clones, backups) lives outside the repository in `~/repositories/shinobu-test-runs/`.

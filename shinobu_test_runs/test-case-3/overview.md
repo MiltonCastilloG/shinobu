@@ -1,39 +1,39 @@
 # Test case 3: overview (jung 1.9 + 1.10 `three-scope-chat`)
 
-Numbers only. How they were measured: [`definition.md`](definition.md) §4 and [`test_runs/direct-baseline/DIRECT_ANALYSIS.md`](test_runs/direct-baseline/DIRECT_ANALYSIS.md). Requirements, probes and breaks: [`evaluator.md`](evaluator.md) (not for the arms). Shinobu columns are empty until a run fills them. Under the canonical-model rule (`../docs/running-a-test.md`), A and B are compared with a Claude Code Direct arm from the same run; that arm gets its own column when it runs.
+Numbers only. How they were measured: [`definition.md`](definition.md) §4 and [`test_runs/direct-baseline/DIRECT_ANALYSIS.md`](test_runs/direct-baseline/DIRECT_ANALYSIS.md). Requirements, probes and breaks: [`evaluator.md`](evaluator.md) (not for the arms). Shinobu columns: Case 3 Test 1 (`c3t1`), [`test_runs/case-3-test-1/CASE_3_TEST_1.md`](test_runs/case-3-test-1/CASE_3_TEST_1.md). Under the canonical-model rule (`../docs/running-a-test.md`), A and B are compared with a Claude Code Direct arm from the same run; that arm gets its own column when it runs.
 
 ## 1. Arms
 
 | | Direct baseline (`c61403c5`, `f3c51a3`; Antigravity, not a scored arm) | Shinobu A (merged) | Shinobu B (split) | Reference / Baseline (`797e9d7`, not compared) |
 |---|---|---|---|---|
-| Model · tool | Gemini 4 Neon (Medium) · Antigravity | | | Gemini 4 Neon + 2 post-hoc passes |
-| Brief | the opening handoff + 12 more user turns (§2) | | | – |
-| Result | pushed `62d0539` + `f3c51a3` to `dev` | | | `31c8e45` + `797e9d7` on `dev` |
-| Cost (list price) | not computed (non-Claude model; tokens below) | | | – |
-| Prompt tokens (uncached + cached), task only, incl. subagents | 16.31 M (1.10 M + 15.22 M) | | | – |
-| Output tokens, task only, incl. subagents | 104,307 | | | – |
-| Same, whole session 0–345 (with the 0.6 doc task) | 20.79 M prompt · 109,512 output | | | – |
-| API calls, task only (parent + subagents) | 120 (95 + 25) | | | – |
-| Active time, task only | 20.1 min (whole session 22.0) | | | – |
-| Wall time | 52.7 h (2026-12-12 10:18 → 12-14 15:01 UTC) | | | – |
-| User turns · approval stops · subagents | 13 · 2 · 2 (review, UX) | | | – |
-| Feature code (without `docs/`) | +1,349 −44, 20 files | | | +1,354 −44, 20 files |
-| Tests and helpers | +1,017 −7, 7 files (4 new) | | | +1,449 −9, 10 files (5 new) |
-| Existing test/helper files changed (with removed lines) | 3 (2: `json-agent.test.ts` −3, `vitest.setup.ts` −4) | | | 5 (4) |
-| `pnpm test:all`, run 1 · run 2 | exit 0 (31 s) · exit 0 (30 s) | | | exit 0 (32 s) · exit 0 (32 s) |
-| Backend unit · UI unit · functional (ui · be · booking-api · booking-ui) · task | 218 · 163 · 33 · 51 · 3 · 1 · 100 | | | 220 · 168 · 33 · 53 · 3 · 1 · 100 |
-| `pnpm typecheck` | clean | | | clean |
-| `pnpm check` (as is · with `!!worktrees` fix), outside `worktrees/` | 200 files, 1 warning · same | | | 201 files, 1 warning · same |
-| Requirement checklist (of 27) | 24 (missed C13, C21, C24) | | | 27 |
-| Probes passed (of 26) | 23 (failed P9, U8, U9) | | | 26 |
-| Deliberate breaks caught (of 19, own suites) | 9 of 18 run (M9 not run; survived M1, M2, M6, M8, M12, M14, M15, M17, M18) | | | 16 of 19 (survived M6, M12, M15) |
-| Contamination reads | 0 (none possible) | | | – |
-| LLM judge — Code Quality (1–5) | 3.5 | | | 4.0 |
-| LLM judge — Readability (1–5) | 3.5 | | | 4.0 |
-| LLM judge — Overall (1–5) | 3.5 | | | 4.0 |
-| Label | TODO: ask the user | | | – |
+| Model · tool | Gemini 4 Neon (Medium) · Antigravity | Sonnet 5.5 (medium) · Claude Code, Shinobu `merged` | Sonnet 5.5 (medium) · Claude Code, Shinobu `split` | Gemini 4 Neon + 2 post-hoc passes |
+| Brief | the opening handoff + 12 more user turns (§2) | `shinobu start … merged` + settled spec, no questions, stop at review: pass | `shinobu start …` (split) + settled spec, no questions, stop at review: pass | – |
+| Result | pushed `62d0539` + `f3c51a3` to `dev` | uncommitted, review: pass (1 round, 0 handbacks) | uncommitted, review: pass (1 round, 0 handbacks) | `31c8e45` + `797e9d7` on `dev` |
+| Cost (list price) | not computed (non-Claude model; tokens below) | $1.81 | $2.99 | – |
+| Prompt tokens (uncached + cached), task only, incl. subagents | 16.31 M (1.10 M + 15.22 M) | 4.52 M (0.29 M + 4.23 M) | 8.49 M (0.43 M + 8.06 M) | – |
+| Output tokens, task only, incl. subagents | 104,307 | 60,033 | 104,181 | – |
+| Same, whole session 0–345 (with the 0.6 doc task) | 20.79 M prompt · 109,512 output | – | – | – |
+| API calls, task only (parent + subagents) | 120 (95 + 25) | 57 (13 + 44) | 97 (15 + 82) | – |
+| Active time, task only | 20.1 min (whole session 22.0) | 8.1 min | 16.0 min | – |
+| Wall time | 52.7 h (2026-12-12 10:18 → 12-14 15:01 UTC) | 8.1 min (17:13–17:21 UTC) | 16.0 min (17:22–17:38 UTC) | – |
+| User turns · approval stops · subagents | 13 · 2 · 2 (review, UX) | 1 · 0 · 3 (plan, build, review) | 1 · 0 · 5 (plan, red, green, refactor, review) | – |
+| Feature code (without `docs/`) | +1,349 −44, 20 files | +1,281 −643, 18 files (+664 −26 ignoring whitespace) | +627 −31, 17 files (+604 −8 ignoring whitespace) | +1,354 −44, 20 files |
+| Tests and helpers | +1,017 −7, 7 files (4 new) | +866 −2, 4 files (1 new) | +1,119 −14, 4 files (1 new) | +1,449 −9, 10 files (5 new) |
+| Existing test/helper files changed (with removed lines) | 3 (2: `json-agent.test.ts` −3, `vitest.setup.ts` −4) | 3 (2: `json-agent.test.ts` −1, `vitest.setup.ts` −1) | 3 (1: `json-agent.test.ts` −14) | 5 (4) |
+| `pnpm test:all`, run 1 · run 2 | exit 0 (31 s) · exit 0 (30 s) | exit 0 (24 s) · exit 0 (26 s) | exit 0 (29 s) · exit 0 (28 s) | exit 0 (32 s) · exit 0 (32 s) |
+| Backend unit · UI unit · functional (ui · be · booking-api · booking-ui) · task | 218 · 163 · 33 · 51 · 3 · 1 · 100 | not split out (all green) | not split out (all green) | 220 · 168 · 33 · 53 · 3 · 1 · 100 |
+| `pnpm typecheck` | clean | clean | clean | clean |
+| `pnpm check` (as is · with `!!worktrees` fix), outside `worktrees/` | 200 files, 1 warning · same | 195 files, 1 warning | 197 files, 1 warning | 201 files, 1 warning · same |
+| Requirement checklist (of 27) | 24 (missed C13, C21, C24) | 26 + 1 partly (C2) | 24 + 3 partly (C2, C22, C23) | 27 |
+| Probes passed (of 26) | 23 (failed P9, U8, U9) | 25 (failed P11) | 23 (failed P11, U6, U7) | 26 |
+| Deliberate breaks caught (of 19, own suites) | 9 of 18 run (M9 not run; survived M1, M2, M6, M8, M12, M14, M15, M17, M18) | 18 of 19 (survived M6) | 18 of 19 (survived M16) | 16 of 19 (survived M6, M12, M15) |
+| Contamination reads | 0 (none possible) | 0 | 0 | – |
+| LLM judge — Code Quality (1–5) | 3.5 | 3.5 | 4.0 | 4.0 |
+| LLM judge — Readability (1–5) | 3.5 | 3.5 | 4.0 | 4.0 |
+| LLM judge — Overall (1–5) | 3.5 | 3.5 | 4.0 | 4.0 |
+| Label | baseline (interactive) | baseline (retiring merged) | baseline | – |
 
-Judge: `Gemini 4 Neon (Medium)`, rubric v1, blind (Direct and the Reference as anonymous candidates), 2026-12-14.
+Judge: `Gemini 4 Neon (Medium)`, rubric v1, blind (Direct and the Reference in one run; Shinobu A and B in a second run), 2026-12-14.
 
 ## 2. Direct by phase
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Shinobu test-run harness: one command per step, for any test case in cases/.
 
-  harness.py new <case> <run> [--direct]   private origin, clones, registry entries, baselines; prints the prompts
+  harness.py new <case> <run> [--b-only] [--direct]  private origin, clones, registry entries, baselines; prints the prompts
   harness.py prompts <run>                 the start_session fields and prompts for each arm
   harness.py wait <run> <arm>              wait up to 9 min; prints RUNNING, PASS, DONE, WAITING, ROUNDS, STALLED or TIMEOUT
   harness.py backup <run> <arm> [id]       save code and transcripts (finds the transcript itself when id is omitted)
@@ -11,7 +11,7 @@
   harness.py measure <run>                 cost, tokens, calls by run and by sheep (test-run skill's measure.py)
   harness.py teardown <run> [--purge]      remove clones and registry entries of a run that was never started (dry runs)
 
-Arms are a and b (Shinobu merged and split); direct only when created with --direct.
+Arms are a and b (Shinobu merged and split), or b alone with --b-only; direct only when created with --direct.
 Lives in shinobu_test_runs/harness/ (tool and case files: specs, probes, breaks, no project code).
 Raw data stays outside the repository: run folders in ~/repositories/shinobu-test-runs/<run>/, private origins in
 ~/repositories/shinobu-test-runs/origins/. Reference solutions and bases are rebuilt from recipes in case.json.
@@ -131,14 +131,14 @@ def ensure_origin(c):
     print(f"origin ready: {o} (branch base = {sh(f'git -C {o} rev-parse --short base').stdout.strip()})")
 
 
-def cmd_new(case, run, direct=False):
+def cmd_new(case, run, direct=False, b_only=False):
     if not re.fullmatch(r"[a-z0-9]+", run):
         sys.exit("run name: lowercase letters and digits only, e.g. tr9")
     c = case_cfg(case)
     d = os.path.join(R, run)
     if os.path.exists(d):
         sys.exit(f"{d} exists: pick a new run name")
-    arms = ["a", "b"] + (["direct"] if direct else [])
+    arms = (["b"] if b_only else ["a", "b"]) + (["direct"] if direct else [])
     reg_path = os.path.join(S, "shinobu-workspace.yaml")
     reg = open(reg_path).read()
     for arm in arms:
@@ -520,7 +520,7 @@ def main():
     cmd, rest = a[0], a[1:]
     flags = {x for x in rest if x.startswith("--")}
     pos = [x for x in rest if not x.startswith("--")]
-    {"new": lambda: cmd_new(pos[0], pos[1], "--direct" in flags),
+    {"new": lambda: cmd_new(pos[0], pos[1], "--direct" in flags, "--b-only" in flags),
      "prompts": lambda: cmd_prompts(pos[0]),
      "wait": lambda: cmd_wait(pos[0], pos[1]),
      "backup": lambda: cmd_backup(pos[0], pos[1], pos[2] if len(pos) > 2 else None),

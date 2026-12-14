@@ -18,12 +18,13 @@ H=/home/castlemill/repositories/shinobu/shinobu_test_runs/harness/harness.py
 - An implementation built anywhere else (Antigravity, another model) can serve as a **reference or baseline** only, never as a scored arm. Example: test case 3's Direct (`c61403c5`, Gemini 4 Neon in Antigravity).
 - Judge scores from any other model are not recorded in reports. The Opus judgings of 2026-12-14 (test cases 2 and 3) were not adopted: see `test-case-3/HANDOFF_NEON_JUDGE.md`.
 - Every report states the implementation model and tool, and the judge model, in its summary.
+- **Mode A (`merged`) retired (2026-12-14):** Case 3 Test 1 (`c3t1`) is the final run comparing Arm A (`merged`) and Arm B (`split`) and serves as the baseline before breaking workflow changes. Future runs test split mode only (`--b-only`).
 
 ## A run, start to finish
 
 The orchestrator (an Opus session with bypass permissions, in `/home/castlemill/repositories/shinobu`) does this:
 
-1. **Set up:** `python3 $H new case-2 tr9` (add `--direct` for a Direct arm too; it is rarely needed, since Direct's numbers stay the baseline while the model is unchanged). This builds the case's private origin once, clones `projects/jung-tr9-a` and `-b`, adds their registry entries, runs the baselines, and prints each arm's `start_session` fields and prompt.
+1. **Set up:** `python3 $H new case-2 tr9` (add `--b-only` to skip Arm A and set up only split Arm B; add `--direct` for a Direct arm too — it is rarely needed, since Direct's numbers stay the baseline while the model is unchanged). This builds the case's private origin once, clones the arm project(s), adds their registry entries, runs the baselines, and prints each arm's `start_session` fields and prompt.
 2. **For each arm, one at a time (A, then B):** start the session with the printed fields, then right away run `python3 $H wait tr9 a` in the foreground, with a 600000 ms timeout, and call it again while it prints `RUNNING`. Stay in one turn until the last arm has finished: the app refuses to start a session on a turn that a notification started.
 3. **Back up:** `python3 $H backup tr9 a` (it finds the transcript itself; pass the id if it can't).
 4. **Measure:** `python3 $H measure tr9` gives cost, tokens and calls by arm and by sheep, plus start-to-finish time.
