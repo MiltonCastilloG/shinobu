@@ -124,7 +124,7 @@ Skip cross-tests and benchmarks.
 
 ## Step 5. Report
 
-- Write `TEST_RUN_7.md` next to this file, in the `test-run` skill's format but short. Leave the human verdict as `TODO: ask the user`.
+- Write `CASE_2_TEST_1.md` next to this file, in the `test-run` skill's format but short. Leave the human verdict as `TODO: ask the user`.
 - Fill in [`overview.md`](../../overview.md).
 - **Limits to state:** one run each; one task; the app adds text to the sessions it starts, and A's and B's get notices naming earlier sessions; the spec names the database columns, so it tests building more than designing; the finished commit was built by another model from the same spec; Direct's session doesn't load Shinobu's instructions or the user's Shinobu notes.
 - Leave everything uncommitted, the run folders in place and the three sessions open.

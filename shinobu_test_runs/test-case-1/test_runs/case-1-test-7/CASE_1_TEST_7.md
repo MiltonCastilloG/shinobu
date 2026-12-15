@@ -3,7 +3,7 @@
 Date: 2026-12-11, 20:58 → 21:13 UTC. A B-only rerun of Test Run 6 after changing the plan format. The task, base commit (`e9c45f5`), model and settled plan are the same as before. (Test Run 7 is test case 2.)
 
 **What changed since Run 6:**
-- `spec.md` is now an Overview plus Gherkin scenarios. Each scenario ends with a `Tests to update` row, or `none found`, from plan's own search of the tests. There are no requirement ids, no Design section and no implementation notes. ([write-up of the replay that led to it](../test-run-6/SHORT_PLAN_REPLAY.md))
+- `spec.md` is now an Overview plus Gherkin scenarios. Each scenario ends with a `Tests to update` row, or `none found`, from plan's own search of the tests. There are no requirement ids, no Design section and no implementation notes. ([write-up of the replay that led to it](../case-1-test-6/SHORT_PLAN_REPLAY.md))
 - Red treats that row as a start, searches again, and lists the tests plan didn't name.
 - Review checks every changed old test against the scenarios.
 - **The start prompt changed to match.** Runs 5 and 6 told plan to copy the settled plan's Spec and Design word for word. This run handed plan the same file and let it write `spec.md` in the new format.

@@ -1,12 +1,12 @@
 # Fifth case report: Test Run 4, Shinobu 2.0 B (split) with fewer scenarios and no mid-run questions, on jung 2.12 `analysis-queue-tr4b`
 
-> **File name:** this report was written as `TEST_RUN_5.md` and is renamed after the run it reports (Test Run 4). Where the text below says `TEST_RUN_5.md` or "file number 5", it means this file, and `TEST_RUN_4.md` in the text means Test Run 3's report, now [`../test-run-3/TEST_RUN_3.md`](../test-run-3/TEST_RUN_3.md). Text is otherwise unchanged; only relative links were fixed.
+> **File name:** this report was written as `CASE_1_TEST_5.md` and is renamed after the run it reports (Test Run 4). Where the text below says `CASE_1_TEST_5.md` or "file number 5", it means this file, and `CASE_1_TEST_4.md` in the text means Test Run 3's report, now [`../case-1-test-3/CASE_1_TEST_3.md`](../case-1-test-3/CASE_1_TEST_3.md). Text is otherwise unchanged; only relative links were fixed.
 
-Date: 2026-12-10, 17:08 → 17:35 UTC. This is the report on **Test Run 4** (file number 5, because [`TEST_RUN_4.md`](../test-run-3/TEST_RUN_3.md) holds Test Run 3). Variant B ran once more on the same task and model (`claude-sonnet-5-5`), with Shinobu's new scenario and green→red handback rules (`23e1b42`). It is compared with Test Run 3's B, A and Direct, and with Test Run 2. None of those was re-run.
+Date: 2026-12-10, 17:08 → 17:35 UTC. This is the report on **Test Run 4** (file number 5, because [`CASE_1_TEST_4.md`](../case-1-test-3/CASE_1_TEST_3.md) holds Test Run 3). Variant B ran once more on the same task and model (`claude-sonnet-5-5`), with Shinobu's new scenario and green→red handback rules (`23e1b42`). It is compared with Test Run 3's B, A and Direct, and with Test Run 2. None of those was re-run.
 
 **Human verdict (2026-12-11): "Keep improving B".** The report had recommended dropping B as the default. Headline: both rule changes worked and should stay, but **B still costs 3.5× Direct and ended with a red test suite that it told the user was not its fault.**
 
-The task (jung `docs/TASKS_02.md:51`, quoted in full in [`TEST_RUN_4.md`](../test-run-3/TEST_RUN_3.md)): *"every LLM analysis … runs through one in-process background queue, one at a time … Upload and Inbox assignment return as soon as the session is queued … Crash recovery … a **Retry** button on any failed session's card"*.
+The task (jung `docs/TASKS_02.md:51`, quoted in full in [`CASE_1_TEST_4.md`](../case-1-test-3/CASE_1_TEST_3.md)): *"every LLM analysis … runs through one in-process background queue, one at a time … Upload and Inbox assignment return as soon as the session is queued … Crash recovery … a **Retry** button on any failed session's card"*.
 
 **Terms used throughout**
 - **Fix:** the two rounds the user asked for after the first review pass ("go ahead and fix minor and nit", "fix yourself"). Numbers are given without and with them. Test Run 3's B had no such rounds, so *without fix* is the like-for-like figure.

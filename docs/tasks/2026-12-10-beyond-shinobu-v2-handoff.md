@@ -10,7 +10,7 @@
 
 1. This file.
 2. [`docs/SHINOBU_2.0.md`](../SHINOBU_2.0.md): the 2.0 baseline (flat Shinobu, `spec.md` + `log.md`, Variant A `build` vs Variant B `red → green → refactor`). Pay special attention to the trade-offs table ("A vs B at a glance") — several seeds below attack risks already visible there (such as `red` guessing APIs before they exist).
-3. Only as needed for empirical grounding: [`docs/TEST_RUNS/TEST_RUN_1_ANALYSIS.md`](../../shinobu_test_runs/test-case-1/test_runs/test-run-1/TEST_RUN_1_ANALYSIS.md) and [`docs/TEST_RUNS/TEST_RUN_2_ANALYSIS.md`](../../shinobu_test_runs/test-case-1/test_runs/test-run-2/TEST_RUN_2_ANALYSIS.md) (where cost, time, and quality actually went in 1.0).
+3. Only as needed for empirical grounding: [`docs/TEST_RUNS/TEST_RUN_1_ANALYSIS.md`](../../shinobu_test_runs/test-case-1/test_runs/case-1-test-1/CASE_1_TEST_1_ANALYSIS.md) and [`docs/TEST_RUNS/TEST_RUN_2_ANALYSIS.md`](../../shinobu_test_runs/test-case-1/test_runs/case-1-test-2/CASE_1_TEST_2_ANALYSIS.md) (where cost, time, and quality actually went in 1.0).
 
 ---
 

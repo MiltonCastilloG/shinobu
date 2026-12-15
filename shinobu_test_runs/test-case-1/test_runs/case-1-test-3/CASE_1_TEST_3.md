@@ -1,6 +1,6 @@
 # Fourth case report: Test Run 3, Shinobu 2.0 (A merged, B split) vs a direct session on jung 2.12 `analysis-queue`
 
-> **File name:** this report was written as `TEST_RUN_4.md` and is renamed after the run it reports (Test Run 3). Where the text below says `TEST_RUN_4.md` or "file number 4", it means this file. Text is otherwise unchanged; only relative links were fixed.
+> **File name:** this report was written as `CASE_1_TEST_4.md` and is renamed after the run it reports (Test Run 3). Where the text below says `CASE_1_TEST_4.md` or "file number 4", it means this file. Text is otherwise unchanged; only relative links were fixed.
 
 Date: 2026-12-10, 12:28 → 15:09 UTC. This is the report on **Test Run 3**, the three-way run planned in [`SHINOBU_2.0_TASKS.md`](../../../../docs/SHINOBU_2.0_TASKS.md) chunk 6. The file is number 4 because that plan reserved the number. The same task was built three times from the same commit (`5535804`) with the same model (`claude-sonnet-5-5`): once in a plain session (**Direct**), once by Shinobu 2.0 with one build sheep (**A**), and once by Shinobu 2.0 with separate red, green and refactor sheep (**B**).
 

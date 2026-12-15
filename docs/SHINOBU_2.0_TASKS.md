@@ -169,7 +169,7 @@ Every build sheep: reads all of `spec.md` (green and refactor too: the tests say
   - A: `shinobu start jung-tr3-a 2.12 analysis-queue-tr3a merged`.
 
   Answer Shinobu's spec questions, say `sync` at acceptance, nothing else.
-- **Measure** with the `test-run` skill, all three sessions as subjects, into `docs/TEST_RUNS/TEST_RUN_4.md` (note: an untracked `docs/TEST_RUNS/TEST_RUN_3.md` already exists for the nicki vs Antigravity report — do not overwrite it; rename/commit it first if you prefer `TEST_RUN_3.md`). Compare active time, cost, spawns per sheep, stops, rework rounds, and quality requirement by requirement against 2.12 (real entry points, lint and typecheck, base green after merge, no outside rescue, whether Shinobu wrote anything herself).
+- **Measure** with the `test-run` skill, all three sessions as subjects, into `docs/TEST_RUNS/TEST_RUN_4.md` (note: an untracked `docs/TEST_RUNS/TEST_RUN_3.md` already exists for the nicki vs Antigravity report — do not overwrite it; rename/commit it first if you prefer `CASE_1_TEST_3.md`). Compare active time, cost, spawns per sheep, stops, rework rounds, and quality requirement by requirement against 2.12 (real entry points, lint and typecheck, base green after merge, no outside rescue, whether Shinobu wrote anything herself).
 - **Judge:** the fresh direct session is the baseline. Does B beat A on quality, and at what extra cost? Is either cheaper and better than 1.0's Test Run 2?
 
 ---

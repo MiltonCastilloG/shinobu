@@ -1,7 +1,7 @@
 # Analysis & Improvement Plan: Test Run 1 (`patient-list-sort`)
 
 Date: 2026-12-08  
-Source report: [`docs/TEST_RUNS/TEST_RUN_1.md`](./TEST_RUN_1.md)
+Source report: [`docs/TEST_RUNS/TEST_RUN_1.md`](./CASE_1_TEST_1.md)
 
 ---
 

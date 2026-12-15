@@ -1,8 +1,8 @@
 # Analysis & Improvement Plan: Test Run 2 (`analysis-queue-new`)
 
 Date: 2026-12-08  
-Source report: [`docs/TEST_RUNS/TEST_RUN_2.md`](./TEST_RUN_2.md)  
-Previous: [`docs/TEST_RUNS/TEST_RUN_1_ANALYSIS.md`](../test-run-1/TEST_RUN_1_ANALYSIS.md)
+Source report: [`docs/TEST_RUNS/TEST_RUN_2.md`](./CASE_1_TEST_2.md)  
+Previous: [`docs/TEST_RUNS/TEST_RUN_1_ANALYSIS.md`](../case-1-test-1/CASE_1_TEST_1_ANALYSIS.md)
 
 ---
 

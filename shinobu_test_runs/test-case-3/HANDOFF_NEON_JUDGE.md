@@ -13,10 +13,10 @@ Since the last commit, the only changes to these two files are the Opus re-score
 ```bash
 cd /home/castlemill/repositories/shinobu
 git diff --stat -- shinobu_test_runs/test-case-2      # expect only these two files
-git checkout -- shinobu_test_runs/test-case-2/overview.md shinobu_test_runs/test-case-2/test_runs/test-run-7/TEST_RUN_7.md
+git checkout -- shinobu_test_runs/test-case-2/overview.md shinobu_test_runs/test-case-2/test_runs/case-2-test-1/CASE_2_TEST_1.md
 ```
 
-After the restore, TEST_RUN_7.md §3.5 says `Gemini 4 Neon (Medium)`, and the overall scores are Direct 4.5, A 4.5, B 3.0, Reference 4.3. Leave `~/repositories/shinobu-test-runs/opus-judge-tc2/` alone: it is the record of the Opus re-score, which was not adopted.
+After the restore, CASE_2_TEST_1.md §3.5 says `Gemini 4 Neon (Medium)`, and the overall scores are Direct 4.5, A 4.5, B 3.0, Reference 4.3. Leave `~/repositories/shinobu-test-runs/opus-judge-tc2/` alone: it is the record of the Opus re-score, which was not adopted.
 
 ## 2. Test case 3: run the judge
 

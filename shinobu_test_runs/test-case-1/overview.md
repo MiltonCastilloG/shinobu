@@ -2,7 +2,7 @@
 
 Numbers only, each copied from a report in [`test_runs/`](test_runs/). "–" means the report did not measure it. Costs are Sonnet 5.5 list-price equivalents, not plan billing. Active time is in minutes. The verdict labels are the user's own, quoted in [`definition.md`](definition.md) §6.
 
-Source key: **R1** [Test Run 1](test_runs/test-run-1/TEST_RUN_1.md) §1, §4 · **R2** [Test Run 2](test_runs/test-run-2/TEST_RUN_2.md) §1, §3, §4 · **R3** [Test Run 3](test_runs/test-run-3/TEST_RUN_3.md) §1, §3, §4 · **R4** [Test Run 4](test_runs/test-run-4/TEST_RUN_4.md) §1, §3, §4 · **R5** [Test Run 5](test_runs/test-run-5/TEST_RUN_5.md) §1, §4.
+Source key: **R1** [Test Run 1](test_runs/case-1-test-1/CASE_1_TEST_1.md) §1, §4 · **R2** [Test Run 2](test_runs/case-1-test-2/CASE_1_TEST_2.md) §1, §3, §4 · **R3** [Test Run 3](test_runs/case-1-test-3/CASE_1_TEST_3.md) §1, §3, §4 · **R4** [Test Run 4](test_runs/case-1-test-4/CASE_1_TEST_4.md) §1, §3, §4 · **R5** [Test Run 5](test_runs/case-1-test-5/CASE_1_TEST_5.md) §1, §4.
 
 ## 1. Test Run 1: a different task (2.13 patient-list-sort). Not comparable with section 2.
 
@@ -63,7 +63,7 @@ TR4 B is shown four ways, as its report does. **Raw** is what ran. **Adjusted** 
 | Label | "a fail on everything" | "a big improvement from test run 1 and 2" (Test Run 3 as a whole) | same | same | "Keep improving B" | same | – | – |
 
 Notes on this table:
-- TR3's sunk cost from two aborted first attempts at A and B, not in any column: $4.69 ([R3 §2](test_runs/test-run-3/TEST_RUN_3.md)).
+- TR3's sunk cost from two aborted first attempts at A and B, not in any column: $4.69 ([R3 §2](test_runs/case-1-test-3/CASE_1_TEST_3.md)).
 - TR3 B's start and plan add up to $0.55 in R3 §4.1 ($0.21 + $0.34) and appear as $0.54 in R4 §4.1. R4's adjusted figures use $0.54.
 - R4 gives $3.28 and $3.64 as the adjusted totals; the gathered data's $3.29 and $3.65 add rounded parts and are not used.
 - For TR4 B, R4 measures the code, the suites, the breaks and the line counts only on the final worktree, which includes the fix rounds; those cells are therefore blank in the "without fix" columns.
@@ -140,7 +140,7 @@ Compare on the "without start and plan" rows: both runs were handed a finished p
 
 A's build sheep skipped test-first and refactor, so TR5 A did not run as designed (R5 §6).
 
-## 6. Test Run 6: task 2.12, B only, after changing red and green ([R6](test_runs/test-run-6/TEST_RUN_6.md) §1)
+## 6. Test Run 6: task 2.12, B only, after changing red and green ([R6](test_runs/case-1-test-6/CASE_1_TEST_6.md) §1)
 
 | | TR6 B | TR5 B | TR4 B (first pass) |
 |---|---:|---:|---:|
@@ -158,9 +158,9 @@ A's build sheep skipped test-first and refactor, so TR5 A did not run as designe
 | LLM judge — Overall (1–5) | 3.8 | 3.5 | 4.3 (after fix rounds) |
 | Label | TODO: ask the user | A or B not decided yet | "Keep improving B" |
 
-**Short-plan red replay** ([write-up](test_runs/test-run-6/SHORT_PLAN_REPLAY.md)): this replay ran red alone from Run 6's `plan: done` with a short plan (overview and Gherkin scenarios, no file list) written by hand. Red missed 3 old test files instead of 7 and broke 1 new case instead of 3. It wrote 15 cases instead of 7, took 6.2 min and cost $1.29 (cost not comparable with app runs). That led to the plan format with a `Tests to update` line per scenario.
+**Short-plan red replay** ([write-up](test_runs/case-1-test-6/SHORT_PLAN_REPLAY.md)): this replay ran red alone from Run 6's `plan: done` with a short plan (overview and Gherkin scenarios, no file list) written by hand. Red missed 3 old test files instead of 7 and broke 1 new case instead of 3. It wrote 15 cases instead of 7, took 6.2 min and cost $1.29 (cost not comparable with app runs). That led to the plan format with a `Tests to update` line per scenario.
 
-## 7. Test Run 8: task 2.12, B only, with the short plan format ([R8](test_runs/test-run-8/TEST_RUN_8.md) §1)
+## 7. Test Run 8: task 2.12, B only, with the short plan format ([R8](test_runs/case-1-test-7/CASE_1_TEST_7.md) §1)
 
 (Test Run 7 is test case 2.)
 
@@ -183,7 +183,7 @@ A's build sheep skipped test-first and refactor, so TR5 A did not run as designe
 | Label | "This run is good enough, I think." | TODO: ask the user |
 
 
-## 8. Test Run 9: task 2.12, B only, with the new `red` and task-format rules ([R9](test_runs/test-run-9/TEST_RUN_9.md) §1)
+## 8. Test Run 9: task 2.12, B only, with the new `red` and task-format rules ([R9](test_runs/case-1-test-8/CASE_1_TEST_8.md) §1)
 
 | | TR9 B | TR8 B |
 |---|---:|---:|
@@ -207,7 +207,7 @@ A's build sheep skipped test-first and refactor, so TR5 A did not run as designe
 
 Success bar vs TR8 B: Test Clarity ≥ 4 (3: not met), Overall ≥ 4.3 (4.0: not met), no `sleep` waits (met), no old test file missed (1 missed: not met). The new rules changed the test file's shape, and the judge noticed, but its score did not move. Red cost $0.57 more, mostly for writing 31 cases instead of 8.
 
-## 9. Test Run 10: task 2.12, B only, with `refactor` skill v2 (Phase 1) ([R10](test_runs/test-run-10/TEST_RUN_10.md) §1)
+## 9. Test Run 10: task 2.12, B only, with `refactor` skill v2 (Phase 1) ([R10](test_runs/case-1-test-9/CASE_1_TEST_9.md) §1)
 
 | | TR10 B | TR9 B | TR8 B |
 |---|---:|---:|---:|

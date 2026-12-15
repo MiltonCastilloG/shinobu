@@ -1,16 +1,16 @@
 # Test case 2: jung 5.2 `fiscal-profile-and-recipient-fields`
 
-> **For Test Run 7, follow [`test_runs/test-run-7/HANDOFF.md`](test_runs/test-run-7/HANDOFF.md).** It replaces §4 to §7 here: three runs (Direct, A, B), started automatically, from the user's original 5.2 spec instead of [`brief.md`](brief.md). The finished commit was built by Gemini 4 Carbon; Gemini 4 Neon helped plan it.
+> **For Test Run 7, follow [`test_runs/case-2-test-1/HANDOFF.md`](test_runs/case-2-test-1/HANDOFF.md).** It replaces §4 to §7 here: three runs (Direct, A, B), started automatically, from the user's original 5.2 spec instead of [`brief.md`](brief.md). The finished commit was built by Gemini 4 Carbon; Gemini 4 Neon helped plan it.
 
 The second test case. It prepares the next run (Test Run 7) on a different, larger task, set up the way [test case 1](../test-case-1/definition.md) (the 2.12 analysis queue) was. Nothing here has been run. Read [`brief.md`](brief.md) for the task as the arms get it. [`evaluator.md`](evaluator.md) describes the finished solution, so **it is not for the arms**.
 
 ## 1. Why this case, and what it is meant to tell us
 
-Test case 1 gave one clear picture and three open questions ([Test Run 4 §6–7](../test-case-1/test_runs/test-run-4/TEST_RUN_4.md); the user's verdict was "Keep improving B"):
+Test case 1 gave one clear picture and three open questions ([Test Run 4 §6–7](../test-case-1/test_runs/case-1-test-4/CASE_1_TEST_4.md); the user's verdict was "Keep improving B"):
 
 | Question left open | What this case adds |
 |---|---|
-| Is red slow because it must update old tests, or because it writes many tests? On 2.12, 44% of red's output went into 17 existing test files ([Test Run 4 §4.2](../test-case-1/test_runs/test-run-4/TEST_RUN_4.md)) | The reference solution only added lines to 4 existing test files and 1 helper (4 lines removed in one helper). A task that breaks almost no old tests separates the two explanations. |
+| Is red slow because it must update old tests, or because it writes many tests? On 2.12, 44% of red's output went into 17 existing test files ([Test Run 4 §4.2](../test-case-1/test_runs/case-1-test-4/CASE_1_TEST_4.md)) | The reference solution only added lines to 4 existing test files and 1 helper (4 lines removed in one helper). A task that breaks almost no old tests separates the two explanations. |
 | Does B's cost gap to Direct (3.5× adjusted, without fix) come from a fixed overhead, or does it grow with the task? | The task is about 3× larger (reference feature code +811 against +262 for the queue) |
 | Do single-shot passes (one red, one green, one review) hold on a bigger task, or do they dilute? | The same rules, on 3× the code and about 5 areas touched (database, validation, three forms, a snapshot written at three moments) |
 
@@ -177,7 +177,7 @@ Take the product decisions yourselves, put them in the spec and list them at the
 
 While B runs: answer only what Shinobu asks, say nothing else, and **stop at `review: pass` without `sync`**, as in Test Runs 3 and 4. Leave its worktree open: it holds the only copy of the code. If Shinobu stops for a question, answer it, and log it for the report.
 
-**Step 7. After the runs.** Put the folders back (`mv $T/_hold/shinobu_test_runs $S/`, `mv $T/_hold/project-jung $S/projects/`). Back up before any analysis: B's `git diff HEAD`, its untracked files and `current-task/`, and every transcript (`~/.claude/projects/-home-castlemill-repositories-shinobu/<B session>*` with its `subagents/`, and the Direct session's folder) into `$T/backup/`. Then start the analysis session (the `test-run` skill, with the output path set explicitly to `shinobu_test_runs/test-case-2/test_runs/test-run-7/TEST_RUN_7.md`, so that it lands with this test case), and give it [`evaluator.md`](evaluator.md).
+**Step 7. After the runs.** Put the folders back (`mv $T/_hold/shinobu_test_runs $S/`, `mv $T/_hold/project-jung $S/projects/`). Back up before any analysis: B's `git diff HEAD`, its untracked files and `current-task/`, and every transcript (`~/.claude/projects/-home-castlemill-repositories-shinobu/<B session>*` with its `subagents/`, and the Direct session's folder) into `$T/backup/`. Then start the analysis session (the `test-run` skill, with the output path set explicitly to `shinobu_test_runs/test-case-2/test_runs/case-2-test-1/CASE_2_TEST_1.md`, so that it lands with this test case), and give it [`evaluator.md`](evaluator.md).
 
 ## 6. Rules the arms must not break (contamination)
 

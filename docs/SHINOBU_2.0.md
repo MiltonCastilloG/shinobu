@@ -3,7 +3,7 @@
 Date: 2026-12-09  
 Status: **plan**. 2.0 is built on `main`. Nothing here is built yet.  
 Shinobu 1.0, the version Test Runs 1 and 2 measured, lives on the branch **`shinobu-1.0`**.  
-Evidence: [`TEST_RUN_1_ANALYSIS.md`](../shinobu_test_runs/test-case-1/test_runs/test-run-1/TEST_RUN_1_ANALYSIS.md), [`TEST_RUN_2_ANALYSIS.md`](../shinobu_test_runs/test-case-1/test_runs/test-run-2/TEST_RUN_2_ANALYSIS.md). Step list it reshapes: [`NEXT_STEPS.md`](../shinobu_test_runs/test-case-1/NEXT_STEPS.md).
+Evidence: [`CASE_1_TEST_1_ANALYSIS.md`](../shinobu_test_runs/test-case-1/test_runs/case-1-test-1/CASE_1_TEST_1_ANALYSIS.md), [`CASE_1_TEST_2_ANALYSIS.md`](../shinobu_test_runs/test-case-1/test_runs/case-1-test-2/CASE_1_TEST_2_ANALYSIS.md). Step list it reshapes: [`NEXT_STEPS.md`](../shinobu_test_runs/test-case-1/NEXT_STEPS.md).
 
 ## Why
 
@@ -202,7 +202,7 @@ From [`SHINOBU_NEXT_STEPS.md`](SHINOBU_NEXT_STEPS.md): Artifacts, Cases, Spec, I
 14. **Bypass permissions is the recommended way to run** (2026-12-10), and Shinobu adds no permission limits of her own. See "Permissions: run in bypass".
 15. **Fewer, fuller scenarios in `task-format.md`** (2026-12-10, after Test Run 3). Plan merges scenarios that share a `When` using `And` / `But`, writes scenarios for new user-visible behaviour only (existing coverage is named in Design), and targets 3–6 scenarios (8 at most). Red writes one case per scenario checking every `And` and `But` (with soft assertions where supported) and no extra cases; review rejects a case that skips one.
 16. **No questions between plan and acceptance, except refactor and review** (2026-12-10, after Test Run 3; refines 10). Red, green and build never ask the user; environment blockers log `<step>: stopped | <reason>`. Existing tests broken by the task's change are always in red's scope. When green finds a wrong or stale test, it logs `green: changes → red` once per task (and `green: done | disputed: <case>` for review to rule on if still wrong after red's reply). Refactor asks only if a cleanup would change behaviour, and review only on a spec contradiction or open product choice; Shinobu holds either until acceptance unless work cannot continue.
-17. **Short plan with tests to update** (2026-12-11, after the short-plan red replay). `spec.md` is an Overview and Gherkin scenarios, with no requirement ids, Design section or implementation notes. Each scenario ends with a `Tests to update` row, or `none found`, from plan's search of every test. Red treats that row as a start and searches again. Review checks every changed old test against the scenarios. See [SHORT_PLAN_REPLAY.md](../shinobu_test_runs/test-case-1/test_runs/test-run-6/SHORT_PLAN_REPLAY.md).
+17. **Short plan with tests to update** (2026-12-11, after the short-plan red replay). `spec.md` is an Overview and Gherkin scenarios, with no requirement ids, Design section or implementation notes. Each scenario ends with a `Tests to update` row, or `none found`, from plan's search of every test. Red treats that row as a start and searches again. Review checks every changed old test against the scenarios. See [SHORT_PLAN_REPLAY.md](../shinobu_test_runs/test-case-1/test_runs/case-1-test-6/SHORT_PLAN_REPLAY.md).
 
 ## Where Shinobu runs
 

@@ -1,6 +1,6 @@
 # Test-run report format
 
-The shape of `shinobu_test_runs/test-case-1/test_runs/test-run-1/TEST_RUN_1.md` and `TEST_RUN_2.md`. Keep the section numbers even when a section is short, because readers compare reports section by section. With one run, tables have a single column. With two runs, label them A and B and say in one line what each one is.
+The shape of `shinobu_test_runs/test-case-1/test_runs/case-1-test-1/CASE_1_TEST_1.md` and `CASE_1_TEST_2.md`. Keep the section numbers even when a section is short, because readers compare reports section by section. With one run, tables have a single column. With two runs, label them A and B and say in one line what each one is.
 
 ```markdown
 # <Nth> case report: <what ran> on <project> <task id> `<slug>`

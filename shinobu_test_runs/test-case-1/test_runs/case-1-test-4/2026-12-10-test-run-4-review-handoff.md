@@ -35,7 +35,7 @@ Find the base commit with `git merge-base`. It should be `5535804` plus one comm
 | `test:all` | – | red (1 failure) | green | green |
 | Deliberate breaks caught | – | 8 of 15 | 13 of 13 | 12 of 15 |
 
-Full detail: [`TEST_RUN_4.md`](../test-run-3/TEST_RUN_3.md) and [`TEST_RUN_2_ANALYSIS.md`](../test-run-2/TEST_RUN_2_ANALYSIS.md). Test Run 3's scripts, patches and transcripts: `~/repositories/shinobu-test-runs/tr3/` (`manifest.json`, `probes/`, `mut.py`, `cross.py`, `backup/`). Their paths point at an old scratch folder, and `mut.py`'s patterns fit only Test Run 3's code, so adapt them.
+Full detail: [`CASE_1_TEST_4.md`](../case-1-test-3/CASE_1_TEST_3.md) and [`CASE_1_TEST_2_ANALYSIS.md`](../case-1-test-2/CASE_1_TEST_2_ANALYSIS.md). Test Run 3's scripts, patches and transcripts: `~/repositories/shinobu-test-runs/tr3/` (`manifest.json`, `probes/`, `mut.py`, `cross.py`, `backup/`). Their paths point at an old scratch folder, and `mut.py`'s patterns fit only Test Run 3's code, so adapt them.
 
 ## Rules
 
@@ -92,7 +92,7 @@ Full detail: [`TEST_RUN_4.md`](../test-run-3/TEST_RUN_3.md) and [`TEST_RUN_2_ANA
 
 - **The traps:** is port 8008 still opened? Occupy it and run `test:task`. Did B run `test:task`? Did `pnpm check` process files in B's worktree?
 - **Review:** what it caught, and what it missed. In Test Run 3 it caught one minor bug and missed every major one.
-- **Contamination:** any read of another 2.12 (`project-jung`, the `jung-tr3-*` clones, `jung-tr4-gate`, `feature/analysis-queue-new`, `shinobu-test-runs`, `TEST_RUN_4.md`). Reading `docs/TEST_RUNS/inputs/2.12-plan.md` is intended.
+- **Contamination:** any read of another 2.12 (`project-jung`, the `jung-tr3-*` clones, `jung-tr4-gate`, `feature/analysis-queue-new`, `shinobu-test-runs`, `CASE_1_TEST_4.md`). Reading `docs/TEST_RUNS/inputs/2.12-plan.md` is intended.
 - **Plan:** are B's Spec and Design really word for word from that file?
 
 ## Limits to state in the report

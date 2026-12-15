@@ -131,7 +131,7 @@ Also list every rule that was broken, ignored or unclear. That matters as much a
 
 ## Step 5. Report
 
-- Write `shinobu_test_runs/test-case-1/test_runs/test-run-5/TEST_RUN_5.md` in the skill's format, and keep it short. Leave the human verdict as `TODO: ask the user`.
+- Write `shinobu_test_runs/test-case-1/test_runs/case-1-test-5/CASE_1_TEST_5.md` in the skill's format, and keep it short. Leave the human verdict as `TODO: ask the user`.
 - Add the numbers to `shinobu_test_runs/test-case-1/overview.md`.
 - Say in the limits: one run per variant; A's baseline is older and had no supplied plan or traps note, and its tests were larger; the app started these sessions and may have added text to the prompt, unlike earlier runs.
 - Leave everything uncommitted, both worktrees in place and both run sessions open.
