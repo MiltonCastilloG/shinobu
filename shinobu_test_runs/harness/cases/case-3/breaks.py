@@ -14,7 +14,7 @@ IDS = {"M1": "POST /api/chat not registered on the exported app", "M2": "client 
        "M13": "analysis agents drop the shared fallback", "M14": "sliding window not wired into the chat call",
        "M15": "502 body leaks the upstream error", "M16": "UI: no abort and no stale-reply guard on target switch",
        "M17": "UI: history not replayed (only the last message sent)", "M18": "UI: session chat offered before the analysis is complete",
-       "M19": "UI: failed send loses the typed text"}
+       "M19": "UI: failed send loses the typed text", "M20": "UI: page aria-hidden while the panel is open"}
 if sys.argv[1] == "--ids":
     print("\n".join(f"{k}\t{v}" for k, v in IDS.items()))
     sys.exit(0)
@@ -89,6 +89,10 @@ def run():
                    'true\n\t\t\t? { scope: "session" as const, sessionId: session.id }')
     if mid == "M19":
         return sub(PANEL, r"\n\t+setInput\(trimmed\);", "", 2, regex=True)
+    if mid == "M20":
+        return sub(P("ui/src/components/PageWithChat.tsx"),
+                   '<main\n\t\t\t\t\tid="main-content"\n\t\t\t\t\tclassName={`@container min-w-0 flex-1 ${spaceClass}`}\n\t\t\t\t>',
+                   '<main\n\t\t\t\t\tid="main-content"\n\t\t\t\t\taria-hidden={isOpen || undefined}\n\t\t\t\t\tclassName={`@container min-w-0 flex-1 ${spaceClass}`}\n\t\t\t\t>')
     return f"unknown break {mid}"
 
 

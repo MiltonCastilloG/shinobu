@@ -1,11 +1,11 @@
 ---
 name: green-implementation
-description: "Implement a whole task: the simplest code that makes every test pass, with the full suite and checks clean. Never edits tests. Run by sheep-green (split) and build-task. Gets spec.md for context."
+description: "Implement a whole task: the simplest code that makes every test pass, with the full suite and checks clean. Never edits tests. Run by sheep-green. Gets spec.md for context."
 ---
 
 # Green Implementation
 
-Read `spec.md` first. Its Overview tells you why the task exists and where the code belongs. The tests decide what you build: build nothing the spec asks for that no test checks. Where a test and the spec disagree, treat the test as wrong (see below).
+Read `spec.md` first. Its Overview tells you why the task exists and where the code belongs; follow any Constraints section it has. The tests decide what you build: build nothing the spec asks for that no test checks (except fixed names, signatures or boundaries in Constraints). Where a test and the spec disagree, treat the test as wrong (see below).
 
 Make every case pass with the simplest code that fits the project. Simplest means the least code that fits, not the least thought: reuse existing helpers and hooks (grep first), put data access in the project's DB module, and follow each file's existing order. Look at all the cases before you start, so the code fits the whole task and not one case at a time. Refactor polishes; it shouldn't have to re-architect.
 

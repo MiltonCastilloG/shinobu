@@ -59,3 +59,20 @@ Each cell: active minutes · API calls · prompt tokens (uncached + cached) · o
 | **Total** | | | **25** | **1.57 M** | **26,480** |
 
 The parent waited while each ran, so their time is already inside the phase's active time.
+
+## 4. Test Run 11 on case 3 (`tr11c3`): Shinobu B with H3
+
+Report: [`test_runs/case-3-test-2/CASE_3_TEST_2.md`](test_runs/case-3-test-2/CASE_3_TEST_2.md). This run used the H3 rules (plan and red merged in one sheep), `claude-sonnet-5-5` in Claude Code, on 2026-12-14. The start prompt still asked for the full spec, so it tested only the merge, not the thin spec.
+
+| | TR11C3 B (H3) | C3T1 B |
+|---|---|---|
+| Cost / active time | $2.57 / 17.4 min | $2.99 / 16.0 min |
+| Sheep · handbacks · review rounds | 4 · 0 · 1 | 5 · 0 · 1 |
+| Feature (without `docs/`) | +1,205 −597, 14 files (+622 −14 ignoring whitespace) | +627 −31, 17 files (+604 −8 ignoring whitespace) |
+| Tests and helpers | +864, 1 file (8 cases); 0 old files changed | +1,119 −14, 4 files (8 cases) |
+| `test:all` ×2 · `check` · `typecheck` | 0 (34 s) · 0 (40 s) · 1 old warning · clean | 0 (29 s) · 0 (28 s) · 1 old warning · clean |
+| Probes passed (of 26) | 24 (failed P11, U6) | 23 (failed P11, U6, U7) |
+| Breaks caught (of 19) | not run | 18 |
+| LLM judge, CQ · Read · Overall (blind, 2026-12-14) | 3.0 · 4.0 · 3.5 ¹ | 4.0 · 4.0 · 4.0 (re-test, same) |
+
+¹ The judge output's header names `gemini-3.1-pro`. Confirm it was Neon before adopting the score.

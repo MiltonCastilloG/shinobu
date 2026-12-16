@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Shinobu test-run harness: one command per step, for any test case in cases/.
 
-  harness.py new <case> <run> [--b-only] [--direct]  private origin, clones, registry entries, baselines; prints the prompts
+  harness.py new <case> <run> [--direct]   private origin, clones, registry entries, baselines; prints the prompts
   harness.py prompts <run>                 the start_session fields and prompts for each arm
   harness.py wait <run> <arm>              wait up to 9 min; prints RUNNING, PASS, DONE, WAITING, ROUNDS, STALLED or TIMEOUT
   harness.py backup <run> <arm> [id]       save code and transcripts (finds the transcript itself when id is omitted)
@@ -14,7 +14,7 @@
   harness.py judge-verify <run-or-dir>     verify every quoted claim in judge outputs against diff + co/<arm>
   harness.py teardown <run> [--purge]      remove clones and registry entries of a run that was never started (dry runs)
 
-Arms are a and b (Shinobu merged and split), or b alone with --b-only; direct only when created with --direct.
+Default arm is b (Shinobu); direct only when created with --direct.
 Lives in shinobu_test_runs/harness/ (tool and case files: specs, probes, breaks, no project code).
 Raw data stays outside the repository: run folders in ~/repositories/shinobu-test-runs/<run>/, private origins in
 ~/repositories/shinobu-test-runs/origins/. Reference solutions and bases are rebuilt from recipes in case.json.
@@ -134,14 +134,14 @@ def ensure_origin(c):
     print(f"origin ready: {o} (branch base = {sh(f'git -C {o} rev-parse --short base').stdout.strip()})")
 
 
-def cmd_new(case, run, direct=False, b_only=False):
+def cmd_new(case, run, direct=False):
     if not re.fullmatch(r"[a-z0-9]+", run):
         sys.exit("run name: lowercase letters and digits only, e.g. tr9")
     c = case_cfg(case)
     d = os.path.join(R, run)
     if os.path.exists(d):
         sys.exit(f"{d} exists: pick a new run name")
-    arms = (["b"] if b_only else ["a", "b"]) + (["direct"] if direct else [])
+    arms = ["b"] + (["direct"] if direct else [])
     reg_path = os.path.join(S, "shinobu-workspace.yaml")
     reg = open(reg_path).read()
     for arm in arms:
@@ -191,8 +191,7 @@ def cmd_prompts(run):
     for arm in r["arms"]:
         n = names(run, arm, c)
         tmpl = c["prompts"][arm if arm == "direct" else "shinobu"]
-        mode = " merged" if arm == "a" else ""
-        prompt = tmpl.format(project=n["project"], slug=n["slug"], spec=spec, task=c["task"], mode=mode)
+        prompt = tmpl.format(project=n["project"], slug=n["slug"], spec=spec, task=c["task"])
         title = f"{run.upper()} {'Direct' if arm == 'direct' else arm.upper()}"
         bg = ("The user asked for this run. Everything needed is in the prompt and in the spec file it names."
               if arm == "direct" else
@@ -346,11 +345,17 @@ def run_probes(r, co, label):
     os.remove(os.path.join(co, "tests", "zz-probe.test.tsx"))
     out = re.sub(r"\x1b\[[0-9;]*m", "", out)
     # one entry per probe case (U4 has variants), named by its id and title; ids in probe_ignore don't count
-    case = r"^\s*{} (?:.*? > )?(([PU]\d+\w*)\b.*?)(?: \d+ms)?$"
     ign = set(c.get("probe_ignore", []))
-    passed = sorted({m.group(1) for m in re.finditer(case.format("✓"), out, re.M) if m.group(2) not in ign})
-    failed = sorted({m.group(1) for m in re.finditer(case.format("[×✗]"), out, re.M) if m.group(2) not in ign})
-    return passed, failed, out
+
+    def collect(id_pat):
+        case = rf"^\s*{{}} (?:.*? > )?(({id_pat})\b.*?)(?: \d+ms)?$"
+        p = sorted({m.group(1) for m in re.finditer(case.format("✓"), out, re.M) if m.group(2) not in ign})
+        f = sorted({m.group(1) for m in re.finditer(case.format("[×✗]"), out, re.M) if m.group(2) not in ign})
+        return p, f
+
+    p1, f1 = collect(r"[PU]\d+\w*")
+    p2, f2 = collect(r"V\d+\w*")
+    return (p1, f1), (p2, f2), out
 
 
 def cmd_check(run, arms):
@@ -366,13 +371,16 @@ def cmd_check(run, arms):
         for name, cmd in (("check", "pnpm check"), ("typecheck", "pnpm typecheck")):
             rr = sh(f"{cmd} 2>&1", cwd=co)
             lines.append(f"{name}: exit {rr.returncode} {' '.join(re.findall(r'(Checked \d+ files|Found \d+ \w+)', rr.stdout))}")
-        p, f, out = run_probes(r, co, arm)
+        (p1, f1), (p2, f2), out = run_probes(r, co, arm)
         open(f"{r['dir']}/data/check-{arm}-probes.log", "w").write(out)
-        if not p and not f:
+        if not p1 and not f1 and not p2 and not f2:
             lines.append("probes: the probe file did not load (expected on the base); see check-%s-probes.log" % arm)
         else:
-            ids = sorted({x.split()[0] for x in f})
-            lines.append(f"probes passed {len(p)}/{len(p) + len(f)}" + (f"; failed {', '.join(ids)}" if f else ""))
+            ids1 = sorted({x.split()[0] for x in f1})
+            lines.append(f"probes v1 passed {len(p1)}/{len(p1) + len(f1)}" + (f"; failed {', '.join(ids1)}" if f1 else ""))
+            if p2 or f2:
+                ids2 = sorted({x.split()[0] for x in f2})
+                lines.append(f"probes v2 passed {len(p2)}/{len(p2) + len(f2)}" + (f"; failed {', '.join(ids2)}" if f2 else ""))
         extra = os.path.join(c["dir"], "extra.sh")
         if os.path.exists(extra) and arm != "base":
             base = make_copy(r, "base")
@@ -487,7 +495,7 @@ def cmd_measure(run):
         for k, v in sorted(d.items(), key=lambda kv: (kv[0][0], kv[1]["agents"][0]["start"] if kv[1]["agents"] else "")):
             a = v["agents"][0] if v["agents"] else {}
             print(f"| {k} | ${v['total']['cost']:.2f} | {v['total']['output']:,} | {v['total']['calls']} | {a.get('start', '-')} | {a.get('end', '-')} |")
-    print(f"\nFull tables: {r['dir']}/data/measure.md. For A and B, active time = first to last entry of the parent (the app wraps the first message).")
+    print(f"\nFull tables: {r['dir']}/data/measure.md. For Shinobu arms, active time = first to last entry of the parent (the app wraps the first message).")
 
 
 # ---------------------------------------------------------------- judge-prep & judge-verify
@@ -880,7 +888,7 @@ def cmd_teardown(run, purge=False):
 
 
 VALUE_OPTS = {"--anchor", "--rubric", "--out"}
-BOOL_FLAGS = {"--direct", "--b-only", "--purge"}
+BOOL_FLAGS = {"--direct", "--purge"}
 
 
 def _parse_opts(rest):
@@ -917,7 +925,7 @@ def main():
         return
     cmd, rest = a[0], a[1:]
     pos, flags, opts = _parse_opts(rest)
-    {"new": lambda: cmd_new(pos[0], pos[1], "--direct" in flags, "--b-only" in flags),
+    {"new": lambda: cmd_new(pos[0], pos[1], "--direct" in flags),
      "prompts": lambda: cmd_prompts(pos[0]),
      "wait": lambda: cmd_wait(pos[0], pos[1]),
      "backup": lambda: cmd_backup(pos[0], pos[1], pos[2] if len(pos) > 2 else None),

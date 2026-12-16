@@ -1,12 +1,12 @@
 # Test case 2: overview
 
-Numbers only. Filled from Test Run 7 (2026-12-11). "–" means "not measured". Fill each cell from the run's report in [`test_runs/test-run-7/`](test_runs/) and name the section in the Source row. Costs are Sonnet 5.5 list-price equivalents.
+Numbers only. Filled from Test Run 7 (2026-12-11). "–" means "not measured". Fill each cell from the run's report in [`test_runs/case-2-test-1/`](test_runs/) and name the section in the Source row. Costs are Sonnet 5.5 list-price equivalents.
 
 ## 1. Test Run 7: task 5.2 fiscal-profile-and-recipient-fields
 
 | | B (split) | Direct | A (merged), optional | Reference `20d37a6` |
 |---|---|---|---|---|
-| Source | [TEST_RUN_7](test_runs/test-run-7/TEST_RUN_7.md) §1, §4 | §1, §4 | §1, §4 | `git diff --numstat 0e3d8a2 20d37a6`; [`definition.md`](definition.md) §3 |
+| Source | [TEST_RUN_7](test_runs/case-2-test-1/CASE_2_TEST_1.md) §1, §4 | §1, §4 | §1, §4 | `git diff --numstat 0e3d8a2 20d37a6`; [`definition.md`](definition.md) §3 |
 | Model | claude-sonnet-5-5 | claude-sonnet-5-5 | claude-sonnet-5-5 | Gemini 4 Carbon |
 | Cost | $2.97 | $1.20 | $1.73 | – |
 | Cost vs Direct | 2.48× | 1× | 1.44× | – |
@@ -95,3 +95,18 @@ From [`../test-case-1/overview.md`](../test-case-1/overview.md), task 2.12. Not 
 | Diff against parent | – | 21 files, +2,054 −69 |
 
 Source: the throwaway-worktree measurement described in [`definition.md`](definition.md) §3.
+
+## 6. Test Run 11 on case 2 (`tr11c2`): Shinobu B with H3
+
+Report: [`test_runs/case-2-test-2/CASE_2_TEST_2.md`](test_runs/case-2-test-2/CASE_2_TEST_2.md). This run used the H3 rules (plan and red merged in one sheep), `claude-sonnet-5-5` in Claude Code, on 2026-12-14. The start prompt still asked for the full spec plus Scenarios, so it tested only the merge, not the thin spec.
+
+| | TR11C2 B (H3) | TR7 B |
+|---|---|---|
+| Cost / active time | $2.57 / 14.3 min | $2.97 / 14.4 min |
+| Sheep · handbacks · review rounds | 6 · 1 ($0.20, 1.6 min) · 1 | 7 · 1 ($0.28, 2.4 min) · 1 |
+| Feature · tests | +540 −32, 12 files · +730 −1, 4 files (8 cases) | +501 −26, 11 files · +1,119 −11, 4 files (9 cases) |
+| `test:all` ×2 · `check` · `typecheck` | green ×2 · 1 old warning · clean | green ×2 · clean · clean |
+| Probes | all (9/9 + P7/P9 migration) | all (12/12) |
+| Malformed `PUT /api/therapist` body (not scored) | 200, name wiped | 200, name wiped |
+| Breaks (of 15) | not run | 14 |
+| LLM judge, CQ · Read · Overall (Neon, blind, 2026-12-14) | 3.5 · 4.0 · 3.8 | 3.5 · 3.5 · 3.5 (re-test; recorded 3.0) |

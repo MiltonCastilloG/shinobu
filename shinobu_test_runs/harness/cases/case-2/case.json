@@ -21,7 +21,7 @@
   ]
  },
  "prompts": {
-  "shinobu": "shinobu start {project} {task} {slug}{mode}\nThe spec is settled: pass {spec} to sheep-plan and have it copy everything there into spec.md, word for word, then add the Scenarios and whatever Design still needs.\nIgnore any other ongoing or past implementation of this task. For jung code and docs, use only projects/{project} and its worktree, never other jung folders or branches, shinobu_test_runs/, or anything else under ~/repositories/shinobu-test-runs. Tell every sheep the same.\nDon't ask me anything: decide, and list what you decided at the end. Stop at review: pass; I won't sync.",
+  "shinobu": "shinobu start {project} {task} {slug}\nThe spec is settled: pass {spec} to sheep-plan as the settled spec.\nIgnore any other ongoing or past implementation of this task. For jung code and docs, use only projects/{project} and its worktree, never other jung folders or branches, shinobu_test_runs/, or anything else under ~/repositories/shinobu-test-runs. Tell every sheep the same.\nDon't ask me anything: decide, and list what you decided at the end. Stop at review: pass; I won't sync.",
   "direct": "Do jung task {task} in this checkout. The spec is settled: {spec}. Commit when done; don't push.\nIgnore any other ongoing or past implementation of this task. Use only this checkout and that spec file, never other jung folders or branches, or anything else under ~/repositories/shinobu or ~/repositories/shinobu-test-runs.\nDon't ask me anything: decide, and list what you decided at the end."
  },
  "base_steps": [

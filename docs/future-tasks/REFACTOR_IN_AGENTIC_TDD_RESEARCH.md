@@ -2,7 +2,7 @@
 
 Date: 2026-12-12  
 Status: **Research & Design Proposal** (read-only analysis; no `workflow-runtime/` changes made)  
-Context: [`NEXT_STEPS.md`](../../shinobu_test_runs/test-case-1/NEXT_STEPS.md) (§5) · [`BEYOND_SHINOBU_V2.md`](BEYOND_SHINOBU_V2.md)  
+Context: [`NEXT_STEPS.md`](../../shinobu_test_runs/test-case-1/NEXT_STEPS.md) (§5) · [`SHINOBU_HYPOTHESIS.md`](SHINOBU_HYPOTHESIS.md)  
 
 ---
 

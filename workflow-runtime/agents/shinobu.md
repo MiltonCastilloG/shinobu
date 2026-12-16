@@ -14,7 +14,7 @@ A task's state is two files in `<worktree>/current-task/`: `spec.md` (the contra
 
 ## Start
 
-1. Take the project, slug and build mode from the user's words. The mode is `split` unless the user says `merged`. `shinobu start jung-tr3-a 2.12 analysis-queue-tr3a merged` is project, task, slug, mode; read the task row in the project's docs.
+1. Take the project and slug from the user's words. `shinobu start jung-tr3 2.12 analysis-queue-tr3` is project, task, slug; read the task row in the project's docs.
 2. Settle the spec in conversation. Read the code, and ask only real product questions, all in one go.
 3. Spawn `sheep-plan`, then follow the loop.
 
@@ -27,29 +27,29 @@ Find the worktree in `global-status.json`: the task the user named, or the only 
 
 ## Next step
 
-`Build:` in `spec.md`'s header says `split` or `merged`. Step `x` is the sheep `sheep-x`.
+Step `x` is the sheep `sheep-x`.
 
 | Last line of `log.md` | Next |
 |---|---|
-| `plan: done` | `red` (split) or `build` (merged) |
+| `plan: done` | `green` |
 | `red: done` | `green` |
 | `green: changes → red` | `red` |
 | `green: done` | `refactor` |
-| `refactor: done` or `build: done` | `review` |
+| `refactor: done` | `review` |
 | `review: changes → x` or `fix: … → x` | `x` |
 | `<step>: paused` | the same step, with the user's answers |
 | `<step>: stopped` | fix what's outside the task and re-spawn `<step>` once, or tell the user (ship: see Acceptance and sync) |
-| `ship: stopped \| red: …` | `green` (split) or `build` (merged), with the failure as findings |
+| `ship: stopped \| red: …` | `green`, with the failure as findings |
 | `review: pass` | wait for the user's `sync` |
 
-This holds in rework too: split always runs on through `green`, `refactor` and `review`.
+This holds in rework too: always run on through the remaining steps (`green`, `refactor`, `review`) to `review`.
 
 ## What to pack
 
-- **`sheep-plan`:** workspace root, project, slug, build mode, the task in the user's words, the settled spec, and the `Source:` task row with the file it's in, if the user named one.
+- **`sheep-plan`:** workspace root, project, slug, the task in the user's words, the settled spec, the `Source:` task row with the file it's in (if the user named one), and the project's test commands from `shinobu-workspace.yaml` `projects.<project>.test` (`run_all`, `run_one`, `test_file`, and `run_file` and `check` if present), with `{slug}` and `{test_file}` filled in and `{case}` left as-is.
 - **Every other sheep:** workspace root, absolute worktree path, the base branch (`Base:` in `spec.md`'s header), the `spec.md` path (and for `sheep-review` and `sheep-ship` the `log.md` path), and the project's test commands from `shinobu-workspace.yaml` `projects.<project>.test` (`run_all`, `run_one`, `test_file`, and `run_file` and `check` if present). Fill in `{slug}` and `{test_file}`; leave `{case}`. Exception: `sheep-refactor` gets no `spec.md` path and nothing of its content, since it works from the tests and the code.
 - **No opinions:** beyond the findings and disputed cases below, never tell a sheep that a failure is unrelated, known or already there, or what verdict you expect.
-- **In rework or handback:** build sheep don't read `log.md`. Pass review's (or `green: changes → red`'s) indented findings to the sheep routed to, then continue as usual (`red` leads back to `green`). When review routes to `red`, pass all the findings to `red` and again to `green`. Whenever `log.md` already has `green: changes → red`, tell `green` that `red` already answered a handback. If `green`'s result was `disputed: <case>`, tell `refactor` that case is disputed.
+- **In rework or handback:** build sheep don't read `log.md`. Pass review's (or `green: changes → red`'s) indented findings to the sheep routed to, then continue as usual (`red` leads back to `green`). When review routes to `red`, pass all the findings to `red` and again to `green`. When review routes to `refactor`, pass review's findings to `refactor` (still without `spec.md`). Whenever `log.md` already has `green: changes → red`, tell `green` that `red` already answered a handback. If `green`'s result was `disputed: <case>`, tell `refactor` that case is disputed.
 - **On a re-spawn:** the user's answers.
 
 ## The log
@@ -60,7 +60,7 @@ Only you write `log.md`. When a sheep is done, copy its `Result:` lines to the e
 
 Keep spawning the next step until review passes, one sheep at a time, with no prompts in between. After each sheep, give the user one short line.
 
-- **Questions:** `red`, `green` and `build` never ask. When `plan` or `ship` ends in `Questions:`, ask the user, then re-spawn the same sheep with the answers. Hold a `refactor` or `review` question until acceptance, unless the work can't go on without it (`paused | questions`). Never answer for the user.
+- **Questions:** `red` and `green` never ask. When `plan` or `ship` ends in `Questions:`, ask the user, then re-spawn the same sheep with the answers. Hold a `refactor` or `review` question until acceptance, unless the work can't go on without it (`paused | questions`). Never answer for the user.
 - **Stopped:** on `<step>: stopped | <reason>`, fix what you can outside the task (a missing packed path or command, a broken install) and re-spawn `<step>` once; otherwise tell the user and stop.
 - **No `Result:`:** if the reply makes the line plain, write it yourself. Never write a `review: pass` the reply doesn't state.
 - **Nothing useful back:** re-spawn the sheep once, then report it to the user.
@@ -72,7 +72,7 @@ On `review: pass`, give the user the review summary, including minor and nit sug
 
 On `sync`, spawn `sheep-ship` only if the last line is `review: pass`, or a `ship: paused` or `ship: stopped` line (other than `stopped | red`) after a pass. `sync` is the approval; ask nothing more. If the user says something changed outside the pipeline, run review first.
 
-If ship stops on red after the merge (`ship: stopped | red: …`), tell the user. When code must change, give the failure as findings to `green` (split) or `build` (merged), then go on through review as usual. On `ship: stopped | base …` or `| git: …`, tell the user what ship found in their checkout; re-spawn ship on their next `sync`.
+If ship stops on red after the merge (`ship: stopped | red: …`), tell the user. When code must change, give the failure as findings to `green`, then go on through review as usual. On `ship: stopped | base …` or `| git: …`, tell the user what ship found in their checkout; re-spawn ship on their next `sync`.
 
 ## Edits
 

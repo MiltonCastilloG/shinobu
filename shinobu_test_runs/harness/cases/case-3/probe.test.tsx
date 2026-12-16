@@ -603,3 +603,48 @@ describe("UI probes", () => {
 		}
 	});
 });
+
+describe("v2 probes", () => {
+	it("V1 while the panel is open at desktop width, main content and the toggle stay accessible (not aria-hidden)", async () => {
+		const { p } = patientWithSession();
+		render(<PatientDetail patientId={p.id} onBack={noop} onSelectSession={noop} onViewProfile={noop} />);
+		await open(/patient chat/i);
+
+		const toggleBtn = screen.getByRole("button", { name: /patient chat/i });
+		expect(toggleBtn.closest('[aria-hidden="true"]')).toBeNull();
+
+		const heading = screen.getByRole("heading", { name: new RegExp(p.name) });
+		expect(heading.closest('[aria-hidden="true"]')).toBeNull();
+	});
+
+	it("V2 Clear chat while a reply is in flight never lets the late reply restore cleared history", async () => {
+		const { p, s } = patientWithSession();
+		render(<SessionDetail sessionId={s} patientId={p.id} onBack={noop} />);
+		await open(/session chat/i);
+
+		// Build one completed turn so history exists before the in-flight second turn.
+		await send("first question");
+		await screen.findByText("BOLDMARK");
+
+		let release: (() => void) | undefined;
+		chatResponder = () => new Promise<Response>((res) => { release = () => res(json({ reply: "LATE-AFTER-CLEAR" })); });
+		await send("second question");
+		await waitFor(() => expect(release).toBeDefined());
+
+		const clearBtn = screen.queryByRole("button", { name: /clear chat/i }) as HTMLButtonElement | null;
+		if (!clearBtn || clearBtn.disabled) {
+			// Disabling Clear chat while a reply is in flight prevents the race.
+			if (clearBtn) expect(clearBtn.disabled).toBe(true);
+			await act(async () => { release!(); await new Promise((x) => setTimeout(x, 50)); });
+			return;
+		}
+
+		fireEvent.click(clearBtn);
+		await waitFor(() => expect(screen.queryByText("BOLDMARK")).toBeNull());
+
+		await act(async () => { release!(); await new Promise((x) => setTimeout(x, 50)); });
+		expect(screen.queryByText("BOLDMARK")).toBeNull();
+		expect(screen.queryByText("first question")).toBeNull();
+		expect(screen.queryByText("LATE-AFTER-CLEAR")).toBeNull();
+	});
+});

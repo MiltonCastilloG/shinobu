@@ -2,12 +2,12 @@
 
 Date: 2026-12-12  
 Parent roadmap: [`docs/SHINOBU_NEXT_STEPS.md`](../../docs/SHINOBU_NEXT_STEPS.md)  
-Hypothesis backlog: [`docs/future-tasks/BEYOND_SHINOBU_V2.md`](../../docs/future-tasks/BEYOND_SHINOBU_V2.md)  
+Hypothesis backlog: [`docs/future-tasks/SHINOBU_HYPOTHESIS.md`](../../docs/future-tasks/SHINOBU_HYPOTHESIS.md) · 3.0 architecture vision: [`docs/future-tasks/SHINOBU_3.0_VISION.md`](../../docs/future-tasks/SHINOBU_3.0_VISION.md)  
 Refactor research: [`docs/future-tasks/REFACTOR_IN_AGENTIC_TDD_RESEARCH.md`](../../docs/future-tasks/REFACTOR_IN_AGENTIC_TDD_RESEARCH.md) *(Phase 1 shipped in `b38cc2f` and kept after TR10)*
 
 ## Current Baseline (TR1–TR10)
 
-Summary of Shinobu 2.0 vs Direct across both test cases ([Test Case 1 overview](overview.md), [Test Case 2 overview](../test-case-2/overview.md); blind LLM-judge scores by `code-quality-judge` on `Gemini 4 Neon (Medium)`, rubric `v1`):
+Summary of Shinobu 2.x (current baseline: **2.3** after TR10) vs Direct across both test cases ([Test Case 1 overview](overview.md), [Test Case 2 overview](../test-case-2/overview.md); blind LLM-judge scores by `code-quality-judge` on `Gemini 4 Neon (Medium)`, rubric `v1`):
 
 - **Test Case 1 (`jung` 2.12 `analysis-queue`):**
   - Direct (TR3): \$0.95 · 3.9 min · LLM judge **4.0** (CQ 4.0 / Read 4.0) · red suite (1 failure)
@@ -28,7 +28,7 @@ Summary of Shinobu 2.0 vs Direct across both test cases ([Test Case 1 overview](
 ## Ordered Experiment Sequence (one variable at a time)
 
 ### 1. H3 — Stage Recombination (`plan + red` merged)
-- **Source:** [`BEYOND_SHINOBU_V2.md`](../../docs/future-tasks/BEYOND_SHINOBU_V2.md#h3--stage-recombination).
+- **Source:** [`SHINOBU_HYPOTHESIS.md`](../../docs/future-tasks/SHINOBU_HYPOTHESIS.md#h3--stage-recombination).
 - **Why next:** Highest single economics lever for B. In TR8, `plan` (\$0.25) searched for `Tests to update` and then `red` started cold and spent \$1.60 / 490 s (32 searches) re-searching the repo and translating prose scenarios into tests.
 - **Target:** Cut one full cold-start spawn and eliminate duplicated repo search (estimated **-\$0.40 to -\$0.70**, **-2 to -4 min**), while preserving independent test authorship before `green`.
 
@@ -38,11 +38,11 @@ Summary of Shinobu 2.0 vs Direct across both test cases ([Test Case 1 overview](
 - **Target:** Cut `green`'s reading cost/time (estimated **-\$0.30 to -\$0.50**, **-1.5 to -2.5 min**) with neutral or positive quality impact.
 
 ### 3. H1 — Structural Contract Before Tests
-- **Source:** [`BEYOND_SHINOBU_V2.md`](../../docs/future-tasks/BEYOND_SHINOBU_V2.md#h1--structural-contract-before-tests).
+- **Source:** [`SHINOBU_HYPOTHESIS.md`](../../docs/future-tasks/SHINOBU_HYPOTHESIS.md#h1--structural-contract-before-tests).
 - **Why here:** Highest code-quality/architecture lever on multi-file tasks. Best validated on **Test Case 2 (`jung` 5.2 / TR7)** where seam/type/selector drift dropped B to **3.0** vs A/Direct **4.5**.
 - **Target:** Eliminate API/type/mock/UI-seam mismatches (`SessionRow`, `fakeApi`, `analysisQueueIdle`, `database` param) and lift B's *Architecture & Fit* and *Correctness & Robustness* to **≥ 4.5/5**.
 
 ### 4. H2 (Deterministic Core & Narrow Oracle/UX Review) & H4 (Vertical-Slice Chunking at Scale)
-- **Source:** [`BEYOND_SHINOBU_V2.md`](../../docs/future-tasks/BEYOND_SHINOBU_V2.md#h2--executable-tests-as-the-deterministic-core--source-of-truth) and [H4](../../docs/future-tasks/BEYOND_SHINOBU_V2.md#h4--vertical-slice-chunking-scale).
+- **Source:** [`SHINOBU_HYPOTHESIS.md`](../../docs/future-tasks/SHINOBU_HYPOTHESIS.md#h2--executable-tests-as-the-deterministic-core--source-of-truth) and [H4](../../docs/future-tasks/SHINOBU_HYPOTHESIS.md#h4--vertical-slice-chunking-scale).
 - **H2:** Move mechanical checks (`test:all`, `check`, `typecheck`, no-`sleep` / no-suppression checks, old-test diff check) into deterministic harness gates and narrow `review` strictly to **oracle integrity + defensive edge cases/UX** (targeting *Correctness & Robustness* 4 → 5).
-- **H4:** Defer until single-shot passes show context dilution on a 2–3× larger task (not yet triggered on TR7).
+- **H4:** Now testable on [Test Case 3](../test-case-3/overview.md) (`1.9 + 1.10 three-scope-chat`, +1,350 lines across 20 files) once 2.3 A/B run on it.

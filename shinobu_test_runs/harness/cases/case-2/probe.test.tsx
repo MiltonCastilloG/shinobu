@@ -240,3 +240,56 @@ describe("ui probes", () => {
 		expect((await call("/api/referral-partners")).body.length).toBe(0);
 	});
 });
+
+describe("v2 probes", () => {
+	it("V1 malformed PUT /api/therapist body returns 4xx and leaves stored row unchanged", async () => {
+		const phone = nextPhone();
+		expect(ok((await call("/api/therapist", "PUT", { ...T, phone })).status)).toBe(true);
+		for (const bad of ["not json", "[1,2]", "42", "null"]) {
+			const res = await call("/api/therapist", "PUT", bad);
+			expect(res.status, `body=${bad}`).toBeGreaterThanOrEqual(400);
+			expect(res.status, `body=${bad}`).toBeLessThan(500);
+			expect((await call("/api/therapist")).body, `after body=${bad}`).toMatchObject({ ...T, phone });
+		}
+	});
+
+	it("V2 fiscal form selects saved +44 phone country code and saves a changed country code", async () => {
+		expect(ok((await call("/api/therapist", "PUT", { ...T, phone: "+44 7700 900123" })).status)).toBe(true);
+		routeUi();
+		render(<TherapistProfile onBack={() => {}} />);
+		await screen.findAllByRole("tab");
+		const edit = screen.queryByRole("button", { name: /^edit (fiscal|personal|details)/i });
+		if (edit) fireEvent.click(edit);
+		const form = await screen.findByRole("form", { name: /fiscal|personal/i });
+		const codeSelect = (within(form).queryByLabelText(/country code/i) ?? within(form).queryByRole("combobox")) as HTMLSelectElement | null;
+		expect(codeSelect).not.toBeNull();
+		await waitFor(() => expect(codeSelect!.value).toBe("+44"));
+		fireEvent.change(codeSelect!, { target: { value: "+34" } });
+		fireEvent.click(within(form).getByRole("button", { name: /^(save|update)/i }));
+		await waitFor(async () => {
+			const stored = (await call("/api/therapist")).body;
+			expect(stored.phone).toMatch(/^\+34\b/);
+			expect(stored.phone).toContain("7700");
+		});
+	});
+
+	it("V3 failed GET /api/therapist shows an error and offers no fiscal form that could save blanks", async () => {
+		const phone = nextPhone();
+		expect(ok((await call("/api/therapist", "PUT", { ...T, phone })).status)).toBe(true);
+		vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+			const url = String(input);
+			if (/\/api\/therapist(\?.*)?$/.test(url) && (!init?.method || init.method.toUpperCase() === "GET")) {
+				return new Response(JSON.stringify({ error: "Failed to load therapist details" }), {
+					status: 500,
+					headers: { "content-type": "application/json" },
+				});
+			}
+			return app.request(url, init);
+		});
+		render(<TherapistProfile onBack={() => {}} />);
+		await screen.findByRole("alert");
+		expect(screen.queryByRole("form", { name: /fiscal|personal/i })).toBeNull();
+		expect(screen.queryByRole("button", { name: /^edit (fiscal|personal|details)/i })).toBeNull();
+		expect((await call("/api/therapist")).body).toMatchObject({ ...T, phone });
+	});
+});

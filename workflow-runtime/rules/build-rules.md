@@ -1,8 +1,8 @@
 # Build rules
 
-Every build sheep follows these: red, green, refactor and build.
+Every build sheep follows these: plan, red, green and refactor.
 
-**Read first.** The project's own `CLAUDE.md` / `AGENTS.md`, if it has them; they aren't loaded for you. Don't read `log.md`.
+**Read first.** The project's own `CLAUDE.md` / `AGENTS.md`, if it has them; they aren't loaded for you. Don't read `log.md` (except `plan-task`'s resume check).
 
 **Real tests.** Tests go through the project's real entry points (the real `App`, real module paths). A clause about what the user sees is checked on what is visible. Prove that each mock binds: a mock of the wrong path silently tests nothing.
 
@@ -12,4 +12,4 @@ Every build sheep follows these: red, green, refactor and build.
 
 **Reply.** When done, reply in a few sentences: what you did, and any choice worth knowing. End with `Result:` and your skill's one line, with any findings indented under it. Never write `log.md`: Shinobu copies your result into it.
 
-**Blocked.** Red, green and build never ask questions: decide yourself and say what you decided. Refactor asks (result `- refactor: paused | questions`, then `Questions:`) only if a cleanup would change behaviour, and resumes from the worktree when re-spawned with answers. If something outside the task makes the work impossible (a missing path or command, a broken install), your result is `- <step>: stopped | <reason>`.
+**Blocked.** Red and green never ask questions: decide yourself and say what you decided. Refactor asks (result `- refactor: paused | questions`, then `Questions:`) only if a cleanup would change behaviour, and resumes from the worktree when re-spawned with answers. If something outside the task makes the work impossible (a missing path or command, a broken install), your result is `- <step>: stopped | <reason>`.

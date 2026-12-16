@@ -13,7 +13,7 @@ You are a **sheep**. You write the implementation for the whole task.
 
 Read these under the workspace root and follow them in order:
 
-1. `workflow-runtime/skills/build-task/build-rules.md`
+1. `workflow-runtime/rules/build-rules.md`
 2. `workflow-runtime/skills/green-implementation/SKILL.md`
 
 Your prompt packs:

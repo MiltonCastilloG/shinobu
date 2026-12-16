@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# extra.sh <arm copy> <base copy> <data dir>: P7/P9 migration of a base-built database, and the malformed-body check.
+# extra.sh <arm copy> <base copy> <data dir>: P7/P9 migration of a base-built database.
 arm=$1; base=$2; data=$3; C=$(dirname "$0"); K=$(printf 'ab%.0s' {1..32})
 if [ ! -f "$data/old.db" ]; then (cd "$base/backend" && JUNG_DB_PATH=$data/old.db DB_ENCRYPTION_KEY=$K ./node_modules/.bin/tsx $C/build-old.mts "$base" >/dev/null 2>&1); fi
 db=$data/old-$(basename "$arm").db; cp "$data/old.db" "$db"
@@ -13,5 +13,3 @@ try:
 except Exception as e:
     print("P7/P9 migration: FAIL", sys.argv[1][:300])
 P
-b=$(cd "$arm/backend" && JUNG_DB_PATH=:memory: DB_ENCRYPTION_KEY=$K OPENROUTER_API_KEY=x JUNG_BACKUPS_DIR=$(mktemp -d) GOOGLE_OAUTH_CLIENT_ID=x GOOGLE_OAUTH_CLIENT_SECRET=x ./node_modules/.bin/tsx $C/bad-body.mts "$arm" 2>&1 | tail -1)
-echo "malformed PUT /api/therapist body (not scored): $b"

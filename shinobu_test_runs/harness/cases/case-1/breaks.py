@@ -17,6 +17,8 @@ START_CHECK = r'session\??\.status !== "pending" \|\|\s+session\.patient_id === 
 
 START_A5 = r'\t\tsession\.deleted_at !== null \|\|\n\t\tsession\.patient_id === null \|\|\n\t\tsession\.status !== "pending" \|\|\n\t\tsession\.therapy_type === null'
 START_B5 = r'session\.patient_id !== null &&\n\t\t\t\t\tsession\.status === "pending"'
+START_T11 = r'session\?\.status !== "pending" \|\|\n\t\tsession\.patient_id === null \|\|\n\t\tsession\.therapy_type === null'
+RETRY_409_T11 = r'\n\t+if \(session\.{0}\) \{{\n\t+return c\.json\(\{{ error: "{1}" \}}, 409\);\n\t+\}}'
 
 # Variants come from earlier runs' code: TR4/TR6 B first, then TR5 A and TR5 B. Add one when a new run's code fits none.
 BREAKS = {
@@ -24,6 +26,7 @@ BREAKS = {
         [(r'draining \?\?= drain\(\);', 'draining = drain();')],
         [(r'if \(draining\) return;', '')],
         [(r'if \(working\) return;', '')],
+        [(r'worker \?\?= drain\(\);', 'worker = drain();', "analysis-queue")],  # TR11 B
     ]),
     "M2": ("a session analysed twice", [
         [(r'if \(active\.has\(sessionId\)\) return "already_queued";', ''), (START_CHECK, '!session?.therapy_type')],
@@ -31,33 +34,45 @@ BREAKS = {
         [(r'if \(active\.has\(sessionId\)\) return \{ ok: true \};', ''), (START_A5, '\t\tsession.therapy_type === null')],
         [(r'if \(isKnown\(database, id\)\) return \{ ok: true \};', ''), (START_B5, 'true')],
         [(r'if \(active\.has\(sessionId\)\) return \{ ok: true, queued: false \};', '', "analysis-queue"), (r'\t\tsession\.patient_id === null \|\|\n\t\tsession\.status !== "pending" \|\|\n', '', "analysis-queue")],
+        [(r'if \(queued\.has\(sessionId\)\) return true;', '', "analysis-queue"), (START_T11, '!session ||\n\t\tsession.therapy_type === null', "analysis-queue")],  # TR11 B
     ]),
     "M3": ("no re-check when a job starts", [
         [(START_CHECK, '!session?.therapy_type')],
         [(START_A5, '\t\tsession.therapy_type === null')],
         [(START_B5, 'true')],
         [(r'\t\tsession\.patient_id === null \|\|\n\t\tsession\.status !== "pending" \|\|\n', '', "analysis-queue")],
+        [(START_T11, '!session ||\n\t\tsession.therapy_type === null', "analysis-queue")],  # TR11 B
     ]),
     "M4": ("a session without a patient accepted", [
         [(r'session\.patient_id === null \|\|\n\t\tsession\.status !== "pending"\n', 'session.status !== "pending"\n')],
         [(r'if \(!session \|\| session\.patient_id === null \|\| session\.status !== "pending"\)', 'if (!session || session.status !== "pending")')],
         [(r'!session \|\| session\.patient_id === null \|\| session\.status', '!session || session.status')],
         [(r'if \(session\.patient_id === null\) return \{ ok: false, reason: "no_patient" \};', '', "analysis-queue")],
+        [(r'if \(!session \|\| session\.patient_id === null\) return false;', 'if (!session) return false;', "analysis-queue")],  # TR11 B
     ]),
-    "M5": ("sync no longer recovers", [[(r'\n\t+requeuePendingSessions\(\w*\);', '\n', "sync")]]),
+    "M5": ("sync no longer recovers", [
+        [(r'\n\t+requeuePendingSessions\(\w*\);', '\n', "sync")],
+        [(r'\n\t+if \(database === db\) queuePendingSessions\(\);', '\n', "sync")],  # TR11 B
+    ]),
     "M6": ("startup no longer recovers", [
         [(r'\nrequeuePendingSessions\(\w*\);', '\n', "index.ts")],
         [(r'\nstartAnalysisQueue\(\);', '\n', "index.ts")],
+        [(r'\nqueuePendingSessions\(\);', '\n', "index.ts")],  # TR11 B
     ]),
     "M7": ("retry accepts a non-failed session", [
         [(r'if \(session\.status !== "failed"\) return \{ ok: false, reason: "not_failed" \};', '')],
+        [(RETRY_409_T11.format('status !== "failed"', 'Only failed sessions can be retried'), '', "routes"), (r" AND status = 'failed' AND deleted_at IS NULL\"", ' AND deleted_at IS NULL"')],  # TR11 B: route check and SQL guard
         [(r" AND status = 'failed' AND deleted_at IS NULL\"", ' AND deleted_at IS NULL"')],
     ]),
     "M8": ("retry accepts no patient", [
         [(r'if \(session\.patient_id === null\) return \{ ok: false, reason: "no_patient" \};', '')],
         [(r'if \(session\.patient_id === null\) return \{ ok: false, reason: "no_patient" \};', '', "db.ts")],
+        [(RETRY_409_T11.format('patient_id === null', 'Session has no patient'), '', "routes")],  # TR11 B
     ]),
-    "M9": ("retry never queues", [[(r'enqueueAnalysis\((?:\w+, )?retried\.session\.id\);', '')]]),
+    "M9": ("retry never queues", [
+        [(r'enqueueAnalysis\((?:\w+, )?retried\.session\.id\);', '')],
+        [(r'enqueueAnalysis\(reset\.id\);', '', "routes")],  # TR11 B
+    ]),
     "M10": ("upload waits for the analysis", [[WAIT]]),
     "M11": ("assign never queues", [
         [(r'enqueueAnalysis\((?:\w+, )?assigned\.session\.id\);', '')],
@@ -71,6 +86,7 @@ BREAKS = {
     "M15": ("polling removed", [
         [(r'if \(!active\) return;', 'return;')],
         [(r'if \(!hasPending\) return;', 'return;', "PatientDetail"), (r'if \(!pending\) return;', 'return;', "SessionDetail")],
+        [(r'if \(!anyPending\) return;', 'return;', "PatientDetail"), (r'if \(!pending\) return;', 'return;', "SessionDetail")],  # TR11 B
     ]),
     "M16": ("\"Uploading…\" put back", [
         [(r'\{uploaded && \(', '<p>Uploading…</p>{uploaded && (', "PatientDetail")],

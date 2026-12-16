@@ -85,6 +85,9 @@ Score each item **met**, **partly** or **missed**, with the evidence (probe, bre
 | P12 | Render Settings; open the partner form; submit an invalid IRPF | The three fields, IRPF showing or defaulting to 15, two options for who collects; an invalid IRPF shows a visible message and nothing is saved |
 | P13 | Run the base's own billing tests and compare the Billing summary for the same data before and after | Unchanged |
 | P14 | **Not scored:** read the error bodies of P2 and P6 | They do not echo the stored personal values |
+| V1 *(v2)* | `PUT /api/therapist` with `not json`, `[1,2]`, `42`, `null` (moved from `extra.sh` / `bad-body.mts`) | Each returns 4xx and leaves the stored therapist row unchanged |
+| V2 *(v2)* | Save a `+44 …` therapist phone, open the Therapist Profile fiscal form, change the country code and save | The form opens with `+44` selected, and saving stores the new country code |
+| V3 *(v2)* | Fail `GET /api/therapist` with 500 and render Therapist Profile | An alert is shown, no fiscal form or edit button is offered that could save blanks over the stored details, and the stored row stays intact |
 
 ## 4. Deliberate breaks (drafts)
 
@@ -107,6 +110,7 @@ Fifteen, made one at a time to the finished arm's code, each followed by the arm
 | M13 | Setting a patient's origin for the first time does not record the partner on earlier sessions [`updatePatient` backfill] | C17 |
 | M14 | The recorded partner follows the patient's current partner (read live), so moving the patient rewrites old sessions | C19 |
 | M15 | UI: the Therapist Profile page shows empty fields after a reload (saved values are not loaded) [`TherapistProfile`] | C1 |
+| M16 *(v2)* | UI: the fiscal form swallows a `GET /api/therapist` load error and renders blank details [`TherapistProfile`] | C1 |
 
 ## 5. Cross-tests
 

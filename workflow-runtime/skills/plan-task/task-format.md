@@ -4,64 +4,56 @@ Two Markdown files per task, in `current-task/` in the worktree: `spec.md` is th
 
 ## `spec.md`: the contract
 
-Plan writes it. Red, green, build and review read all of it; refactor never reads it. Green reads it as context but builds what the tests ask for, so a behaviour no test checks won't get built. After plan, nobody changes it, with one exception: red (or build, in variant A) may append a missing scenario at the end of Scenarios.
+Plan writes it. Red, green and review read all of it; refactor never reads it. Green reads it as context but builds what the tests ask for, so a behaviour no test checks won't get built. After plan, nobody changes it.
 
-It says what the app does, not how to build it: no file names except under `Tests to update`, and no implementation notes.
+`spec.md` is a light spec: it holds the full settled requirements under `## Overview` and, when the user's settled spec fixes them, a `## Constraints` section for fixed names, signatures, paths or error boundaries. It has no `## Scenarios` and no `Tests to update` — the executable failing tests in `test_file` (with `S1: Given …` titles) *are* the scenarios.
+
+Don't invent implementation notes or file names the user didn't fix.
 
 ```markdown
 # <task title>
-Project: <project> · Slug: <slug> · Base: <branch> · Build: split | merged
+Project: <project> · Slug: <slug> · Base: <branch>
 Source: <file>: <task row, if the user named one>
 
 ## Overview
-What changes for the user and why, in a short paragraph or two. What stays the same. Defaults plan picked.
+The full settled spec: every requirement, exact values (messages, status codes, addresses, timings), what stays the same, and defaults plan picked.
 
-## Scenarios
-- S1: Given … When … Then … And …
-  - <edge case> → <what happens>
-  - Tests to update: <test file>: <what it checks that changes>; …
-- S2: Given … When … Then …
-  - Tests to update: none found
+## Constraints (only when the settled spec fixes them)
+Module paths, exported names, signatures, or error-handling boundaries fixed by the user's settled spec.
 ```
 
 ## Writing scenarios
 
-A scenario is one user flow. Its sentence becomes the test's title, and the titles are the documentation of what the app does, so write it to be read.
+A **scenario** (`S1: Given … When … Then …`) is one user-facing flow — the documentation of what the app does, written directly as a plain-string title in the task's test file(s). Keep scenarios to **3–6 usual, rarely > 8**: merge flows that share the same user action so the spec stays readable and you don't duplicate full-flow boilerplate.
 
-- **One flow, one scenario, one `When`.** The sentence is the main outcome, in plain words: rarely more than one `And` or `But`.
-- **Edge cases are rows** under it: `<what's different> → <what happens>`. If two scenarios share a `When`, one becomes a row of the other. Keep only edge cases this task creates and a user could hit. Rows are checked inside the scenario's one test case, not as cases of their own.
-- **From the outside.** Drive and check it through a page, a request or a real run, never an internal function. A rule like "one at a time" is a result the outside can see.
-- **New behaviour only.** What already works gets no scenario; say in Overview that it stays the same.
-- **Say what goes away.** A behaviour the task removes (a page no longer opens, a message no longer shows) is a clause or a row, so the tests that expect it get updated.
-- **Exact values.** Keep messages, status codes, addresses and timings exactly as the user will see them.
-- **3–6 is usual, 8 is the most.** Before you finish, reread the list and merge.
+A **test case (`it` / `test`)** is the runner's unit of isolation (`beforeEach` / `afterEach`), not a 1:1 mirror of scenario count:
+- **Simple scenario (one state, no teardown needed):** write a single `it("S1: Given … When … Then …", …)`.
+- **Scenario with stateful variations or multiple surfaces** (different preconditions, error vs. happy path, multiple pages/routes): group them under `describe("S1: Given … When … Then …", () => { … })` with one focused `it("<variation>", …)` per stateful branch, sharing setup in `beforeEach` or a local helper. Because `run_one` matches `-t 'S1: Given'` against the full `<describe> <it>` name, this keeps scenario filtering and review traceability intact while giving every variation clean runner isolation.
 
-Too many:
-- S1: Given a full cart When the customer pays Then the order is placed.
-- S2: Given a full cart When the customer pays Then the cart is emptied.
-- S3: Given a declined card When the customer pays Then no order is placed.
+Rules for scenarios:
+- **One flow, one `When`.** State the main outcome in plain words (rarely more than one `And` or `But`).
+- **Variations belong under the scenario.** If two flows share a `When`, make the second a variation under the first scenario rather than a new `S<n>:`. Keep only edge cases this task creates and a user could hit.
+- **From the outside.** Drive and check through a page, request, or real run — never an internal function.
+- **New behaviour only.** What already works gets no scenario; state in `Overview` that it stays the same.
+- **Say what goes away.** A removed behaviour (route, prop, message) is checked so old tests expecting it get updated.
+- **Exact values.** Keep messages, status codes, addresses, and timings exactly as the user sees them.
 
-Right:
-- S1: Given a full cart When the customer pays Then they get an order number And their cart is emptied
-  - declined card → "Card declined", the cart is kept, no order
-  - card expires while paying → the same
-  - Tests to update: checkout-page: expects the cart page after paying; orders-route: expects no order number in the response
+Too many scenarios:
+- `S1: Given a full cart When the customer pays Then the order is placed`
+- `S2: Given a full cart When the customer pays Then the cart is emptied`
+- `S3: Given a declined card When the customer pays Then no order is placed`
 
-## Tests to update
-
-Every scenario ends with this row: the existing tests whose expectations this scenario changes, each with a few words on what changes, or `none found`. Find them by searching, not by memory: for each request, page text, component and helper the scenario changes, search every test and test helper for its users, indirect ones included (a test that uploads only to set up billing). Search the whole task worktree from its root, never the Shinobu workspace around it, so every folder the project's test commands run is covered, not only the source folders. `none found` means you searched.
-
-The list helps red; it is not complete. Red searches again and updates every old test the task breaks, listed or not.
+Right (1 scenario, isolated cases):
+- `describe("S1: Given a full cart When the customer pays Then they get an order number And their cart is emptied", …)`
+  - `it("places the order and empties the cart", …)`
+  - `it("declined or expired card shows 'Card declined', keeps cart, creates no order", …)`
 
 ## `log.md`: the record
 
-Append-only, one line per step, plus indented findings under `review` or `green: changes → red`. Only Shinobu writes it: each sheep ends its reply with `Result:` and its line, and Shinobu copies that in. Review and ship read it. Build sheep don't: Shinobu passes each one the findings routed to it when she spawns it. Variant A (`merged`) logs `build: done` in place of the red, green and refactor lines.
-
-Variant B (`split`):
+Append-only, one line per step, plus indented findings under `review` or `green: changes → red`. Only Shinobu writes it: each sheep ends its reply with `Result:` and its line, and Shinobu copies that in. Review and ship read it. Build sheep don't: Shinobu passes each one the findings routed to it when she spawns it.
 
 ```markdown
-- plan: done
-- red: done | 6 cases, 1 already passing
+- plan: done | 6 cases, 1 already passing
 - green: done
 - refactor: done
 - review: changes → green
@@ -74,29 +66,17 @@ Variant B (`split`):
   - [nit] <optional non-blocking suggestion>
 ```
 
-Variant A (`merged`):
-
-```markdown
-- plan: done
-- build: done
-- review: changes → build
-  - [major] <one line per finding>
-- build: done | fixed review findings
-- review: pass
-```
-
 ## Next step
 
 Read it off the last log line:
 
-- `plan: done` → `red` (split) or `build` (merged)
-- Variant B (`split`): `red: done` → `green`; `green: changes → red` → `red` (once per task); `green: done` (including `| disputed: <case>`) → `refactor` → `review` (always, including in rework)
-- Variant A (`merged`): `build: done` → `review` (no `green` or separate `refactor` sheep)
-- `review: changes → x` → `x` (`build` in A; `red` or `green` in B)
+- `plan: done` → `green`
+- `green: changes → red` → `red` (once per task); `red: done` → `green`; `green: done` (including `| disputed: <case>`) → `refactor` → `review` (always, including in rework)
+- `review: changes → x` → `x` (`red`, `green`, or `refactor`)
 - `fix: … → x` → `x`
 - `review: pass` → wait for `sync`
 - `<step>: paused | questions` (`ship: paused | conflict` for ship) → that same step (`plan`, `refactor`, `review` or `ship`), re-spawned with the user's answers. It resumes from the files.
-- `ship: stopped | red: <test>` → `green` (B) or `build` (A), with the failure as findings, then on through `review`.
+- `ship: stopped | red: <test>` → `green`, with the failure as findings, then on through `review`.
 - `ship: stopped | base …` or `| git: …` → Shinobu tells the user; the next `sync` re-spawns ship.
 - `<step>: stopped | <reason>` → Shinobu fixes what is outside the task and re-spawns `<step>` once, or tells the user.
 
@@ -104,6 +84,6 @@ A direct fix by Shinobu appends `fix: <what> → <next step>`.
 
 ## Who changes what
 
-- `spec.md`: plan writes it; only red (or build, in variant A) may append scenarios. Nobody else edits it, so a `Tests to update` row that turns out incomplete stays as plan wrote it.
+- `spec.md`: plan writes it; nobody else edits it.
 - `log.md`: only Shinobu writes it. She copies each sheep's `Result:` lines word for word, findings included, and adds her own `fix:` lines. Nothing is rewritten.
 - Ship copies both files (`spec.md` as what was built, `log.md` through `review: pass` as how it went) into the project's `docs/archive/<slug>/` before committing, and reports `ship: done | merged to <base>` in its prose return.

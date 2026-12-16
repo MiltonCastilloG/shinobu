@@ -7,7 +7,8 @@ IDS = {"M1": "second therapist save ignored", "M2": "therapist details stored in
        "M7": "IRPF default not 15", "M8": "IRPF validation removed", "M9": "unknown billing direction accepted",
        "M10": "partner edit ignores new fields", "M11": "upload does not record partner", "M12": "Inbox assign does not record partner",
        "M13": "first origin does not backfill partner", "M14": "recorded partner follows the patient's current partner",
-       "M15": "profile page shows empty after reload"}
+       "M15": "profile page shows empty after reload",
+       "M16": "fiscal form swallows a load error"}
 if sys.argv[1] == "--ids":
     print("\n".join(f"{k}\t{v}" for k, v in IDS.items()))
     sys.exit(0)
@@ -148,6 +149,14 @@ def run():
             return f"{len(fs)} api files"
         return in_file(fs[0], 'return fetch("/api/therapist");',
                        'return Promise.resolve(new Response(JSON.stringify({ full_name: null, tax_id: null, billing_address: null, phone: null, updated_at: null }), { status: 200, headers: { "content-type": "application/json" } }));', 1)
+    elif mid == "M16":
+        p = os.path.join(root, "ui/src/pages/TherapistProfile.tsx")
+        return in_file(
+            p,
+            "if (!profileRes.ok || !therapistRes.ok) throw new Error();\n\t\t\t\tconst sections = (await profileRes.json()) as TherapistProfileSection[];\n\t\t\t\tconst therapist = (await therapistRes.json()) as TherapistFiscalProfile;",
+            "if (!profileRes.ok) throw new Error();\n\t\t\t\tconst sections = (await profileRes.json()) as TherapistProfileSection[];\n\t\t\t\tconst therapist = therapistRes.ok ? ((await therapistRes.json()) as TherapistFiscalProfile) : { full_name: null, tax_id: null, billing_address: null, phone: null, updated_at: null };",
+            1,
+        )
     return None
 
 

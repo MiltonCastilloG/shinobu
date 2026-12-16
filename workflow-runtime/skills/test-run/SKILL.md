@@ -5,7 +5,7 @@ description: "Write a test-run case report for an implementation that has alread
 
 # Test run
 
-A test run is an evidence-based case report on one finished implementation: what it built, how good the result is, and what it cost in time, tokens and user interruptions. Sometimes it sets the run against a second one. Reports like this decide whether a workflow is worth keeping, so the numbers have to be reproducible and the judgments have to cite evidence. Earlier examples are `shinobu_test_runs/test-case-1/test_runs/test-run-1/TEST_RUN_1.md` (a comparison) and `TEST_RUN_2.md` (a single run). Skim one before writing your first.
+A test run is an evidence-based case report on one finished implementation: what it built, how good the result is, and what it cost in time, tokens and user interruptions. Sometimes it sets the run against a second one. Reports like this decide whether a workflow is worth keeping, so the numbers have to be reproducible and the judgments have to cite evidence. Earlier examples are `shinobu_test_runs/test-case-1/test_runs/case-1-test-1/CASE_1_TEST_1.md` (a comparison) and `CASE_1_TEST_2.md` (a single run). Skim one before writing your first.
 
 The output is one markdown report in the format of [references/report-format.md](references/report-format.md). An improvement plan (`*_ANALYSIS.md`) is a separate job: write one only when asked.
 
@@ -27,7 +27,7 @@ Work out from the prompt:
 | Code: commits / branch / base | `git log` in the project, matched to the run's time window. Confirm if more than one candidate fits |
 | Comparison run | Only if the prompt names one. A report with no comparison is normal: compare against the run's own output instead (how much of the merged code came from outside it) |
 | Task text | The project's task file. Quote it with file and line |
-| Output path | Default `shinobu_test_runs/test-case-<task>/test_runs/test-run-<next N>/TEST_RUN_<next N>.md` |
+| Output path | Default `shinobu_test_runs/test-case-<C>/test_runs/case-<C>-test-<next N>/CASE_<C>_TEST_<next N>.md` |
 
 ## Procedure
 
@@ -92,7 +92,7 @@ It restores the checkpoint saved just before that stage, runs the sheep on to re
 
 - **Compare replays only with replays** (`history.tsv`). Outside the app, prompts and prices differ a little.
 - **One replay shows whether a rule was followed,** not a small saving. Repeat it before believing a cost gap under about 20%.
-- **Do a full run instead** after a change to plan, Shinobu or the hand-offs, before choosing between variants, and after three or four kept changes.
+- **Do a full run instead** after a change to plan, Shinobu or the hand-offs, and after three or four kept changes.
 - The project, checkpoints and probes are set in `scripts/quick.json`. The checkpoints come from one saved run, so they carry its spec, and later stages carry its tests.
 
 ## Reply

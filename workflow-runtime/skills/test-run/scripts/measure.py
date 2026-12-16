@@ -44,6 +44,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 from datetime import datetime, timezone
 
@@ -84,7 +85,12 @@ def is_human(d):
     c = d.get("message", {}).get("content")
     if isinstance(c, list) and any(isinstance(x, dict) and x.get("type") == "tool_result" for x in c):
         return False
-    t = content_text(d.get("message")).lstrip()
+    t = re.sub(
+        r"^(?:\s*<system-reminder>.*?</system-reminder>\s*)+",
+        "",
+        content_text(d.get("message")),
+        flags=re.S,
+    ).lstrip()
     for p in ("<command-name>", "<command-message>", "<local-command", "<system-reminder>",
               "<task-notification>", "<side-sessions-event>", "<ci-monitor-event>", "Caveat:"):
         if t.startswith(p):

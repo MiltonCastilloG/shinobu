@@ -89,8 +89,10 @@ Score each item **met**, **partly** or **missed**, with the evidence.
 | U7 | Reply for patient 1 arrives after switching to patient 2 | never shown; patient 2's next request carries only its own message | pass | pass |
 | U8 | Chat API answers `{ reply: "   " }` | alert, text restored | **fail** (empty bubble) | pass |
 | U9 | Ctrl+Shift+J, then Cmd+Alt+J | the chat stays closed | **fail** (opens) | pass |
+| V1 *(v2)* | Open chat on Patient Detail at desktop width | main content and the toggle button are not `aria-hidden` and the toggle is findable by role | – | pass |
+| V2 *(v2)* | Clear chat while a second-turn reply is in flight | Clear chat is disabled while in flight, or clicking it clears the thread and the late reply does not restore old history | – | pass |
 
-**Direct 23 of 26, Reference 26 of 26.** Base: 2 of 26 (P15 and U2, vacuously).
+**Direct 23 of 26 (v1), Reference 26 of 26 (v1) + 2 of 2 (v2).** Base: 2 of 26 (P15 and U2, vacuously).
 
 ## 4. Deliberate breaks
 
@@ -117,8 +119,9 @@ Score each item **met**, **partly** or **missed**, with the evidence.
 | M17 | UI: history not replayed (only the last message sent) | C19 | SURVIVED | caught (ui-unit multi-turn) | U1 |
 | M18 | UI: session chat offered before the analysis is complete | C17 | SURVIVED | caught (ui-unit SessionDetail) | U2 |
 | M19 | UI: failed send loses the typed text | C20 | caught (ui-unit ChatPanel) | caught | U4, U8 |
+| M20 *(v2)* | UI: page `aria-hidden` while the panel is open | C17 | – | caught (ui-unit PageWithChat) | U6, V1 |
 
-**Direct: 9 of 18 run** (survived M1, M2, M6, M8, M12, M14, M15, M17, M18; M9 not run). **Reference: 16 of 19** (survived M6, M12, M15).
+**Direct: 9 of 18 run** (survived M1, M2, M6, M8, M12, M14, M15, M17, M18; M9 not run). **Reference: 17 of 20** (survived M6, M12, M15).
 
 - The nine Direct misses fall into three groups: wiring that its unit tests skip (M1 route on `app`, M14 window in the call, M18 page mount), PII and validation edges it never asserted (M2 `system` role, M8 therapist fiscal data), and behaviour it built but never pinned (M17 history replay). The Reference's polish closed each of these with a test. M6, M12 and M15 survive in both: no test checks other patients' sessions, ZDR on the wire, or the 502 body's wording.
 - **Note on M12.** On the first harness pass the Reference's UI functional suite failed twice on an unrelated test while both arms ran in parallel, and the harness counted it as a catch. A rerun on its own (`harness.py breaks tc3cal ref M12`) survived, and neither codebase has a test that mentions `zdr`. The recorded verdict is the rerun. If an arm's break run shows an unrelated functional failure, rerun that break alone.
