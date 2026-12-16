@@ -128,17 +128,53 @@ def load_prices():
     return p
 
 
-def price(usage, model, prices, unknown):
+def price_parts(usage, model, prices, unknown):
     p = prices.get(model)
     if p is None:
         unknown.add(model)
-        return 0.0
+        return {"input": 0.0, "output": 0.0, "cache_read": 0.0, "cache_write_5m": 0.0, "cache_write_1h": 0.0}
     cw = usage.get("cache_creation_input_tokens", 0) or 0
     w1 = (usage.get("cache_creation") or {}).get("ephemeral_1h_input_tokens", 0) or 0
-    return ((usage.get("input_tokens", 0) or 0) * p["input"]
-            + (usage.get("output_tokens", 0) or 0) * p["output"]
-            + (usage.get("cache_read_input_tokens", 0) or 0) * p["cache_read"]
-            + (cw - w1) * p["cache_write_5m"] + w1 * p["cache_write_1h"]) / 1e6
+    return {
+        "input": (usage.get("input_tokens", 0) or 0) * p["input"] / 1e6,
+        "output": (usage.get("output_tokens", 0) or 0) * p["output"] / 1e6,
+        "cache_read": (usage.get("cache_read_input_tokens", 0) or 0) * p["cache_read"] / 1e6,
+        "cache_write_5m": (cw - w1) * p["cache_write_5m"] / 1e6,
+        "cache_write_1h": w1 * p["cache_write_1h"] / 1e6,
+    }
+
+
+def price(usage, model, prices, unknown):
+    return sum(price_parts(usage, model, prices, unknown).values())
+
+
+_BASH_TEST_RE = re.compile(
+    r"\b(?:vitest|pytest|jest|typecheck|lint|tsc)\b"
+    r"|\b(?:pnpm|npm|npx|yarn|bun|cargo|go|make)\s+[^\n]*\b(?:test|check)\b"
+    r"|\bpython3?\s+(?:-m\s+(?:pytest|unittest)|[^\s;&|\n]*test[^\s;&|\n]*\.py)\b"
+    r"|\btest:"
+)
+_BASH_GIT_RE = re.compile(r"\bgit\s+(?:diff|status|log|show)\b")
+_BASH_READ_RE = re.compile(r"\b(?:rg|grep|find|ls|cat|sed|head|tail|nl|wc)\b")
+
+
+def bucket_bash(cmd):
+    c = (cmd or "").lower()
+    if _BASH_TEST_RE.search(c):
+        return "test/check"
+    if _BASH_GIT_RE.search(c):
+        return "git"
+    if _BASH_READ_RE.search(c):
+        return "read/search"
+    return "other"
+
+
+def tool_result_chars(content):
+    if isinstance(content, str):
+        return len(content)
+    if isinstance(content, list):
+        return sum(len(x.get("text", "")) for x in content if isinstance(x, dict))
+    return 0
 
 
 def run_files(run):
@@ -170,16 +206,32 @@ def in_window(t, run):
 
 
 def new_bucket():
-    return {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0, "cost": 0.0, "calls": 0}
+    return {
+        "input": 0, "output": 0, "cache_read": 0, "cache_write": 0, "cost": 0.0, "calls": 0,
+        "cost_input": 0.0, "cost_output": 0.0, "cost_cache_read": 0.0,
+        "cost_cache_write_5m": 0.0, "cost_cache_write_1h": 0.0,
+        "first_call_cw_cost": 0.0, "subseq_cw_cost": 0.0,
+    }
 
 
-def add(b, u, c):
+def add(b, u, parts, is_first=None):
+    c = sum(parts.values())
     b["input"] += u.get("input_tokens", 0) or 0
     b["output"] += u.get("output_tokens", 0) or 0
     b["cache_read"] += u.get("cache_read_input_tokens", 0) or 0
     b["cache_write"] += u.get("cache_creation_input_tokens", 0) or 0
     b["cost"] += c
     b["calls"] += 1
+    b["cost_input"] += parts["input"]
+    b["cost_output"] += parts["output"]
+    b["cost_cache_read"] += parts["cache_read"]
+    b["cost_cache_write_5m"] += parts["cache_write_5m"]
+    b["cost_cache_write_1h"] += parts["cache_write_1h"]
+    cw_cost = parts["cache_write_5m"] + parts["cache_write_1h"]
+    if is_first is True:
+        b["first_call_cw_cost"] += cw_cost
+    elif is_first is False:
+        b["subseq_cw_cost"] += cw_cost
 
 
 def measure_run(run, prices):
@@ -190,6 +242,8 @@ def measure_run(run, prices):
     by_phase, by_role = {}, {}
     agents = []  # one row per transcript
     seen_msg = set()
+    tool_uses = {}     # tool_use.id -> (name, input, role)
+    tool_results = {}  # tool_use_id -> chars
 
     for f in files:
         entries = read_jsonl(f)
@@ -199,35 +253,84 @@ def measure_run(run, prices):
         row = {"file": f, "role": role, "start": min(stamps) if stamps else None,
                "end": max(stamps) if stamps else None, "cost": 0.0, "calls": 0}
         for d in entries:
-            if d.get("type") != "assistant" or not d.get("timestamp"):
-                continue
-            m = d.get("message") or {}
-            mid, model = m.get("id"), m.get("model")
-            if model == "<synthetic>" or mid in seen_msg:
+            if not d.get("timestamp"):
                 continue
             t = ts(d["timestamp"])
             if not in_window(t, run):
                 continue
+            name, excl = phase_of(t, phases)
+            m = d.get("message") or {}
+            content = m.get("content")
+            if not excl and isinstance(content, list):
+                if d.get("type") == "assistant":
+                    for x in content:
+                        if isinstance(x, dict) and x.get("type") == "tool_use":
+                            tid = x.get("id")
+                            if tid and tid not in tool_uses:
+                                tool_uses[tid] = (x.get("name"), x.get("input") or {}, role)
+                elif d.get("type") == "user":
+                    for x in content:
+                        if isinstance(x, dict) and x.get("type") == "tool_result":
+                            tid = x.get("tool_use_id")
+                            if tid and tid not in tool_results:
+                                tool_results[tid] = tool_result_chars(x.get("content"))
+            if d.get("type") != "assistant":
+                continue
+            mid, model = m.get("id"), m.get("model")
+            if model == "<synthetic>" or mid in seen_msg:
+                continue
             seen_msg.add(mid)
             u = m.get("usage") or {}
-            c = price(u, model, prices, unknown)
-            name, excl = phase_of(t, phases)
-            add(by_phase.setdefault(name, new_bucket()), u, c)
+            parts = price_parts(u, model, prices, unknown)
+            c = sum(parts.values())
+            is_first = (row["calls"] == 0)
+            add(by_phase.setdefault(name, new_bucket()), u, parts, is_first)
             if excl:
-                add(excluded, u, c)
+                add(excluded, u, parts, is_first)
                 continue
             models[model] = models.get(model, 0) + 1
-            add(total, u, c)
-            add(by_role.setdefault(role, new_bucket()), u, c)
+            add(total, u, parts, is_first)
+            add(by_role.setdefault(role, new_bucket()), u, parts, is_first)
             row["cost"] += c
             row["calls"] += 1
         if stamps:
             agents.append(row)
 
+    read_chars, read_calls = 0, 0
+    read_roles = {}  # file_path -> set of roles
+    bash_buckets = {k: {"chars": 0, "calls": 0} for k in ("test/check", "read/search", "git", "other")}
+    for tid, (tname, inp, role) in tool_uses.items():
+        ch = tool_results.get(tid, 0)
+        if tname == "Read":
+            read_chars += ch
+            read_calls += 1
+            fp = inp.get("file_path") or inp.get("path") or ""
+            if fp:
+                read_roles.setdefault(fp, set()).add(role)
+        elif tname == "Bash":
+            bk = bucket_bash(inp.get("command", ""))
+            bash_buckets[bk]["chars"] += ch
+            bash_buckets[bk]["calls"] += 1
+    tool_output = {
+        "read": {
+            "chars": read_chars,
+            "calls": read_calls,
+            "unique_files": len(read_roles),
+            "cross_role_repeat_files": sum(1 for rs in read_roles.values() if len(rs) > 1),
+            "cross_role_repeat_reads": sum(len(rs) - 1 for rs in read_roles.values() if len(rs) > 1),
+        },
+        "bash": {
+            "chars": sum(v["chars"] for v in bash_buckets.values()),
+            "calls": sum(v["calls"] for v in bash_buckets.values()),
+            "buckets": bash_buckets,
+        },
+    }
+
     turns, ask_wait, stops, active_by_phase = active_time(parents, run, phases)
     return {"files": len(files), "transcripts_with_calls": sum(1 for a in agents if a["calls"]),
             "models": models, "unknown_models": sorted(map(str, unknown)),
             "total": total, "excluded": excluded, "by_phase": by_phase, "by_role": by_role,
+            "tool_output": tool_output,
             "agents": agents, "turns": turns,
             "active_by_phase_min": {k: round(v / 60, 1) for k, v in active_by_phase.items()},
             "active_min": round(sum(t["active_s"] for t in turns) / 60, 1),
@@ -337,6 +440,17 @@ def fmt_bucket_row(name, b):
             f"| {b['calls']} | ${b['cost']:.2f} |")
 
 
+def fmt_cost_anatomy_row(name, b):
+    return (f"| {name} | ${b['cost_output']:.2f} | ${b['cost_cache_read']:.2f} "
+            f"| ${b['cost_cache_write_5m']:.2f} | ${b['cost_cache_write_1h']:.2f} "
+            f"| ${b['cost_input']:.2f} | ${b['first_call_cw_cost']:.2f} "
+            f"| ${b['subseq_cw_cost']:.2f} | ${b['cost']:.2f} |")
+
+
+def fmt_kchars(n):
+    return f"{n / 1000:.0f}k" if n >= 1000 else f"{n}"
+
+
 def markdown(results):
     out = []
     names = list(results)
@@ -378,6 +492,24 @@ def markdown(results):
         out.append("\n### By role\n\n" + hdr.format("Role"))
         for k, b in sorted(r["by_role"].items(), key=lambda kv: -kv[1]["cost"]):
             out.append(fmt_bucket_row(k, b))
+        out.append("\n### Cost & output anatomy\n")
+        out.append("| Role | Output | Cache read | CW 5m | CW 1h | Input | Cold CW | Growth CW | Total |"
+                   "\n|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+        out.append(fmt_cost_anatomy_row("**total**", r["total"]))
+        for k, b in sorted(r["by_role"].items(), key=lambda kv: -kv[1]["cost"]):
+            out.append(fmt_cost_anatomy_row(k, b))
+        to = r["tool_output"]
+        rd, bs = to["read"], to["bash"]
+        out.append(
+            f"\n**Tool output:** `Read` {fmt_kchars(rd['chars'])} chars ({rd['calls']} calls, "
+            f"{rd['unique_files']} unique files, {rd['cross_role_repeat_files']} cross-role repeat files / "
+            f"{rd['cross_role_repeat_reads']} repeat reads) · `Bash` {fmt_kchars(bs['chars'])} chars ({bs['calls']} calls)\n"
+        )
+        out.append("| Bash bucket | Chars | Share | Calls |\n|---|---:|---:|---:|")
+        for bk in ("test/check", "read/search", "git", "other"):
+            bv = bs["buckets"][bk]
+            pct = f"{(100 * bv['chars'] / bs['chars']):.0f}%" if bs["chars"] else "0%"
+            out.append(f"| {bk} | {fmt_kchars(bv['chars'])} | {pct} | {bv['calls']} |")
         out.append("\n### Agents by role (wall time = first to last entry; nested agents overlap)\n")
         out.append("| Role | Count | Wall (min) | Cost |\n|---|---:|---:|---:|")
         agg = {}
