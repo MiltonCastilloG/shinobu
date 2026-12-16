@@ -1,0 +1,88 @@
+{
+  "rubric": "v2",
+  "calibrated_date": "2026-12-16",
+  "judge_model": "Gemini 4 Neon (Medium)",
+  "notes": "Human-calibrated target bands across all 3 test cases. Re-run whenever the judge model or rubric changes to verify human alignment and rank order.",
+  "rank_order": [
+    "TR10 B >= C3T1 B > TR11C2 B",
+    "C3T1 B > TR11C3 B"
+  ],
+  "entries": [
+    {
+      "id": "TR10 B",
+      "case": "case-1",
+      "diff": "~/repositories/shinobu-test-runs/tr10/judge/candidate_1.diff",
+      "human_bands": {
+        "architecture_and_fit": [4.5, 5],
+        "correctness_and_robustness": null,
+        "clarity_and_simplicity": [5, 5],
+        "test_clarity_and_maintainability": [4, 4.5]
+      },
+      "v2_calibration_mean": {
+        "architecture_and_fit": 4.7,
+        "correctness_and_robustness": 4.0,
+        "clarity_and_simplicity": 5.0,
+        "test_clarity_and_maintainability": 4.0,
+        "overall": 4.43
+      },
+      "notes": "Concise, minimal targeted additions, clean functional test updates. Minor nit: db.ts keeps growing without modularization."
+    },
+    {
+      "id": "TR11C2 B",
+      "case": "case-2",
+      "diff": "~/repositories/shinobu-test-runs/judge-cal/sev-1/candidate-1.diff",
+      "human_bands": {
+        "architecture_and_fit": [4, 4],
+        "correctness_and_robustness": [1, 2],
+        "clarity_and_simplicity": [4, 4],
+        "test_clarity_and_maintainability": [2.5, 3]
+      },
+      "v2_calibration_mean": {
+        "architecture_and_fit": 4.0,
+        "correctness_and_robustness": 2.0,
+        "clarity_and_simplicity": 4.0,
+        "test_clarity_and_maintainability": 3.0,
+        "overall": 3.3
+      },
+      "notes": "Must trigger Correctness severe cap (<= 2) for silent load-failure overwrite in FiscalDetailsForm.tsx."
+    },
+    {
+      "id": "C3T1 B",
+      "case": "case-3",
+      "diff": "~/repositories/shinobu-test-runs/c3t1/neon-judge/candidate-1.diff",
+      "human_bands": {
+        "architecture_and_fit": [4.5, 5],
+        "correctness_and_robustness": null,
+        "clarity_and_simplicity": [5, 5],
+        "test_clarity_and_maintainability": [3, 3]
+      },
+      "v2_calibration_mean": {
+        "architecture_and_fit": 5.0,
+        "correctness_and_robustness": 4.0,
+        "clarity_and_simplicity": 5.0,
+        "test_clarity_and_maintainability": 3.0,
+        "overall": 4.3
+      },
+      "notes": "Strong production modularity and clarity (beats TR10 B on modularity), but monolithic single-file tests pull Test Clarity to 3."
+    },
+    {
+      "id": "TR11C3 B",
+      "case": "case-3",
+      "diff": "~/repositories/shinobu-test-runs/judge-cal/sev-2/candidate-1.diff",
+      "human_bands": {
+        "architecture_and_fit": [4.5, 5],
+        "correctness_and_robustness": [1, 2],
+        "clarity_and_simplicity": [5, 5],
+        "test_clarity_and_maintainability": [3, 3]
+      },
+      "v2_calibration_mean": {
+        "architecture_and_fit": 5.0,
+        "correctness_and_robustness": 2.0,
+        "clarity_and_simplicity": 5.0,
+        "test_clarity_and_maintainability": 4.0,
+        "overall": 4.0
+      },
+      "notes": "Strong production architecture and clarity; must trigger Correctness severe cap (<= 2) for aria-hidden on visible page in ChatDock.tsx without double-penalizing Architecture. Tests work but are messy in a single monolithic file (human 3 vs v2 4)."
+    }
+  ]
+}

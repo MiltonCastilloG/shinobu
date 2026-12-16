@@ -29,7 +29,8 @@ The orchestrator (an Opus session with bypass permissions, in `/home/castlemill/
 3. **Back up:** `python3 $H backup tr9 a` (it finds the transcript itself; pass the id if it can't).
 4. **Measure:** `python3 $H measure tr9` gives cost, tokens and calls by arm and by sheep, plus start-to-finish time.
 5. **Judge:** `python3 $H check tr9 a b`, then `python3 $H breaks tr9 a` and `python3 $H breaks tr9 b`. Results go in `~/repositories/shinobu-test-runs/tr9/data/`.
-6. **Report:** in the `test-run` skill's format, next to the earlier reports in `shinobu_test_runs/test-case-N/test_runs/`.
+6. **LLM judge:** `python3 $H judge-prep tr9 b --anchor <baseline-diff>[:<label>]` builds `~/repositories/shinobu-test-runs/tr9/judge/`. In Antigravity on **Gemini 4 Neon (Medium)**, judge **1 candidate per fresh `code-quality-judge` agent**, **3 samples** each, saving each reply to `output-candidate-<N>-sample-<k>.md` and filling `meta.json`. Then run `python3 $H judge-verify tr9` to verify every quoted claim against the diff and `co/<arm>`. Report mean and range; a gap smaller than the anchor's drift or the sample range is reported as **"no clear difference"**.
+7. **Report:** in the `test-run` skill's format, next to the earlier reports in `shinobu_test_runs/test-case-N/test_runs/`.
 
 `wait` words: `PASS` (or `DONE` for Direct) finished · `WAITING` or `STALLED`: read the transcript and nudge once with "Decide yourself and carry on." · `ROUNDS` or `TIMEOUT`: the run ends there.
 
