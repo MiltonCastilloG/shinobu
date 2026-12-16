@@ -14,6 +14,7 @@ Lagann v1 is intentionally minimal: a fresh git repository with a small, script-
 
 **Explicit non-goals for v1:**
 - No TDD workflow (`spec.md`, `log.md`, `scenarios.json`, `current-task/`, `docs/archive/`, `test:` blocks).
+- No evaluation / benchmark harness (`evaluator.md`, probes, run reports, LLM judge) — keep evals outside Lagann so the hub stays lean and agents opened in `lagann.code-workspace` cannot read hidden rubrics.
 - No `global-status.json` task registry or dashboard (worktrees are discovered directly from `git worktree list` and `worktrees/`).
 - No top-level Lagann orchestrator agent.
 - No always-on `CLAUDE.md`, `GEMINI.md`, or `.cursor/rules/*.mdc` instruction files — just a human-facing `README.md`.
@@ -78,9 +79,8 @@ projects:
     copy:
       - .env
       - .env.*
-      - node_modules
     post_create:
-      - pnpm install
+      - pnpm install --prefer-offline
 ```
 
 Worktrees always live at `worktrees/<project>-<slug>` (single hyphen). Active worktrees are discovered via `git worktree list` and the `worktrees/` directory rather than a separate status file.
@@ -98,7 +98,7 @@ All subcommands run from the Lagann repository root, emit structured JSON to std
 Bootstraps the workspace and syncs host adapters:
 1. Verifies `git` and `PyYAML` are available.
 2. Creates `projects/` and `worktrees/` if missing, and writes `lagann-workspace.yaml` from the default stub if absent.
-3. Links `runtime/skills` and `runtime/agents` into `.cursor/`, `.claude/`, and `.agents/` (relative directory symlinks with copy fallback when symlinks are unavailable; renders `.agents/agents/*.md` frontmatter for Antigravity).
+3. Links `runtime/skills` and `runtime/agents` into `.cursor/`, `.claude/`, and `.agents/` (relative directory symlinks with copy fallback when symlinks are unavailable; renders `.agents/agents/*.md` frontmatter for Antigravity). Keep skills flat (`<skill-name>/SKILL.md`, no extra nesting) and never sync machine-specific `mcp.json` or secret configs.
 4. Writes **no** `CLAUDE.md`, `GEMINI.md`, or `.cursor/rules/*.mdc`.
 5. Regenerates `lagann.code-workspace` listing the hub root (`Lagann`) plus every git worktree under `worktrees/`.
 
@@ -106,7 +106,7 @@ Bootstraps the workspace and syncs host adapters:
 Clones a project and registers it:
 1. Derives `name` from the URL (stripped of `.git`, lowercased) if omitted; validates `[a-z0-9-]+` and checks `name` is not already registered and `projects/<name>` does not exist.
 2. Clones into `projects/<name>` and reads the default branch from `origin/HEAD` (falling back to the checked-out branch).
-3. Detects package manager from lockfile (`pnpm-lock.yaml` → `pnpm install`, `package-lock.json` → `npm install`, `yarn.lock` → `yarn install`, none → `[]`) and runs install once so `copy: node_modules` works for subsequent worktrees.
+3. Detects package manager from lockfile (`pnpm-lock.yaml` → `pnpm install --prefer-offline`, `package-lock.json` → `npm install`, `yarn.lock` → `yarn install`, none → `[]`) and runs install once in the base checkout (for `pnpm`, priming the global store so worktree `post_create` stays fast and isolated without copying or symlinking `node_modules`).
 4. Appends the project block as text to `lagann-workspace.yaml` (preserving existing comments) and re-parses to confirm valid YAML.
 5. On any failure after clone, removes `projects/<name>` and restores the original `lagann-workspace.yaml` bytes.
 
@@ -151,7 +151,7 @@ Destructively removes a worktree and its branches:
 
 Lagann v1 ships **two** skills in `runtime/skills/`:
 
-1. **`lagann` (`runtime/skills/lagann/SKILL.md`, ~20 lines):** Maps user intent to `python3 lagann.py <subcommand>`, derives `<type>/<slug>` for `create`, invokes `conflict-resolution` whenever `ship` exits `2` with `status: "conflict"` and re-runs `ship` afterward, and asks for explicit confirmation **only** before `destroy` (naming the worktree and remote branch deletion). Invoking `install-project`, `create`, or `ship` is treated as consent on its own.
+1. **`lagann` (`runtime/skills/lagann/SKILL.md`, ~20 lines):** Maps user intent to `python3 lagann.py <subcommand>`, derives `<type>/<slug>` for `create`, invokes `conflict-resolution` whenever `ship` exits `2` with `status: "conflict"` and re-runs `ship` afterward, and asks for explicit confirmation **only** before `destroy` (naming the worktree and remote branch deletion). Invoking `install-project`, `create`, or `ship` is treated as consent on its own. *(If `destroy` is later split into its own skill, set `disable-model-invocation: true` where supported so it is explicit-invocation only.)*
 2. **`conflict-resolution` (`runtime/skills/conflict-resolution/SKILL.md`):** Carried over from Shinobu — inspects conflicted hunks, presents options to the user, and applies only the user's chosen resolution.
 
 ```text
@@ -181,6 +181,7 @@ Any additional personal or specialist skills/agents placed in `runtime/skills/` 
   - `destroy` refuses paths outside `worktrees/` and refuses default branches (`<base>`, `main`, `master`), and requires explicit user confirmation.
   - `ship` never resolves merge conflicts silently — it pauses and hands off to `conflict-resolution`.
   - `install-project` rolls back half-finished clones and YAML edits on failure.
+  - `copy:` is for whitelisted untracked config files only (`.env`, `.env.*`) — never raw-copy or symlink `node_modules` across worktrees (avoids disk bloat, cross-worktree mutation, and `.gitignore` trailing-slash symlink traps).
   - No `git push --force`, `git reset --hard`, or `git clean` in any script.
 - **Avoid:**
   - No heavy pre-flight refusal policies that block everyday workflows — rely on `git` itself to reject unsafe merges/pushes and surface git's actual error message.
@@ -205,5 +206,5 @@ Items intentionally excluded from v1 — each should define a concrete testing s
 1. **Global task/worktree dashboard** (lightweight replacement for `global-status.json`).
 2. **Top-level Lagann orchestrator agent** (only if testing proves net value over direct skill invocation).
 3. **User-global host sync (`lagann.py sync --global`)** and **external skill repo manifest** (e.g., pulling Shinobu 3.0 automatically into `~/.claude`, `~/.gemini`, `~/.cursor`).
-4. **PR mode in `ship` (`--pr`)** — push feature branch without merging into `<base>`.
+4. **PR mode in `ship` (`--pr`)** *(priority if used on any branch-protected / PR-gated repo)* — push feature branch without merging into `<base>`.
 5. **Skill granularity A/B** — compare the single ~20-line `lagann` skill vs. separate per-command skills.

@@ -1,8 +1,8 @@
-# Shinobu 3.0 Vision: Decoupling the TDD Workflow from the Hub & Worktrees
+# Shinobu 3.0 Vision: Splitting into Three Lean Projects
 
-Date: 2026-12-14  
+Date: 2026-12-14 (updated 2026-12-16)  
 Status: **architectural vision** (forward-looking, non-binding — not a build plan).  
-Related: [`SHINOBU_HYPOTHESIS.md`](SHINOBU_HYPOTHESIS.md) (experimental TDD hypotheses H1–H4) · [`LAGANN.md`](LAGANN.md) (Lagann v1 hub design spec) · Current baseline: **Shinobu 2.3** (evolved from [`SHINOBU_2.0.md`](../SHINOBU_2.0.md) through TR10).
+Related: [`SHINOBU_HYPOTHESIS.md`](SHINOBU_HYPOTHESIS.md) (experimental TDD hypotheses H1–H4) · [`LAGANN.md`](LAGANN.md) (Lagann v1 hub design spec) · [`SAMSARA.md`](SAMSARA.md) (Samsara eval harness vision) · Current baseline: **Shinobu 2.3** (evolved from [`SHINOBU_2.0.md`](../SHINOBU_2.0.md) through TR10).
 
 ---
 
@@ -10,7 +10,7 @@ Related: [`SHINOBU_HYPOTHESIS.md`](SHINOBU_HYPOTHESIS.md) (experimental TDD hypo
 
 `SHINOBU_HYPOTHESIS.md` tracks **falsifiable TDD experiments** (H1–H4) aimed at proving the TDD loop beats a Direct session on **quality, token cost, and active time**.
 
-This document describes an **architectural transformation (Shinobu 3.0)**: untangling two orthogonal responsibilities that grew up in the same repository — **a TDD quality workflow** and **a multi-repo skills/worktree hub** — and splitting them into two focused projects once the winning TDD shape from H1–H4 is clear.
+This document describes an **architectural transformation (Shinobu 3.0)**: untangling three orthogonal responsibilities that grew up in the same repository — **a TDD quality workflow**, **a multi-repo skills/worktree hub**, and **an evaluation/benchmark harness** — and splitting them into three focused, leaner projects.
 
 ---
 
@@ -36,7 +36,9 @@ Coupling the TDD workflow to mandatory `git worktree` creation (1 task = 1 workt
 
 ---
 
-## The 3.0 Split: Two Projects
+## The 3.0 Split: Three Lean Projects
+
+Each project owns one concern and ends up **leaner than its coupled 2.x form**:
 
 ### 1. Shinobu 3.0 — Pure, Workspace-Agnostic TDD Workflow
 
@@ -46,16 +48,30 @@ Shinobu's sole job is the TDD quality loop.
 - **Workspace-agnostic:** Operates in `<cwd>` against a recorded `base_ref` (current `HEAD` or base branch). Does not know or care whether `<cwd>` is a main checkout, a feature branch, a worktree, or a container.
 - **Minimal per-project config:** Auto-detects test/check commands or reads a tiny optional config (just the test/check commands — no `projects/`, `copy`, `post_create`, or `global-status.json`).
 - **Natural exit at `review: pass`:** At acceptance, clean, tested, refactored, reviewed changes sit in `<cwd>` ready for the user's normal git/PR workflow. `ship` is either dropped or reduced to an optional lightweight commit/PR step.
+- **No eval machinery inside Shinobu:** `shinobu_test_runs/`, `code-quality-judge.md`, `llm-judge.md`, and `measure.py` move out to Samsara so the Shinobu repo contains only the TDD skill/agent itself.
 
-### 2. Lagann — Shared Skills & Worktree Hub
+### 2. Lagann — Lean Skills & Worktree Hub
 
 Design spec: [`LAGANN.md`](LAGANN.md).
 
-The hub value is *preserved*, not discarded — it simply becomes its own dedicated project (**Lagann**):
+The hub value is *preserved*, not discarded — it simply becomes its own dedicated, intentionally lean project (**Lagann**):
 
 - **Shared cross-project skills repository:** One version-controlled home for personal skills and agents synced across hosts (Cursor, Claude Code, Antigravity), without polluting client or team repos.
 - **Optional worktree lifecycle:** Owns `projects/`, `lagann.py` (`install-project`, `create`, `ship`, `destroy`, `sync`), and `lagann.code-workspace` when you *want* parallel isolation.
-- **Consumes Shinobu 3.0** as one of its installed skills, alongside any other personal skills.
+- **Consumes Shinobu 3.0** as one of its installed skills, and manages `shinobu`, `samsara`, and target repos as installed projects.
+- **No eval harness inside Lagann:** Keeps Lagann lean and prevents `lagann.code-workspace` from exposing hidden eval rubrics to running agents.
+
+### 3. Samsara — Standalone Evaluation & Benchmark Harness
+
+Vision: [`SAMSARA.md`](SAMSARA.md).
+
+Extracted from `shinobu_test_runs/` and the eval-only parts of `workflow-runtime/`:
+
+- **Owns all evaluation assets:** `harness.py`, test cases (`cases/`, `test-case-*/`), probes, deliberate breaks, run reports, `golden.json`, and judge assets (`code-quality-judge.md`, `llm-judge.md`, `measure.py`).
+- **Owns the run copies (air-gapped):** Spins up and tears down throwaway clones for every arm (Direct and Shinobu 3.0 alike) outside Lagann, so running arms never share a workspace with `evaluator.md`, probes, or rubrics.
+- **Simpler than 2.x:** Because Shinobu 3.0 is workspace-agnostic, Samsara no longer needs `shinobu-workspace.yaml` registry patching, `projects/` cloning, or `worktrees/` lookup — Shinobu arms run in plain throwaway clones just like Direct.
+- **Explicit version pinning:** Records the exact target commit/version (e.g., `shinobu_commit`) in `run.json` on every run for clean reproducibility across independent repos.
+- **Shinobu-first, decoupled by design:** Starts focused on Shinobu 3.0 (no premature multi-tool abstraction), but its clean repo boundary lets it grow — or get leaner — over time. Installed in Lagann as a normal project for maintenance.
 
 ---
 
